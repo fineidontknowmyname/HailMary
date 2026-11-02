@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { X, Send, Bot, AlertCircle, Loader2 } from 'lucide-react';
+import { X, Send, Bot, Loader2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { api } from '../lib/api';
 import type { Intel } from '@hailmary/types';
 import { backdropVariants, modalVariants, modalTransition } from '../lib/motion';
 import { useAppTheme } from '../lib/ThemeProvider';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
+import { StatusMessage } from './ui/StatusMessage';
 
 interface DoubtSolverModalProps {
   intel: Intel;
@@ -57,7 +58,7 @@ export function DoubtSolverModal({ intel, onClose }: DoubtSolverModalProps) {
 
   return (
     <motion.div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+      className="reference-modal-backdrop"
       variants={backdropVariants}
       initial="initial"
       animate="animate"
@@ -70,7 +71,7 @@ export function DoubtSolverModal({ intel, onClose }: DoubtSolverModalProps) {
         aria-modal="true"
         aria-labelledby="doubt-modal-title"
         tabIndex={-1}
-        className="rounded-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[85vh] border backdrop-blur-xl"
+        className="reference-modal-drawer"
         style={{ background: theme.bgPanel, borderColor: theme.cardBorder, boxShadow: theme.shadowPanel }}
         variants={modalVariants}
         initial="initial"
@@ -108,21 +109,18 @@ export function DoubtSolverModal({ intel, onClose }: DoubtSolverModalProps) {
           )}
 
           {isLoading && (
-            <div className="flex flex-col items-center justify-center py-12" style={{ color: theme.accentText }}>
+            <div role="status" className="flex flex-col items-center justify-center py-12" style={{ color: theme.accentText }}>
               <Loader2 className="w-8 h-8 animate-spin mb-4" />
               <span className="font-mono text-xs animate-pulse">Analyzing context & generating response...</span>
             </div>
           )}
 
           {error && (
-            <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 flex items-start gap-3 text-red-400">
-              <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
-              <p className="text-sm font-mono leading-relaxed">{error}</p>
-            </div>
+            <StatusMessage tone="error" message={error} />
           )}
 
           {answer && (
-            <div className="rounded-xl p-5 border" style={{ background: theme.cardBg, borderColor: theme.cardBorder }}>
+            <div className="reference-panel p-5">
               <p className="text-sm leading-relaxed whitespace-pre-wrap" style={{ color: theme.body }}>
                 {answer}
               </p>
@@ -132,21 +130,23 @@ export function DoubtSolverModal({ intel, onClose }: DoubtSolverModalProps) {
 
         <div className="p-4 border-t" style={{ borderColor: theme.cardBorder, background: theme.bgBase }}>
           <form onSubmit={handleSubmit} className="relative">
+            <label htmlFor="doubt-question" className="reference-label">[ YOUR QUESTION ]</label>
             <input
+              id="doubt-question"
               type="text"
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               placeholder="Ask a specific question..."
               maxLength={1000}
               disabled={isLoading}
-              className="w-full rounded-xl pl-4 pr-12 py-3 text-sm outline-none disabled:opacity-50 transition-colors font-mono"
+              className="reference-input w-full pl-4 pr-12 py-3 text-sm disabled:opacity-50 font-mono"
               style={{ background: theme.inputBg, border: `1px solid ${theme.inputBorder}`, color: theme.heading }}
             />
             <button
               type="submit"
               disabled={!question.trim() || isLoading}
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg disabled:opacity-50 transition-colors"
-              style={{ color: theme.accentText }}
+              aria-label={isLoading ? 'Submitting question' : 'Submit question'}
+              className="icon-btn absolute right-2 top-1/2 -translate-y-1/2 disabled:opacity-50"
             >
               <Send className="w-4 h-4" />
             </button>

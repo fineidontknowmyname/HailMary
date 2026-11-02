@@ -115,15 +115,14 @@ export default function ResumeBuilder() {
 
   if (!isLoggedIn) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center text-center px-4" style={{ background: theme.bgBase }}>
+      <div className="min-h-full flex flex-col items-center justify-center text-center px-4" style={{ background: theme.bgBase }}>
         <h1 className="text-2xl font-bold mb-3" style={{ color: theme.heading }}>Resume Builder</h1>
         <p className="text-sm font-mono mb-6 max-w-sm" style={{ color: theme.muted }}>
           Sign in to access the Anti-Slop Resume Engine.
         </p>
         <button
           onClick={() => window.dispatchEvent(new Event('open-auth-modal'))}
-          className="px-6 py-3 rounded-xl text-sm font-bold transition-colors"
-          style={{ background: theme.accentText, color: theme.bgBase }}
+          className="reference-primary px-6 py-3 text-sm font-bold"
         >
           Initialize Session →
         </button>
@@ -133,7 +132,7 @@ export default function ResumeBuilder() {
 
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen gap-3 text-center" style={{ background: theme.bgBase }}>
+      <div className="flex flex-col items-center justify-center min-h-full gap-3 text-center" style={{ background: theme.bgBase }}>
         <AlertCircle className="h-8 w-8 text-red-400" />
         <p className="text-sm font-mono text-red-400">{error}</p>
         <button onClick={() => window.location.reload()} className="text-xs underline" style={{ color: theme.muted }}>
@@ -165,7 +164,7 @@ export default function ResumeBuilder() {
         )}
       </div>
 
-      <div className="w-full md:w-1/2 lg:w-[55%] xl:w-[60%] h-full flex flex-col relative" style={{ background: theme.mode === 'dark' ? '#0a0c10' : '#E5E9F0' }}>
+      <div className="w-full md:w-1/2 lg:w-[55%] xl:w-[60%] h-full flex flex-col relative" style={{ background: 'var(--surface2)' }}>
         <div className="absolute top-4 right-6 z-10">
           <div className="backdrop-blur rounded-lg px-3 py-1.5 text-xs font-mono border" style={{ background: theme.headerBg, borderColor: theme.cardBorder, color: theme.muted }}>
             Live Preview

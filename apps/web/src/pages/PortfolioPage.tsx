@@ -6,6 +6,7 @@ import type { UserProfile } from '../types/profile';
 import { InViewFade } from '../components/ui/InViewFade';
 import { PORTFOLIO_THEMES, resolveThemeId } from '../components/portfolio-templates/types';
 import { useAppTheme } from '../lib/ThemeProvider';
+import { StatusMessage } from '../components/ui/StatusMessage';
 
 export default function PortfolioPage() {
   const { theme } = useAppTheme();
@@ -23,12 +24,16 @@ export default function PortfolioPage() {
     setSavingTheme(true);
     const prev = profile;
     setProfile({ ...(profile ?? {}), portfolio_theme: themeId });
-    const { error: saveError } = await upsertProfile(user.id, { portfolio_theme: themeId });
-    if (saveError) {
+    setError(null);
+    try {
+      const { error: saveError } = await upsertProfile(user.id, { portfolio_theme: themeId });
+      if (saveError) throw new Error(saveError);
+    } catch (saveError) {
       setProfile(prev);
-      setError(saveError);
+      setError(saveError instanceof Error ? saveError.message : 'Failed to save portfolio theme.');
+    } finally {
+      setSavingTheme(false);
     }
-    setSavingTheme(false);
   }
 
   useEffect(() => {
@@ -66,14 +71,18 @@ export default function PortfolioPage() {
   const shareableLink = username ? `${window.location.origin}/${username}` : '';
 
   async function copyShareableLink() {
-    await navigator.clipboard.writeText(shareableLink);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
+    try {
+      await navigator.clipboard.writeText(shareableLink);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch (copyError) {
+      setError(copyError instanceof Error ? copyError.message : 'Unable to copy the portfolio link.');
+    }
   }
 
   if (!isLoggedIn) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center text-center px-4" style={{ background: theme.bgBase }}>
+      <div className="min-h-full flex flex-col items-center justify-center text-center px-4" style={{ background: theme.bgBase }}>
         <h1 className="text-2xl font-bold mb-3" style={{ color: theme.heading }}>Portfolio Control Center</h1>
         <p className="text-sm font-mono mb-6 max-w-sm" style={{ color: theme.muted }}>
           Sign in to view your live portfolio link.
@@ -91,7 +100,7 @@ export default function PortfolioPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-4" style={{ background: theme.bgBase }}>
+      <div className="min-h-full flex flex-col items-center justify-center gap-4" style={{ background: theme.bgBase }}>
         <Loader2 className="h-8 w-8 animate-spin" style={{ color: theme.accentText }} />
         <p className="text-sm font-mono" style={{ color: theme.muted }}>Loading portfolio link...</p>
       </div>
@@ -100,7 +109,7 @@ export default function PortfolioPage() {
 
   if (error || !shareableLink) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 text-center px-4" style={{ background: theme.bgBase }}>
+      <div className="min-h-full flex flex-col items-center justify-center gap-3 text-center px-4" style={{ background: theme.bgBase }}>
         <AlertCircle className="h-10 w-10 text-red-400" />
         <p className="text-sm font-mono text-red-400 max-w-md">
           {error || 'Add a username in your profile to publish your portfolio.'}
@@ -110,19 +119,22 @@ export default function PortfolioPage() {
   }
 
   return (
-    <div className="min-h-screen p-8" style={{ color: theme.heading }}>
+    <div className="min-h-full p-8" style={{ color: theme.heading }}>
       <div className="max-w-3xl">
         <h1 className="text-3xl font-bold mb-2" style={{ color: theme.heading }}>Portfolio Control Center</h1>
         <p className="mb-8" style={{ color: theme.muted }}>Live-synced with your Global Profile, Resume, and Project Incubator data.</p>
 
-        <div className="rounded-xl p-6 space-y-6 border" style={{ background: theme.cardBg, borderColor: theme.cardBorder }}>
+        {error && <StatusMessage tone="error" message={error} onDismiss={() => setError(null)} />}
+
+        <div className="reference-panel p-6 space-y-6">
           <div>
             <h3 className="font-semibold mb-2" style={{ color: theme.accentText }}>Your Public Link</h3>
-            <div className="flex flex-col gap-3 p-3 rounded-lg border sm:flex-row sm:items-center" style={{ background: theme.inputBg, borderColor: theme.cardBorder }}>
+            <div className="flex flex-col gap-3 p-3 border sm:flex-row sm:items-center" style={{ background: theme.inputBg, borderColor: theme.cardBorder }}>
               <code className="flex-1 break-all text-sm" style={{ color: theme.body }}>{shareableLink}</code>
               <button
                 onClick={copyShareableLink}
-                className="inline-flex items-center justify-center gap-2 text-sm px-3 py-2 rounded transition-colors"
+                aria-live="polite"
+                className="reference-outline inline-flex items-center justify-center gap-2 text-sm px-3 py-2"
                 style={{ background: theme.cardBg, color: theme.heading, border: `1px solid ${theme.cardBorder}` }}
               >
                 <Copy className="h-4 w-4" />
@@ -142,7 +154,7 @@ export default function PortfolioPage() {
                     key={t.id}
                     onClick={() => selectTheme(t.id)}
                     disabled={savingTheme}
-                    className="rounded-xl border p-4 text-left transition-colors disabled:opacity-60"
+                    className="reference-panel p-4 text-left transition-colors disabled:opacity-60"
                     style={{
                       background: selected ? theme.accentSoftBg : theme.bgBase,
                       borderColor: selected ? theme.accentText : theme.cardBorder,
@@ -163,7 +175,7 @@ export default function PortfolioPage() {
             <h3 className="text-sm font-semibold mb-4" style={{ color: theme.heading }}>Data Sources</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <InViewFade delay={0}>
-                <div className="border p-4 rounded-xl flex items-start gap-3" style={{ background: theme.bgBase, borderColor: theme.cardBorder }}>
+                <div className="border p-4 flex items-start gap-3" style={{ background: theme.bgBase, borderColor: theme.cardBorder }}>
                   <div className="p-2 rounded-lg shrink-0" style={{ background: theme.accentSoftBg }}>
                     <User className="h-5 w-5" style={{ color: theme.accentText }} />
                   </div>
@@ -177,7 +189,7 @@ export default function PortfolioPage() {
                 </div>
               </InViewFade>
               <InViewFade delay={0.1}>
-                <div className="border p-4 rounded-xl flex items-start gap-3" style={{ background: theme.bgBase, borderColor: theme.cardBorder }}>
+                <div className="border p-4 flex items-start gap-3" style={{ background: theme.bgBase, borderColor: theme.cardBorder }}>
                   <div className="p-2 rounded-lg shrink-0" style={{ background: theme.accentSoftBg }}>
                     <Briefcase className="h-5 w-5" style={{ color: theme.accentText }} />
                   </div>
@@ -191,7 +203,7 @@ export default function PortfolioPage() {
                 </div>
               </InViewFade>
               <InViewFade delay={0.2}>
-                <div className="border p-4 rounded-xl flex items-start gap-3" style={{ background: theme.bgBase, borderColor: theme.cardBorder }}>
+                <div className="border p-4 flex items-start gap-3" style={{ background: theme.bgBase, borderColor: theme.cardBorder }}>
                   <div className="p-2 rounded-lg shrink-0" style={{ background: theme.accentSoftBg }}>
                     <Folder className="h-5 w-5" style={{ color: theme.accentText }} />
                   </div>
@@ -212,8 +224,7 @@ export default function PortfolioPage() {
               href={shareableLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-6 py-3 font-bold rounded-lg transition-all"
-              style={{ background: theme.accentText, color: theme.bgBase }}
+              className="reference-primary inline-flex items-center gap-2 px-6 py-3 font-bold"
             >
               Preview Live Portfolio
               <ExternalLink className="h-4 w-4" />

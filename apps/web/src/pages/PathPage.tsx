@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { Route, ArrowUp, ArrowDown, X, Play, Trash2 } from 'lucide-react';
 import type { Intel, LearningPath } from '@hailmary/types';
@@ -8,6 +8,7 @@ import { useProgress } from '../hooks/useProgress';
 import { useBoundStore } from '../store/useBoundStore';
 import { useAppTheme } from '../lib/ThemeProvider';
 import SessionManager from '../components/SessionManager';
+import { StatusMessage } from '../components/ui/StatusMessage';
 
 export default function PathPage() {
   const { theme } = useAppTheme();
@@ -17,25 +18,32 @@ export default function PathPage() {
 
   const [paths, setPaths] = useState<LearningPath[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [activeResource, setActiveResource] = useState<Intel | null>(null);
   const [newDomain, setNewDomain] = useState('');
   const [newGoal, setNewGoal] = useState('');
 
-  const loadPaths = async () => {
+  const loadPaths = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
     try {
       const rows = await api.get<LearningPath[]>('/api/paths');
       setPaths(rows);
-    } catch {
-      setPaths([]);
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'Learning paths could not be loaded.');
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    if (intel.length === 0) fetchIntel();
-    loadPaths();
+    void loadPaths();
+  }, [loadPaths, user?.id]);
+
+  useEffect(() => {
+    if (intel.length === 0) void fetchIntel();
   }, [intel.length, fetchIntel]);
 
   const intelById = useMemo(() => {
@@ -71,11 +79,14 @@ export default function PathPage() {
   const createPath = async () => {
     if (!newDomain.trim()) return;
     setBusy(true);
+    setActionError(null);
     try {
       await api.post('/api/paths', { domain: newDomain.trim(), goal: newGoal.trim() || undefined });
       setNewDomain('');
       setNewGoal('');
       await loadPaths();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'The learning path could not be created.');
     } finally {
       setBusy(false);
     }
@@ -86,8 +97,9 @@ export default function PathPage() {
     setPaths([{ ...path, path_order: order }, ...paths.slice(1)]);
     try {
       await api.put(`/api/paths/${path.id}`, { path_order: order });
-    } catch {
-      loadPaths();
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'The path order could not be saved.');
+      await loadPaths();
     }
   };
 
@@ -108,9 +120,12 @@ export default function PathPage() {
   const deletePath = async () => {
     if (!path) return;
     setBusy(true);
+    setActionError(null);
     try {
       await api.delete(`/api/paths/${path.id}`);
       setPaths([]);
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : 'The learning path could not be deleted.');
     } finally {
       setBusy(false);
     }
@@ -118,8 +133,8 @@ export default function PathPage() {
 
   const nodeStatus = (id: string): { label: string; color: string } => {
     if (!completed.has(id)) return { label: 'Not started', color: theme.muted };
-    if (verifiedById.get(id) === 'fallback') return { label: 'Unverified', color: '#f59e0b' };
-    return { label: 'Verified', color: theme.accentText };
+    if (verifiedById.get(id) === 'fallback') return { label: 'Unverified', color: 'var(--warning)' };
+    return { label: 'Verified', color: 'var(--green)' };
   };
 
   return (
@@ -134,46 +149,54 @@ export default function PathPage() {
         </p>
       </div>
 
+      {actionError && <StatusMessage tone="error" message={actionError} />}
       {loading ? (
-        <div className="py-16 text-center font-mono text-sm" style={{ color: theme.muted }}>Loading…</div>
+        <div className="mission-loading" role="status" aria-label="Loading learning path"><span /><span /><span /></div>
+      ) : loadError ? (
+        <StatusMessage
+          tone="error"
+          message="Learning path could not be loaded."
+          action={<button type="button" className="reference-outline" onClick={() => void loadPaths()}>Retry</button>}
+        />
       ) : !path ? (
-        <div className="rounded-lg border p-6" style={{ background: theme.cardBg, borderColor: theme.cardBorder }}>
+        <div className="reference-panel p-6">
           <h2 className="text-lg font-bold" style={{ color: theme.heading }}>Start a path</h2>
           <p className="mt-1 mb-4 text-sm" style={{ color: theme.muted }}>
             Pick a domain — the path is seeded from approved resources, easiest first. You can reorder or drop steps after.
           </p>
-          <label className="mb-2 block text-xs font-mono uppercase tracking-wide" style={{ color: theme.muted }}>Domain</label>
+          <label htmlFor="path-domain" className="mb-2 block text-xs font-mono uppercase tracking-wide" style={{ color: theme.muted }}>Domain</label>
           <input
+            id="path-domain"
             list="path-domains"
             value={newDomain}
             onChange={(e) => setNewDomain(e.target.value)}
             placeholder="e.g. web, dsa, systems"
-            className="mb-3 w-full rounded-lg px-3 py-2 text-sm outline-none"
+            className="reference-input mb-3"
             style={{ background: theme.inputBg, border: `1px solid ${theme.inputBorder}`, color: theme.heading }}
           />
           <datalist id="path-domains">
             {domains.map((d) => <option key={d} value={d} />)}
           </datalist>
-          <label className="mb-2 block text-xs font-mono uppercase tracking-wide" style={{ color: theme.muted }}>Goal (optional)</label>
+          <label htmlFor="path-goal" className="mb-2 block text-xs font-mono uppercase tracking-wide" style={{ color: theme.muted }}>Goal (optional)</label>
           <input
+            id="path-goal"
             value={newGoal}
             onChange={(e) => setNewGoal(e.target.value)}
             placeholder="e.g. be job-ready for backend roles"
-            className="mb-4 w-full rounded-lg px-3 py-2 text-sm outline-none"
+            className="reference-input mb-4"
             style={{ background: theme.inputBg, border: `1px solid ${theme.inputBorder}`, color: theme.heading }}
           />
           <button
             onClick={createPath}
             disabled={busy || !newDomain.trim()}
-            className="rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors disabled:opacity-50"
-            style={{ background: theme.accentText, color: theme.bgBase }}
+            className="reference-primary disabled:opacity-50"
           >
             {busy ? 'Creating…' : 'Create path'}
           </button>
         </div>
       ) : (
         <>
-          <div className="mb-6 flex flex-wrap items-start justify-between gap-3 rounded-lg border p-4" style={{ background: theme.cardBg, borderColor: theme.cardBorder }}>
+          <div className="reference-panel mb-6 flex flex-wrap items-start justify-between gap-3 p-4">
             <div>
               <div className="text-lg font-bold" style={{ color: theme.heading }}>{path.domain}</div>
               {path.goal && <div className="text-sm" style={{ color: theme.muted }}>{path.goal}</div>}
@@ -184,7 +207,7 @@ export default function PathPage() {
             <button
               onClick={deletePath}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50"
+              className="reference-outline inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
               style={{ borderColor: theme.cardBorder, color: theme.muted }}
             >
               <Trash2 className="h-3.5 w-3.5" /> Delete path
@@ -192,7 +215,7 @@ export default function PathPage() {
           </div>
 
           {nodes.length === 0 ? (
-            <div className="rounded-lg border py-12 text-center font-mono text-sm" style={{ background: theme.cardBg, borderColor: theme.cardBorder, color: theme.muted }}>
+            <div className="reference-panel py-12 text-center font-mono text-sm" style={{ color: theme.muted }}>
               No steps. The seeded resources may not be in the loaded catalog.
             </div>
           ) : (
@@ -203,7 +226,7 @@ export default function PathPage() {
                 return (
                   <li
                     key={node.id}
-                    className="rounded-lg border p-4"
+                    className="reference-panel p-4"
                     style={{ background: theme.cardBg, borderColor: isUpNext ? theme.accentBorderStrong : theme.cardBorder }}
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -211,7 +234,7 @@ export default function PathPage() {
                         <div className="flex items-center gap-2">
                           <span className="font-mono text-xs" style={{ color: theme.muted }}>{i + 1}</span>
                           {isUpNext && (
-                            <span className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase" style={{ background: theme.accentSoftBg, color: theme.accentText }}>
+                            <span className="px-2 py-0.5 text-[10px] font-bold uppercase" style={{ background: theme.accentSoftBg, color: theme.accentText }}>
                               Up next
                             </span>
                           )}
@@ -223,18 +246,18 @@ export default function PathPage() {
                         </div>
                       </div>
                       <div className="flex shrink-0 items-center gap-1">
-                        <button onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up" className="p-1 disabled:opacity-30" style={{ color: theme.muted }}>
+                        <button onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${node.title} up`} className="p-1 disabled:opacity-30" style={{ color: theme.muted }}>
                           <ArrowUp className="h-4 w-4" />
                         </button>
-                        <button onClick={() => move(i, 1)} disabled={i === nodes.length - 1} aria-label="Move down" className="p-1 disabled:opacity-30" style={{ color: theme.muted }}>
+                        <button onClick={() => move(i, 1)} disabled={i === nodes.length - 1} aria-label={`Move ${node.title} down`} className="p-1 disabled:opacity-30" style={{ color: theme.muted }}>
                           <ArrowDown className="h-4 w-4" />
                         </button>
-                        <button onClick={() => removeNode(node.id)} aria-label="Remove step" className="p-1" style={{ color: theme.muted }}>
+                        <button onClick={() => removeNode(node.id)} aria-label={`Remove ${node.title} from path`} className="p-1" style={{ color: theme.muted }}>
                           <X className="h-4 w-4" />
                         </button>
                         <button
                           onClick={() => setActiveResource(node)}
-                          className="ml-1 inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold"
+                          className="reference-outline ml-1 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold"
                           style={{ background: theme.bgBase, borderColor: theme.accentBorder, color: theme.accentText }}
                         >
                           <Play className="h-3.5 w-3.5" /> {completed.has(node.id) ? 'Redo' : 'Start'}

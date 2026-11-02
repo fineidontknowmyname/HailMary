@@ -16,13 +16,13 @@ interface PortfolioResponse {
 
 function StatusScreen({ title, message, tone }: { title: string; message: string; tone: 'loading' | 'error' | 'notfound' }) {
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-4 text-center px-4" style={{ background: '#4B3CE0', fontFamily: 'Manrope, sans-serif' }}>
-      {tone === 'loading' && <Loader2 className="h-8 w-8 animate-spin" style={{ color: '#D4F547' }} />}
-      {tone === 'error' && <AlertCircle className="h-10 w-10" style={{ color: '#D4F547' }} />}
-      {tone === 'notfound' && <UserX className="h-10 w-10" style={{ color: '#D4F547' }} />}
-      <h1 className="text-2xl font-bold text-white" style={{ fontFamily: 'Sora, sans-serif' }}>{title}</h1>
-      <p className="text-sm max-w-sm" style={{ color: '#C9C4F0' }}>{message}</p>
-      <Link to="/" className="text-sm font-semibold hover:underline" style={{ color: '#D4F547' }}>
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4 text-center px-4" style={{ background: 'var(--bg)', color: 'var(--ink)' }}>
+      {tone === 'loading' && <Loader2 className="h-8 w-8 animate-spin" style={{ color: 'var(--red)' }} />}
+      {tone === 'error' && <AlertCircle className="h-10 w-10" style={{ color: 'var(--red)' }} />}
+      {tone === 'notfound' && <UserX className="h-10 w-10" style={{ color: 'var(--muted)' }} />}
+      <h1 className="text-2xl font-bold">{title}</h1>
+      <p className="text-sm max-w-sm" style={{ color: 'var(--muted)' }}>{message}</p>
+      <Link to="/" className="text-sm font-semibold hover:underline" style={{ color: 'var(--red)' }}>
         ← Back to HailMary
       </Link>
     </div>

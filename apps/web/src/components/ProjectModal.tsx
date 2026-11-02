@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, type KeyboardEvent } from 'react';
+import { useState, useEffect, useRef, useId, type KeyboardEvent } from 'react';
 import {
   X, Github, Globe, Loader2,
   BookOpen, Zap, Trophy, Layers, ToggleLeft, ToggleRight,
@@ -12,18 +12,20 @@ import { backdropVariants, modalVariants, modalTransition } from '../lib/motion'
 import { useAppTheme } from '../lib/ThemeProvider';
 import type { AppTheme } from '../lib/theme';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
+import { StatusMessage } from './ui/StatusMessage';
 
-function ModalLabel({ children, theme }: { children: React.ReactNode; theme: AppTheme }) {
+function ModalLabel({ children, theme, htmlFor }: { children: React.ReactNode; theme: AppTheme; htmlFor: string }) {
   return (
-    <label className="block text-xs font-mono font-semibold uppercase tracking-widest mb-2" style={{ color: theme.muted }}>
+    <label htmlFor={htmlFor} className="block text-xs font-mono font-semibold uppercase tracking-widest mb-2" style={{ color: theme.muted }}>
       {children}
     </label>
   );
 }
 
 function ModalInput({
-  value, onChange, placeholder, type = 'text', className = '', theme,
+  id, value, onChange, placeholder, type = 'text', className = '', theme,
 }: {
+  id: string;
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
@@ -33,19 +35,21 @@ function ModalInput({
 }) {
   return (
     <input
+      id={id}
       type={type}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className={`w-full rounded-xl px-4 py-3 text-sm outline-none transition-all duration-200 ${className}`}
+      className={`reference-input w-full px-4 py-3 text-sm ${className}`}
       style={{ background: theme.inputBg, border: `1px solid ${theme.inputBorder}`, color: theme.heading }}
     />
   );
 }
 
 function ModalTextarea({
-  value, onChange, placeholder, rows = 3, theme,
+  id, value, onChange, placeholder, rows = 3, theme,
 }: {
+  id: string;
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
@@ -54,11 +58,12 @@ function ModalTextarea({
 }) {
   return (
     <textarea
+      id={id}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       rows={rows}
-      className="w-full rounded-xl px-4 py-3 text-sm outline-none transition-all duration-200 resize-none"
+      className="reference-input w-full px-4 py-3 text-sm resize-none"
       style={{ background: theme.inputBg, border: `1px solid ${theme.inputBorder}`, color: theme.heading }}
     />
   );
@@ -77,7 +82,8 @@ function Toggle({
     <button
       type="button"
       onClick={() => onChange(!checked)}
-      className="flex items-center justify-between w-full p-4 rounded-xl border transition-all duration-200 group"
+      aria-pressed={checked}
+      className="flex items-center justify-between w-full p-4 border transition-colors group"
       style={{ background: theme.inputBg, borderColor: theme.cardBorder }}
     >
       <div className="text-left">
@@ -94,8 +100,9 @@ function Toggle({
 }
 
 function TechStackInput({
-  tags, onChange, theme,
+  id, tags, onChange, theme,
 }: {
+  id: string;
   tags: string[];
   onChange: (tags: string[]) => void;
   theme: AppTheme;
@@ -126,20 +133,20 @@ function TechStackInput({
 
   return (
     <div
-      onClick={() => inputRef.current?.focus()}
-      className="min-h-[48px] flex flex-wrap gap-2 items-center rounded-xl px-3 py-2 cursor-text transition-all duration-200"
+      className="min-h-[48px] flex flex-wrap gap-2 items-center px-3 py-2 cursor-text transition-colors"
       style={{ background: theme.inputBg, border: `1px solid ${theme.inputBorder}` }}
     >
       {(tags || []).map((tag) => (
         <span
           key={tag}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-mono font-medium"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-mono font-medium border"
           style={{ background: theme.accentSoftBg, border: `1px solid ${theme.accentBorder}`, color: theme.accentText }}
         >
           {tag}
           <button
             type="button"
             onClick={() => removeTag(tag)}
+            aria-label={`Remove tag ${tag}`}
             className="hover:text-red-400 transition-colors"
             style={{ color: theme.muted }}
           >
@@ -148,6 +155,7 @@ function TechStackInput({
         </span>
       ))}
       <input
+        id={id}
         ref={inputRef}
         value={input}
         onChange={(e) => setInput(e.target.value)}
@@ -194,6 +202,7 @@ export function ProjectModal({ project, onClose, onSaved }: ProjectModalProps) {
   const { theme } = useAppTheme();
   const { user } = useAuth();
   const isEdit = !!project;
+  const fieldPrefix = useId();
 
   function statusStyle(status: ProjectStatus, active: boolean): React.CSSProperties {
     if (!active) return { borderColor: theme.cardBorder, color: theme.dim, background: theme.inputBg };
@@ -268,8 +277,7 @@ export function ProjectModal({ project, onClose, onSaved }: ProjectModalProps) {
 
   return (
     <motion.div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ background: 'rgba(8, 10, 16, 0.85)', backdropFilter: 'blur(6px)' }}
+      className="reference-modal-backdrop"
       variants={backdropVariants}
       initial="initial"
       animate="animate"
@@ -283,7 +291,7 @@ export function ProjectModal({ project, onClose, onSaved }: ProjectModalProps) {
         aria-modal="true"
         aria-labelledby="project-modal-title"
         tabIndex={-1}
-        className="relative w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl border flex flex-col backdrop-blur-xl"
+        className="reference-modal-drawer reference-project-drawer"
         style={{ background: theme.bgPanel, borderColor: theme.cardBorder, boxShadow: theme.shadowPanel }}
         variants={modalVariants}
         initial="initial"
@@ -306,7 +314,7 @@ export function ProjectModal({ project, onClose, onSaved }: ProjectModalProps) {
           <button
             onClick={onClose}
             aria-label="Close modal"
-            className="p-2 rounded-lg transition-all"
+            className="icon-btn"
             style={{ color: theme.muted }}
           >
             <X className="h-5 w-5" />
@@ -317,8 +325,9 @@ export function ProjectModal({ project, onClose, onSaved }: ProjectModalProps) {
 
           <FormSection icon={<Layers className="h-4 w-4" />} title="Core Identity" theme={theme}>
             <div>
-              <ModalLabel theme={theme}>Project Title *</ModalLabel>
+              <ModalLabel theme={theme} htmlFor={`${fieldPrefix}-title`}>Project Title *</ModalLabel>
               <ModalInput
+                id={`${fieldPrefix}-title`}
                 value={form.title}
                 onChange={patch('title')}
                 placeholder="e.g. Real-time Collaboration Engine"
@@ -327,14 +336,15 @@ export function ProjectModal({ project, onClose, onSaved }: ProjectModalProps) {
             </div>
 
             <div>
-              <ModalLabel theme={theme}>Status</ModalLabel>
+              <span className="reference-label">[ STATUS ]</span>
               <div className="flex gap-2">
                 {STATUS_OPTIONS.map((s) => (
                   <button
                     key={s}
                     type="button"
                     onClick={() => patch('status')(s)}
-                    className="flex-1 py-2 rounded-xl text-xs font-mono font-semibold border transition-all duration-200"
+                    aria-pressed={form.status === s}
+                    className="reference-chip flex-1 py-2 text-xs font-mono font-semibold"
                     style={statusStyle(s, form.status === s)}
                   >
                     {s}
@@ -346,8 +356,9 @@ export function ProjectModal({ project, onClose, onSaved }: ProjectModalProps) {
 
           <FormSection icon={<BookOpen className="h-4 w-4" />} title="The Narrative" theme={theme}>
             <div>
-              <ModalLabel theme={theme}>What are you building?</ModalLabel>
+              <ModalLabel theme={theme} htmlFor={`${fieldPrefix}-notes`}>What are you building?</ModalLabel>
               <ModalTextarea
+                id={`${fieldPrefix}-notes`}
                 value={form.raw_notes ?? ''}
                 onChange={patch('raw_notes') as (v: string) => void}
                 placeholder="Give a full brain dump. What problem does it solve? Who is it for? What's the architecture?"
@@ -357,8 +368,9 @@ export function ProjectModal({ project, onClose, onSaved }: ProjectModalProps) {
             </div>
 
             <div>
-              <ModalLabel theme={theme}>What is the hardest technical challenge you solved?</ModalLabel>
+              <ModalLabel theme={theme} htmlFor={`${fieldPrefix}-challenges`}>What is the hardest technical challenge you solved?</ModalLabel>
               <ModalTextarea
+                id={`${fieldPrefix}-challenges`}
                 value={form.technical_challenges ?? ''}
                 onChange={patch('technical_challenges') as (v: string) => void}
                 placeholder="Be specific — the resume engine mines this for ATS keywords. E.g. 'Implemented optimistic UI updates with conflict resolution using CRDTs…'"
@@ -370,8 +382,9 @@ export function ProjectModal({ project, onClose, onSaved }: ProjectModalProps) {
 
           <FormSection icon={<Trophy className="h-4 w-4" />} title="The Win" theme={theme}>
             <div>
-              <ModalLabel theme={theme}>Log a quantifiable metric</ModalLabel>
+              <ModalLabel theme={theme} htmlFor={`${fieldPrefix}-metrics`}>Log a quantifiable metric</ModalLabel>
               <ModalInput
+                id={`${fieldPrefix}-metrics`}
                 value={form.metrics ?? ''}
                 onChange={patch('metrics') as (v: string) => void}
                 placeholder="e.g. Reduced API latency by 40%, serving 10k concurrent users"
@@ -385,8 +398,9 @@ export function ProjectModal({ project, onClose, onSaved }: ProjectModalProps) {
 
           <FormSection icon={<Zap className="h-4 w-4" />} title="Tech Stack" theme={theme}>
             <div>
-              <ModalLabel theme={theme}>Technologies used</ModalLabel>
+              <ModalLabel theme={theme} htmlFor={`${fieldPrefix}-tech-stack`}>Technologies used</ModalLabel>
               <TechStackInput
+                id={`${fieldPrefix}-tech-stack`}
                 tags={form.tech_stack}
                 onChange={patch('tech_stack')}
                 theme={theme}
@@ -400,10 +414,11 @@ export function ProjectModal({ project, onClose, onSaved }: ProjectModalProps) {
           <FormSection icon={<Github className="h-4 w-4" />} title="Links" theme={theme}>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <ModalLabel theme={theme}>GitHub URL</ModalLabel>
+                <ModalLabel theme={theme} htmlFor={`${fieldPrefix}-github`}>GitHub URL</ModalLabel>
                 <div className="relative">
                   <Github className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4" style={{ color: theme.dim }} />
                   <ModalInput
+                    id={`${fieldPrefix}-github`}
                     value={form.github_url ?? ''}
                     onChange={patch('github_url') as (v: string) => void}
                     placeholder="https://github.com/…"
@@ -414,10 +429,11 @@ export function ProjectModal({ project, onClose, onSaved }: ProjectModalProps) {
                 </div>
               </div>
               <div>
-                <ModalLabel theme={theme}>Live / Vercel URL</ModalLabel>
+                <ModalLabel theme={theme} htmlFor={`${fieldPrefix}-live`}>Live / Vercel URL</ModalLabel>
                 <div className="relative">
                   <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4" style={{ color: theme.dim }} />
                   <ModalInput
+                    id={`${fieldPrefix}-live`}
                     value={form.live_url ?? ''}
                     onChange={patch('live_url') as (v: string) => void}
                     placeholder="https://yourproject.example.com"
@@ -454,15 +470,13 @@ export function ProjectModal({ project, onClose, onSaved }: ProjectModalProps) {
           className="sticky bottom-0 flex items-center justify-between gap-4 px-6 py-4 border-t backdrop-blur-sm"
           style={{ borderColor: theme.cardBorder, background: theme.headerBg }}
         >
-          {error && (
-            <p className="text-xs font-mono text-red-400 flex-1">{error}</p>
-          )}
+          {error && <StatusMessage tone="error" message={error} />}
           {!error && <div className="flex-1" />}
 
           <div className="flex items-center gap-3">
             <motion.button
               onClick={onClose}
-              className="px-5 py-2.5 rounded-xl text-sm font-mono border transition-all"
+              className="reference-outline px-5 py-2.5 text-sm font-mono"
               style={{ color: theme.muted, borderColor: theme.cardBorder }}
               whileTap={{ scale: 0.96 }}
             >
@@ -471,8 +485,7 @@ export function ProjectModal({ project, onClose, onSaved }: ProjectModalProps) {
             <motion.button
               onClick={handleSubmit}
               disabled={saving}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-xl text-sm font-bold disabled:opacity-60 disabled:cursor-not-allowed transition-all duration-200"
-              style={{ background: theme.accentText, color: theme.bgBase }}
+              className="reference-primary flex items-center gap-2 px-6 py-2.5 text-sm font-bold disabled:opacity-60 disabled:cursor-not-allowed"
               whileTap={{ scale: 0.97 }}
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}

@@ -12,24 +12,37 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function getInitialMode(): 'light' | 'dark' {
-  if (typeof window === 'undefined') return 'dark';
-  const stored = window.localStorage.getItem(STORAGE_KEY);
-  if (stored === 'light' || stored === 'dark') return stored;
-  return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  let mode: 'light' | 'dark' = 'dark';
+  if (typeof window !== 'undefined') {
+    try {
+      const stored = window.localStorage.getItem(STORAGE_KEY);
+      if (stored === 'light' || stored === 'dark') {
+        mode = stored;
+      } else {
+        mode = window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      }
+    } catch {
+      console.warn('Theme preference storage is unavailable; using the system preference.');
+      mode = window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    }
+    document.documentElement.classList.toggle('dark', mode === 'dark');
+  }
+  return mode;
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<'light' | 'dark'>(getInitialMode);
 
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEY, mode);
+    document.documentElement.classList.toggle('dark', mode === 'dark');
+    try {
+      window.localStorage.setItem(STORAGE_KEY, mode);
+    } catch {
+      console.warn('Theme preference could not be saved; the selected theme remains active for this page load.');
+    }
   }, [mode]);
 
   const theme = mode === 'dark' ? DARK_THEME : LIGHT_THEME;
-
-  useEffect(() => {
-    document.documentElement.style.setProperty('--placeholder-color', theme.muted);
-  }, [theme]);
 
   return (
     <ThemeContext.Provider

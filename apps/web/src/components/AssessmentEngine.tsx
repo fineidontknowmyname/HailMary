@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import './AssessmentEngine.css';
 import { useAssessmentStore } from '../store/useAssessmentStore';
 import type { GradedAnswer, SectionBreakdown } from '../store/useAssessmentStore';
 import { useAppTheme } from '../lib/ThemeProvider';
 import { api } from '../lib/api';
 import type { AssessmentAttempt, SectionRecommendation } from '@hailmary/types';
+import { StatusMessage } from './ui/StatusMessage';
 
 function attemptAge(iso: string): string {
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
@@ -29,16 +30,28 @@ function StartScreen({ variant }: { variant: 'mock' | 'codevita' }) {
   const { startAssessment, error } = useAssessmentStore();
   const isMock = variant === 'mock';
   const [history, setHistory] = useState<AssessmentAttempt[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyError, setHistoryError] = useState(false);
+  const historyActive = useRef(false);
+
+  const loadHistory = useCallback(async () => {
+    setHistoryLoading(true);
+    setHistoryError(false);
+    try {
+      const rows = await api.get<AssessmentAttempt[]>('/api/assessments');
+      if (historyActive.current) setHistory(rows.filter((r) => r.variant === variant).slice(0, 3));
+    } catch {
+      if (historyActive.current) setHistoryError(true);
+    } finally {
+      if (historyActive.current) setHistoryLoading(false);
+    }
+  }, [variant]);
 
   useEffect(() => {
-    let active = true;
-    api.get<AssessmentAttempt[]>('/api/assessments')
-      .then((rows) => {
-        if (active) setHistory(rows.filter((r) => r.variant === variant).slice(0, 3));
-      })
-      .catch(() => setHistory([]));
-    return () => { active = false; };
-  }, [variant]);
+    historyActive.current = true;
+    void loadHistory();
+    return () => { historyActive.current = false; };
+  }, [loadHistory]);
 
   return (
     <div className="assessment-start-screen">
@@ -74,9 +87,17 @@ function StartScreen({ variant }: { variant: 'mock' | 'codevita' }) {
           ))}
         </div>
 
-        {error && <div className="assessment-error">{error}</div>}
+        {error && <StatusMessage tone="error" message={error} />}
 
-        {history.length > 0 && (
+        {historyLoading ? (
+          <div className="assessment-start-history" role="status">Loading recent attempts…</div>
+        ) : historyError ? (
+          <StatusMessage
+            tone="error"
+            message="Recent assessment history could not be loaded."
+            action={<button type="button" className="reference-outline" onClick={() => void loadHistory()}>Retry</button>}
+          />
+        ) : history.length > 0 ? (
           <div className="assessment-start-history">
             <div className="assessment-start-history-label">Recent attempts</div>
             {history.map((h) => {
@@ -91,6 +112,11 @@ function StartScreen({ variant }: { variant: 'mock' | 'codevita' }) {
               );
             })}
           </div>
+        ) : (
+          <div className="assessment-start-history" role="status">
+            <div className="assessment-start-history-label">Recent attempts</div>
+            <p className="assessment-start-history-detail">No recent attempts.</p>
+          </div>
         )}
 
         <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
@@ -103,9 +129,8 @@ function StartScreen({ variant }: { variant: 'mock' | 'codevita' }) {
             </button>
           ) : (
             <button
-              className="assessment-btn-secondary"
+              className="assessment-btn-primary"
               onClick={() => startAssessment('codevita')}
-              style={{ flex: 1, padding: '1rem', borderRadius: '12px', fontSize: '1rem', fontWeight: 600, cursor: 'pointer', background: 'var(--accent)', color: 'var(--bg)' }}
             >
               Start CodeVita (45m) →
             </button>
@@ -241,7 +266,7 @@ function QuizInterface() {
           {q.dataCtx && (
             <div 
               className="assessment-data-ctx" 
-              style={{ marginBottom: '1.5rem', background: 'var(--surface2, rgba(255,255,255,0.03))', padding: '1rem', borderRadius: '8px', borderLeft: '3px solid var(--accent, #3b82f6)', fontSize: '0.85rem' }}
+              style={{ marginBottom: '1.5rem', background: 'var(--surface2)', padding: '1rem', borderLeft: '3px solid var(--red)', fontSize: '0.85rem' }}
               dangerouslySetInnerHTML={{ __html: q.dataCtx }} 
             />
           )}
@@ -295,20 +320,35 @@ function ResultScreen() {
   const { result, assessmentType, resetAssessment } = useAssessmentStore();
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [recommendations, setRecommendations] = useState<SectionRecommendation[]>([]);
+  const [recommendationsLoading, setRecommendationsLoading] = useState(false);
+  const [recommendationsError, setRecommendationsError] = useState(false);
 
   const weakSections = (result?.sectionBreakdowns ?? [])
     .filter((s) => s.score < WEAK_SECTION_SCORE)
     .map((s) => s.section);
   const weakKey = weakSections.join(',');
 
-  useEffect(() => {
-    if (!weakKey) { setRecommendations([]); return; }
-    let active = true;
-    api.post<SectionRecommendation[]>('/api/recommendations/sections', { sections: weakKey.split(',') })
-      .then((rows) => { if (active) setRecommendations(rows); })
-      .catch(() => setRecommendations([]));
-    return () => { active = false; };
+  const loadRecommendations = useCallback(async () => {
+    if (!weakKey) {
+      setRecommendations([]);
+      setRecommendationsError(false);
+      setRecommendationsLoading(false);
+      return;
+    }
+    setRecommendationsLoading(true);
+    setRecommendationsError(false);
+    try {
+      setRecommendations(await api.post<SectionRecommendation[]>('/api/recommendations/sections', { sections: weakKey.split(',') }));
+    } catch {
+      setRecommendationsError(true);
+    } finally {
+      setRecommendationsLoading(false);
+    }
   }, [weakKey]);
+
+  useEffect(() => {
+    void loadRecommendations();
+  }, [loadRecommendations]);
 
   if (!result) return null;
 
@@ -351,9 +391,20 @@ function ResultScreen() {
         ))}
       </div>
 
-      {recommendations.length > 0 && (
+      {weakSections.length > 0 && (
         <div className="assessment-reco-list">
           <h2 className="assessment-reco-title">Shore up your weak sections</h2>
+          {recommendationsLoading && <div role="status">Loading recommendations…</div>}
+          {recommendationsError && (
+            <StatusMessage
+              tone="error"
+              message="Section recommendations could not be loaded."
+              action={<button type="button" className="reference-outline" onClick={() => void loadRecommendations()}>Retry</button>}
+            />
+          )}
+          {!recommendationsLoading && !recommendationsError && recommendations.length === 0 && (
+            <div role="status">No recommendations are available for these sections.</div>
+          )}
           {recommendations.map((rec) => (
             <div key={rec.section} className="assessment-reco-group">
               <div className="assessment-reco-section">{rec.section}</div>

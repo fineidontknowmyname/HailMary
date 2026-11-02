@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { supabase } from '../lib/supabase';
 import { useAuthStore } from '../auth/authStore';
-import { backdropVariants, modalVariants, modalTransition } from '../lib/motion';
 import { FONT_DISPLAY } from '../lib/theme';
 import { useAppTheme } from '../lib/ThemeProvider';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
+import { StatusMessage } from './ui/StatusMessage';
 
 interface SignInModalProps {
   isOpen: boolean;
@@ -123,19 +123,17 @@ export function SignInModal({ isOpen, onClose }: SignInModalProps) {
     }
   };
 
-  if (!isOpen) return null;
-
   const isSignUp = mode === 'signup';
 
   return (
-    <motion.div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
+    <AnimatePresence>
+    {isOpen && <motion.div
+      className="reference-modal-backdrop"
       onClick={handleBackdropClick}
-      variants={backdropVariants}
-      initial="initial"
-      animate="animate"
-      exit="exit"
-      transition={{ duration: 0.18 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: .4 }}
     >
       <motion.div
         ref={modalRef}
@@ -143,18 +141,17 @@ export function SignInModal({ isOpen, onClose }: SignInModalProps) {
         aria-modal="true"
         aria-labelledby="auth-modal-title"
         tabIndex={-1}
-        className="relative w-full max-w-[420px] mx-4 overflow-hidden rounded-2xl border backdrop-blur-xl"
+        className="reference-modal-drawer reference-auth-drawer"
         style={{ borderColor: theme.cardBorder, background: theme.bgPanel, boxShadow: theme.shadowPanel }}
-        variants={modalVariants}
-        initial="initial"
-        animate="animate"
-        exit="exit"
-        transition={modalTransition}
+        initial={{ x: '102%' }}
+        animate={{ x: 0 }}
+        exit={{ x: '102%' }}
+        transition={{ duration: .7, ease: [.16, 1, .3, 1] }}
       >
         <button
           onClick={handleClose}
           aria-label="Close modal"
-          className="absolute top-4 right-4 z-10 flex h-8 w-8 items-center justify-center rounded-lg transition-colors"
+          className="icon-btn absolute top-4 right-4 z-10"
           style={{ color: theme.muted }}
         >
           <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
@@ -164,18 +161,20 @@ export function SignInModal({ isOpen, onClose }: SignInModalProps) {
 
         <div className="relative px-8 pt-8 pb-8">
           <div className="flex justify-center mb-7">
-            <div className="inline-flex rounded-full p-1" style={{ background: theme.bgBase, border: `1px solid ${theme.cardBorder}` }}>
+            <div className="inline-flex border" style={{ background: theme.bgBase, borderColor: theme.cardBorder }}>
               <button
                 onClick={() => setMode('signup')}
-                className="relative z-10 rounded-full px-5 py-2 text-xs font-bold tracking-wide transition-all duration-200"
-                style={isSignUp ? { background: theme.accentText, color: theme.bgBase } : { color: theme.muted }}
+                aria-pressed={isSignUp}
+                className="relative z-10 px-5 py-2 text-xs font-bold tracking-wide transition-colors"
+                style={isSignUp ? { background: theme.heading, color: theme.bgBase } : { color: theme.muted }}
               >
                 Sign Up
               </button>
               <button
                 onClick={() => setMode('login')}
-                className="relative z-10 rounded-full px-5 py-2 text-xs font-bold tracking-wide transition-all duration-200"
-                style={!isSignUp ? { background: theme.accentText, color: theme.bgBase } : { color: theme.muted }}
+                aria-pressed={!isSignUp}
+                className="relative z-10 px-5 py-2 text-xs font-bold tracking-wide transition-colors"
+                style={!isSignUp ? { background: theme.heading, color: theme.bgBase } : { color: theme.muted }}
               >
                 Log In
               </button>
@@ -194,25 +193,10 @@ export function SignInModal({ isOpen, onClose }: SignInModalProps) {
           </div>
 
           {/* ── Success message ── */}
-          {successMsg && (
-            <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-emerald-500/20 bg-emerald-500/[0.08] px-4 py-3">
-              <svg className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z" />
-              </svg>
-              <p className="text-xs text-emerald-300 leading-relaxed">{successMsg}</p>
-            </div>
-          )}
+          {successMsg && <StatusMessage tone="success" message={successMsg} />}
 
           {/* ── Error message ── */}
-          {error && (
-            <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-red-500/20 bg-red-500/[0.08] px-4 py-3">
-              <svg className="mt-0.5 h-4 w-4 shrink-0 text-red-400" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="10" />
-                <path strokeLinecap="round" d="M12 8v4m0 4h.01" />
-              </svg>
-              <p className="text-xs text-red-300 leading-relaxed">{error}</p>
-            </div>
-          )}
+          {error && <StatusMessage tone="error" message={error} />}
 
           {/* ── Form ── */}
           <form onSubmit={handleManualAuth} className="space-y-4">
@@ -234,7 +218,7 @@ export function SignInModal({ isOpen, onClose }: SignInModalProps) {
                 autoFocus
                 autoComplete="email"
                 placeholder="you@email.com"
-                className="w-full rounded-xl py-3 pl-10 pr-4 text-sm outline-none transition-all"
+                className="reference-input w-full py-3 pl-10 pr-4 text-sm"
                 style={{ border: `1px solid ${theme.inputBorder}`, background: theme.inputBg, color: theme.heading }}
               />
             </div>
@@ -257,7 +241,7 @@ export function SignInModal({ isOpen, onClose }: SignInModalProps) {
                 autoComplete={isSignUp ? 'new-password' : 'current-password'}
                 placeholder={isSignUp ? 'Create a password' : 'Your password'}
                 minLength={6}
-                className="w-full rounded-xl py-3 pl-10 pr-10 text-sm outline-none transition-all"
+                className="reference-input w-full py-3 pl-10 pr-10 text-sm"
                 style={{ border: `1px solid ${theme.inputBorder}`, background: theme.inputBg, color: theme.heading }}
               />
               <button
@@ -284,8 +268,7 @@ export function SignInModal({ isOpen, onClose }: SignInModalProps) {
             <button
               type="submit"
               disabled={loading}
-              className="group relative w-full overflow-hidden rounded-xl py-3 text-sm font-bold transition-all active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
-              style={{ background: theme.accentText, color: theme.bgBase }}
+              className="reference-primary w-full disabled:opacity-60 disabled:cursor-not-allowed"
             >
               <span className="relative z-10 flex items-center justify-center gap-2">
                 {loading ? (
@@ -300,8 +283,6 @@ export function SignInModal({ isOpen, onClose }: SignInModalProps) {
                   isSignUp ? 'Continue' : 'Log In'
                 )}
               </span>
-              {/* Shimmer effect */}
-              <div className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
             </button>
           </form>
 
@@ -316,7 +297,7 @@ export function SignInModal({ isOpen, onClose }: SignInModalProps) {
           <button
             onClick={handleGoogleAuth}
             disabled={loading}
-            className="group w-full flex items-center justify-center gap-3 rounded-xl border py-3 text-sm transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+            className="reference-outline w-full flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
             style={{ borderColor: theme.cardBorder, background: theme.bgBase, color: theme.heading }}
           >
             {/* Google logo */}
@@ -335,6 +316,7 @@ export function SignInModal({ isOpen, onClose }: SignInModalProps) {
           </p>
         </div>
       </motion.div>
-    </motion.div>
+    </motion.div>}
+    </AnimatePresence>
   );
 }

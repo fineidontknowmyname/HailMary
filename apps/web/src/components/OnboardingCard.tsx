@@ -39,7 +39,7 @@ export function OnboardingCard({ completedCount }: OnboardingCardProps) {
 
   return (
     <div
-      className="mx-auto mb-8 w-full max-w-3xl rounded-xl border p-5"
+      className="reference-panel mx-auto mb-8 w-full max-w-3xl p-5"
       style={{ background: theme.cardBg, borderColor: theme.cardBorder }}
     >
       <div className="mb-4 flex items-start justify-between gap-3">

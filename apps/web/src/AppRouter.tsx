@@ -1,11 +1,10 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Routes, Route, Outlet, useLocation } from 'react-router-dom';
-import { AnimatePresence, motion } from 'motion/react';
+import { MotionConfig } from 'motion/react';
 import { AppLayout } from './navigation/AppLayout';
 import { useAuth } from './auth/useAuth';
 import App from './App';
 import UpdatePasswordModal from './components/UpdatePasswordModal';
-import { pageVariants, pageTransition } from './lib/motion';
 import { useAppTheme } from './lib/ThemeProvider';
 import './AppRouter.css';
 
@@ -29,20 +28,9 @@ function RouteFallback() {
   );
 }
 
-/** Wraps a page in the shared page-transition motion.div */
+/** Applies the reference entrance animation whenever a route mounts. */
 function PageWrapper({ children }: { children: React.ReactNode }) {
-  return (
-    <motion.div
-      variants={pageVariants}
-      initial="initial"
-      animate="animate"
-      exit="exit"
-      transition={pageTransition}
-      style={{ width: '100%', height: '100%' }}
-    >
-      {children}
-    </motion.div>
-  );
+  return <div className="route-page">{children}</div>;
 }
 // ─── Placeholder pages for routes not yet built ────────────────────────────
 // Replace each with the real page component once built.
@@ -123,12 +111,11 @@ export function AppRouter() {
   const location = useLocation();
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       {/* ── Global password-recovery overlay ─────────────────────────── */}
       {passwordRecoveryPending && <UpdatePasswordModal />}
 
-      <AnimatePresence mode="wait">
-        <Suspense fallback={<RouteFallback />}>
+      <Suspense fallback={<RouteFallback />}>
         <Routes location={location} key={location.pathname}>
 
           <Route element={<DashboardLayout />}>
@@ -216,9 +203,8 @@ export function AppRouter() {
           {/* ── Global 404 fallback ─────────────────────────────── */}
           <Route path="*" element={<PageWrapper><PlaceholderPage title="404 — Page Not Found" /></PageWrapper>} />
         </Routes>
-        </Suspense>
-      </AnimatePresence>
-    </>
+      </Suspense>
+    </MotionConfig>
   );
 }
 

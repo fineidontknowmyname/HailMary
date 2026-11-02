@@ -28,16 +28,6 @@ export const ease: Transition = {
   ease: BEZIER,
 };
 
-// ─── Page Transition Variants ─────────────────────────────────────────────────
-
-export const pageVariants: Variants = {
-  initial: { opacity: 0, y: 14 },
-  animate: { opacity: 1, y: 0 },
-  exit:    { opacity: 0, y: -8 },
-};
-
-export const pageTransition: Transition = { duration: 0.28, ease: BEZIER };
-
 // ─── Modal Variants ───────────────────────────────────────────────────────────
 
 export const backdropVariants: Variants = {
@@ -80,18 +70,4 @@ const fadeUpTransition: Transition = { duration: 0.4, ease: BEZIER };
 export const fadeUp: Variants = {
   initial: { opacity: 0, y: 20 },
   animate: { opacity: 1, y: 0, transition: fadeUpTransition },
-};
-
-// ─── Sidebar Variants ─────────────────────────────────────────────────────────
-
-export const sidebarVariants: Variants = {
-  open:   { x: 0       },
-  closed: { x: '-100%' },
-};
-
-export const sidebarTransition: Transition = {
-  type: 'spring',
-  stiffness: 320,
-  damping: 32,
-  mass: 0.9,
 };

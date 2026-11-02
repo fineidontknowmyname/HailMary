@@ -1,6 +1,4 @@
 import { Search } from 'lucide-react';
-import { GLASS_CARD_CLASS, glassCardStyle, accentHoverShadow } from '../lib/theme';
-import { useAppTheme } from '../lib/ThemeProvider';
 
 interface FilterBarProps {
   searchQuery: string;
@@ -11,97 +9,63 @@ interface FilterBarProps {
   setSelectedDepth: (depth: string | null) => void;
 }
 
+const types = ['course', 'doc', 'video', 'practice', 'project', 'opensource'];
+const depths = ['surface', 'guided', 'deep', 'foundational'];
+
 export function FilterBar({
   searchQuery,
   setSearchQuery,
   selectedType,
   setSelectedType,
   selectedDepth,
-  setSelectedDepth
+  setSelectedDepth,
 }: FilterBarProps) {
-  const { theme } = useAppTheme();
-
-  const types = ['course', 'doc', 'video', 'practice', 'project', 'opensource'];
-  const depths = ['surface', 'guided', 'deep', 'foundational'];
-
-  function pillStyle(active: boolean): React.CSSProperties {
-    return active
-      ? {
-          background: theme.accentText,
-          color: theme.bgBase,
-          fontWeight: 700,
-          border: '1px solid transparent',
-          ['--chip-hover' as string]: theme.accentText,
-        }
-      : {
-          background: 'transparent',
-          color: theme.muted,
-          border: `1px solid ${theme.accentBorder}`,
-          ['--chip-hover' as string]: theme.accentSoftBg,
-        };
-  }
-
   return (
-    <div className={`p-4 mb-8 space-y-4 ${GLASS_CARD_CLASS}`} style={glassCardStyle(theme)}>
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5" style={{ color: theme.dim }} />
+    <div className="resource-filterbar">
+      <div className="resource-filter-search">
+        <label className="sr-only" htmlFor="resource-filter-search">Search resources</label>
+        <Search className="resource-search-icon" aria-hidden="true" />
         <input
-          type="text"
-          placeholder="Search Intel (titles, tags, descriptions)..."
+          id="resource-filter-search"
+          type="search"
+          placeholder="Search resources (titles, tags, descriptions)…"
           value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          className="w-full rounded-lg pl-10 pr-4 py-3 outline-none transition-all font-mono text-sm"
-          style={{ background: theme.inputBg, border: `1px solid ${theme.inputBorder}`, color: theme.heading }}
-          onFocus={(e) => { e.currentTarget.style.boxShadow = accentHoverShadow(theme); e.currentTarget.style.borderColor = theme.accentBorderStrong; }}
-          onBlur={(e) => { e.currentTarget.style.boxShadow = 'none'; e.currentTarget.style.borderColor = theme.inputBorder; }}
+          onChange={event => setSearchQuery(event.target.value)}
+          className="reference-input"
         />
       </div>
-
-      <div className="flex flex-col md:flex-row gap-4">
-        <div className="flex-1">
-          <h4 className="text-xs font-mono uppercase mb-2" style={{ color: theme.dim }}>Filter by Format</h4>
-          <div className="flex flex-wrap gap-2">
+      <div className="resource-filter-group">
+        <h3 className="reference-label">[ FORMAT ]</h3>
+        <div className="resource-filter-chips">
+          <button type="button" className="reference-chip" aria-pressed={!selectedType} onClick={() => setSelectedType(null)}>All</button>
+          {types.map(type => (
             <button
-              onClick={() => setSelectedType(null)}
-              className="px-3 py-1 text-xs font-mono rounded transition-colors hover:bg-[var(--chip-hover)]"
-              style={pillStyle(!selectedType)}
+              type="button"
+              key={type}
+              className="reference-chip"
+              aria-pressed={selectedType === type}
+              onClick={() => setSelectedType(type)}
             >
-              ALL
+              {type}
             </button>
-            {types.map(type => (
-              <button
-                key={type}
-                onClick={() => setSelectedType(type)}
-                className="px-3 py-1 text-xs font-mono rounded uppercase transition-colors hover:bg-[var(--chip-hover)]"
-                style={pillStyle(selectedType === type)}
-              >
-                {type}
-              </button>
-            ))}
-          </div>
+          ))}
         </div>
-
-        <div className="flex-1">
-          <h4 className="text-xs font-mono uppercase mb-2" style={{ color: theme.dim }}>Filter by Depth</h4>
-          <div className="flex flex-wrap gap-2">
+      </div>
+      <div className="resource-filter-group">
+        <h3 className="reference-label">[ DEPTH ]</h3>
+        <div className="resource-filter-chips">
+          <button type="button" className="reference-chip" aria-pressed={!selectedDepth} onClick={() => setSelectedDepth(null)}>All</button>
+          {depths.map(depth => (
             <button
-              onClick={() => setSelectedDepth(null)}
-              className="px-3 py-1 text-xs font-mono rounded transition-colors hover:bg-[var(--chip-hover)]"
-              style={pillStyle(!selectedDepth)}
+              type="button"
+              key={depth}
+              className="reference-chip"
+              aria-pressed={selectedDepth === depth}
+              onClick={() => setSelectedDepth(depth)}
             >
-              ALL
+              {depth}
             </button>
-            {depths.map(depth => (
-              <button
-                key={depth}
-                onClick={() => setSelectedDepth(depth)}
-                className="px-3 py-1 text-xs font-mono rounded uppercase transition-colors hover:bg-[var(--chip-hover)]"
-                style={pillStyle(selectedDepth === depth)}
-              >
-                {depth}
-              </button>
-            ))}
-          </div>
+          ))}
         </div>
       </div>
     </div>

@@ -7,20 +7,29 @@ export function useProgress() {
   const { user } = useAuth();
   const [entries, setEntries] = useState<UserProgress[]>([]);
   const [completed, setCompleted] = useState<Set<string>>(new Set());
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchProgress = useCallback(async () => {
     if (!user) {
       setEntries([]);
       setCompleted(new Set());
+      setLoading(false);
+      setError(null);
       return;
     }
 
+    setLoading(true);
+    setError(null);
     try {
       const data = await api.get<UserProgress[]>('/api/progress');
       setEntries(data);
       setCompleted(new Set(data.map(r => r.intelId)));
     } catch (err) {
       console.error('Failed to fetch Mission Log:', err);
+      setError(err instanceof Error ? err.message : 'Failed to load progress.');
+    } finally {
+      setLoading(false);
     }
   }, [user]);
 
@@ -61,6 +70,8 @@ export function useProgress() {
   return {
     entries,
     completed,
+    loading,
+    error,
     toggleComplete,
     refresh: fetchProgress,
     isComplete: (id: string) => completed.has(id),

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { backdropVariants, modalVariants, modalTransition } from '../lib/motion';
 import { api } from '../lib/api';
@@ -7,6 +7,7 @@ import AITutorPanel from './AITutorPanel';
 import { ChallengeModal } from './ChallengeModal';
 import { useAppTheme } from '../lib/ThemeProvider';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
+import { StatusMessage } from './ui/StatusMessage';
 
 interface SessionStartResponse {
   sessionId: string;
@@ -33,6 +34,10 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
   const [loading, setLoading] = useState(false);
   const [showAITutor, setShowAITutor] = useState(false);
   const [showCheckpoint, setShowCheckpoint] = useState(false);
+  const [sessionError, setSessionError] = useState<string | null>(null);
+  const [resourceLinkFallback, setResourceLinkFallback] = useState(false);
+  const [resourceLinkReady, setResourceLinkReady] = useState(false);
+  const resourceWindow = useRef<Window | null>(null);
   const modalRef = useModalFocusTrap<HTMLDivElement>();
 
   useEffect(() => {
@@ -44,6 +49,17 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
   }, [onClose, step]);
 
   const handleStartSession = async () => {
+    setSessionError(null);
+    setResourceLinkReady(false);
+    let popup: Window | null = null;
+    try {
+      popup = window.open('', '_blank');
+      if (popup) popup.opener = null;
+    } catch {
+      popup = null;
+    }
+    resourceWindow.current = popup;
+    setResourceLinkFallback(!popup);
     setLoading(true);
     try {
       const data = await api.post<SessionStartResponse>('/api/sessions/start', {
@@ -52,9 +68,23 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
       });
       setSessionId(data.sessionId);
       setStep('active');
-      window.open(resource.link, '_blank');
+      if (popup) {
+        try {
+          popup.location.href = resource.link;
+        } catch {
+          popup.close();
+          resourceWindow.current = null;
+          setResourceLinkFallback(true);
+          setResourceLinkReady(true);
+        }
+      } else {
+        setResourceLinkReady(true);
+      }
     } catch (error) {
       console.error('Failed to start session', error);
+      popup?.close();
+      resourceWindow.current = null;
+      setSessionError(error instanceof Error ? error.message : 'Could not start the study session.');
     } finally {
       setLoading(false);
     }
@@ -71,6 +101,7 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
   };
 
   const handleEndSession = async (feeling: 'great' | 'neutral' | 'stuck') => {
+    setSessionError(null);
     setLoading(true);
     try {
       const data = await endSession(feeling);
@@ -86,18 +117,21 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
       }
     } catch (error) {
       console.error('Failed to end session', error);
+      setSessionError(error instanceof Error ? error.message : 'Could not end the study session.');
     } finally {
       setLoading(false);
     }
   };
 
   const handleVerifyUnderstanding = async () => {
+    setSessionError(null);
     setLoading(true);
     try {
       await endSession('great');
       setShowCheckpoint(true);
     } catch (error) {
       console.error('Failed to end session', error);
+      setSessionError(error instanceof Error ? error.message : 'Could not verify the study session.');
     } finally {
       setLoading(false);
     }
@@ -117,7 +151,7 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
   if (!user) {
     return (
       <motion.div
-        className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4"
+        className="reference-modal-backdrop"
         variants={backdropVariants}
         initial="initial"
         animate="animate"
@@ -130,7 +164,7 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
           aria-modal="true"
           aria-labelledby="session-auth-title"
           tabIndex={-1}
-          className="rounded-2xl w-full max-w-md p-6 relative text-center border backdrop-blur-xl"
+          className="reference-modal-drawer text-center"
           style={{ background: theme.bgPanel, borderColor: theme.cardBorder, boxShadow: theme.shadowPanel }}
           variants={modalVariants}
           initial="initial"
@@ -138,13 +172,12 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
           exit="exit"
           transition={modalTransition}
         >
-          <button onClick={onClose} aria-label="Close modal" className="absolute top-4 right-4 transition-colors" style={{ color: theme.muted }}>✕</button>
+          <button onClick={onClose} aria-label="Close modal" className="icon-btn absolute top-4 right-4">✕</button>
           <h2 id="session-auth-title" className="text-xl font-bold mb-4" style={{ color: theme.heading }}>Authentication Required</h2>
           <p className="text-sm mb-6" style={{ color: theme.muted }}>Please sign in to track study sessions.</p>
           <button
             onClick={onClose}
-            className="w-full font-bold py-3 rounded-xl transition-colors"
-            style={{ background: theme.accentText, color: theme.bgBase }}
+            className="reference-primary w-full font-bold py-3"
           >
             Okay
           </button>
@@ -155,7 +188,7 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
 
   return (
     <motion.div
-      className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4"
+      className="reference-modal-backdrop"
       variants={backdropVariants}
       initial="initial"
       animate="animate"
@@ -168,7 +201,7 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
         aria-modal="true"
         aria-labelledby="session-modal-title"
         tabIndex={-1}
-        className="rounded-2xl w-full max-w-md p-6 relative border backdrop-blur-xl"
+        className="reference-modal-drawer"
         style={{ background: theme.bgPanel, borderColor: theme.cardBorder, boxShadow: theme.shadowPanel }}
         variants={modalVariants}
         initial="initial"
@@ -176,8 +209,18 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
         exit="exit"
         transition={modalTransition}
       >
+        {sessionError && (
+          <StatusMessage tone="error" message={sessionError} />
+        )}
+        {resourceLinkFallback && resourceLinkReady && (
+          <StatusMessage
+            tone="info"
+            message="Your browser blocked the new tab. Open the resource to continue."
+            action={<a className="reference-outline" href={resource.link} target="_blank" rel="noopener noreferrer">Open resource</a>}
+          />
+        )}
         {step !== 'active' && (
-          <button onClick={onClose} aria-label="Close modal" className="absolute top-4 right-4 transition-colors" style={{ color: theme.muted }}>
+          <button onClick={onClose} aria-label="Close modal" className="icon-btn absolute top-4 right-4">
             ✕
           </button>
         )}
@@ -202,7 +245,8 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
                     <motion.button
                       key={mins}
                       onClick={() => setPlannedMinutes(mins)}
-                      className="py-3 rounded-xl border font-bold transition-all"
+                      aria-pressed={plannedMinutes === mins}
+                      className="reference-chip py-3 font-bold"
                       style={plannedMinutes === mins
                         ? { background: theme.accentSoftBg, borderColor: theme.accentText, color: theme.accentText }
                         : { background: theme.cardBg, borderColor: theme.cardBorder, color: theme.muted }}
@@ -216,8 +260,7 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
                 <motion.button
                   onClick={handleStartSession}
                   disabled={loading}
-                  className="w-full font-bold py-3 rounded-xl transition-colors disabled:opacity-60"
-                  style={{ background: theme.accentText, color: theme.bgBase }}
+                  className="reference-primary w-full font-bold py-3 disabled:opacity-60"
                   whileTap={{ scale: 0.98 }}
                 >
                   {loading ? 'Launching...' : 'Launch Session'}
@@ -235,8 +278,7 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
                 <p className="text-sm mb-6" style={{ color: theme.muted }}>You are currently studying {resource.title}.</p>
                 <button
                   onClick={() => setStep('reflect')}
-                  className="w-full font-bold py-3 rounded-xl border transition-colors"
-                  style={{ background: theme.cardBg, borderColor: theme.cardBorder, color: theme.heading }}
+                  className="reference-outline w-full font-bold py-3"
                 >
                   I'm back. End Session.
                 </button>
@@ -252,7 +294,7 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
                   <motion.button
                     onClick={handleVerifyUnderstanding}
                     disabled={loading}
-                    className="p-4 rounded-xl text-left flex items-center gap-3 transition-colors border disabled:opacity-60"
+                    className="reference-panel p-4 text-left flex items-center gap-3 transition-colors disabled:opacity-60"
                     style={{ background: theme.accentSoftBg, borderColor: theme.accentBorderStrong }}
                     whileHover={{ x: 4 }}
                     whileTap={{ scale: 0.98 }}
@@ -267,7 +309,7 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
                   <motion.button
                     onClick={() => handleEndSession('great')}
                     disabled={loading}
-                    className="p-4 rounded-xl text-left flex items-center gap-3 transition-colors border disabled:opacity-60"
+                    className="reference-panel p-4 text-left flex items-center gap-3 transition-colors disabled:opacity-60"
                     style={{ background: theme.cardBg, borderColor: theme.cardBorder }}
                     whileHover={{ x: 4, borderColor: theme.accentBorderStrong }}
                     whileTap={{ scale: 0.98 }}
@@ -282,9 +324,9 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
                   <motion.button
                     onClick={() => handleEndSession('stuck')}
                     disabled={loading}
-                    className="p-4 rounded-xl text-left flex items-center gap-3 transition-colors border disabled:opacity-60"
+                    className="reference-panel p-4 text-left flex items-center gap-3 transition-colors disabled:opacity-60"
                     style={{ background: theme.cardBg, borderColor: theme.cardBorder }}
-                    whileHover={{ x: 4, borderColor: 'rgba(239,68,68,0.4)' }}
+                    whileHover={{ x: 4, borderColor: 'var(--red)' }}
                     whileTap={{ scale: 0.98 }}
                   >
                     <span className="text-2xl">🧱</span>

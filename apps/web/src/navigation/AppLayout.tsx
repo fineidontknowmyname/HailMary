@@ -1,27 +1,30 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { Sun, Moon } from 'lucide-react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Menu, Moon, Sun } from 'lucide-react';
 import { Sidebar } from './Sidebar';
+import { ALL_NAV_ITEMS } from './navConfig';
 import { useAuth } from '../auth/useAuth';
 import { MFAChallenge } from '../components/MFAChallenge';
 import { SignInModal } from '../components/SignInModal';
 import { supabase } from '../lib/supabase';
-import { FONT_HEADING, NOISE_BG, DOT_GRID_BG, accentHoverShadow } from '../lib/theme';
+import { FONT_DISPLAY } from '../lib/theme';
 import { useAppTheme } from '../lib/ThemeProvider';
 
 interface AppLayoutProps {
   children: React.ReactNode;
 }
 
+const primaryNavigation = ['dashboard', 'missions', 'path', 'mock-tests', 'tutorials'];
+
 export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
-  const { session } = useAuth();
+  const { session, user } = useAuth();
   const { theme, mode, toggleMode } = useAppTheme();
+  const location = useLocation();
   const [needsMFA, setNeedsMFA] = useState(false);
   const [showSignIn, setShowSignIn] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   const openModal = useCallback(() => setShowSignIn(true), []);
-
   const toggleSidebar = useCallback(() => setIsSidebarOpen(prev => !prev), []);
 
   useEffect(() => {
@@ -38,7 +41,6 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
 
     async function checkAAL() {
       if (session?.user) {
-       
         const sessionAal = (session as { aal?: string }).aal;
         const hasFactors = session.user.factors && session.user.factors.length > 0;
 
@@ -47,22 +49,20 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           return;
         }
 
-        
         const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
         if (!error && data) {
           if (hasFactors && data.currentLevel === 'aal1') {
             if (isMounted) setNeedsMFA(true);
-          } else {
-            if (isMounted) setNeedsMFA(false);
+          } else if (isMounted) {
+            setNeedsMFA(false);
           }
         }
-      } else {
-        if (isMounted) setNeedsMFA(false);
+      } else if (isMounted) {
+        setNeedsMFA(false);
       }
     }
 
     checkAAL();
-
     const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
       checkAAL();
     });
@@ -73,121 +73,87 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
     };
   }, [session]);
 
+  const initials = user?.email
+    ? user.email.split('@')[0].slice(0, 2).toUpperCase()
+    : '';
+
   return (
-    <div className="relative flex h-screen w-full overflow-hidden transition-colors duration-300" style={{ background: theme.bgBase, color: theme.heading }}>
-      {mode === 'dark' && (
-        <div className="pointer-events-none fixed inset-0 z-0">
-          <div
-            className="absolute -top-1/4 -left-1/4 h-[70vh] w-[70vh]"
-            style={{
-              background: `radial-gradient(circle, rgba(34,211,238,0.14) 0%, rgba(34,211,238,0.04) 40%, transparent 70%)`,
-              filter: 'blur(40px)',
-            }}
-          />
-          <div
-            className="absolute -top-1/4 -left-1/4 h-[70vh] w-[70vh]"
-            style={{
-              backgroundImage: DOT_GRID_BG,
-              backgroundSize: '28px 28px',
-              maskImage: 'radial-gradient(circle, black 0%, transparent 65%)',
-              WebkitMaskImage: 'radial-gradient(circle, black 0%, transparent 65%)',
-              opacity: 0.3,
-            }}
-          />
-          <div className="absolute inset-0" style={{ backgroundImage: NOISE_BG }} />
-        </div>
-      )}
-
+    <div className="app-shell" style={{ background: theme.bgBase, color: theme.heading }}>
       <SignInModal isOpen={showSignIn} onClose={() => setShowSignIn(false)} />
-
-      {needsMFA && (
-        <MFAChallenge onSuccess={() => setNeedsMFA(false)} />
-      )}
-
+      {needsMFA && <MFAChallenge onSuccess={() => setNeedsMFA(false)} />}
       <Sidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
 
-      <AnimatePresence>
-        {isSidebarOpen && (
-          <motion.div
-            key="overlay"
-            className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px]"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.22 }}
-            onClick={() => setIsSidebarOpen(false)}
-            aria-hidden
-          />
-        )}
-      </AnimatePresence>
+      <header className="app-topbar">
+        <div className="app-topbar-inner reference-shell">
+          <Link to="/" className="app-brand" aria-label="HailMary home">
+            <span style={{ fontFamily: FONT_DISPLAY }}>HailMary.</span>
+            <small>LEARNING / RESOURCE SYSTEM</small>
+          </Link>
 
-      <div className="relative z-10 flex-1 flex flex-col min-w-0 overflow-hidden">
-        <header
-          className="h-16 px-6 border-b flex items-center justify-between shrink-0 backdrop-blur-xl transition-colors duration-300"
-          style={{ borderColor: theme.cardBorder, background: theme.headerBg }}
-        >
-          <div className="flex items-center gap-4">
+          <nav className="topnav-links" aria-label="Primary navigation">
+            {ALL_NAV_ITEMS.filter(item => primaryNavigation.includes(item.key)).map(item => {
+              const number = String(ALL_NAV_ITEMS.findIndex(navItem => navItem.key === item.key) + 1).padStart(2, '0');
+              const active = item.path === '/'
+                ? location.pathname === '/'
+                : location.pathname === item.path || location.pathname.startsWith(`${item.path}/`);
+              return (
+                <NavLink
+                  key={item.key}
+                  to={item.path}
+                  end={item.path === '/'}
+                  aria-current={active ? 'page' : undefined}
+                  className={({ isActive }) => `topnav-link${isActive ? ' active' : ''}`}
+                >
+                  {number} / {item.label}
+                </NavLink>
+              );
+            })}
+          </nav>
+
+          <div className="app-topbar-actions">
             <button
-              className="cursor-pointer p-2 -ml-2 transition-colors"
-              style={{ color: theme.accentText }}
+              type="button"
+              className="menu-pill"
               onClick={() => setIsSidebarOpen(true)}
+              aria-haspopup="dialog"
+              aria-expanded={isSidebarOpen}
               aria-label="Open navigation menu"
             >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
+              <Menu size={14} aria-hidden="true" />
+              MENU
             </button>
-            <div className="font-bold text-xl tracking-tight" style={{ fontFamily: FONT_HEADING, color: theme.heading }}>
-              Hail<span style={{ color: theme.accentText }}>Mary</span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <motion.button
+            <button
+              type="button"
+              className="icon-btn"
               onClick={toggleMode}
               aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="flex h-9 w-9 items-center justify-center rounded-full border transition-colors"
-              style={{ borderColor: theme.cardBorder, color: theme.accentText, background: theme.cardBg }}
-              whileTap={{ scale: 0.9 }}
-              whileHover={{ scale: 1.06 }}
-              transition={{ type: 'spring', stiffness: 400, damping: 20 }}
             >
-              {mode === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </motion.button>
-
-            {!session?.user && (
-              <motion.button
-                onClick={() => setShowSignIn(true)}
-                className="text-xs font-bold px-4 py-2 rounded-full transition-colors"
-                style={{ background: theme.accentText, color: theme.bgBase }}
-                whileHover={{ boxShadow: accentHoverShadow(theme) }}
-                whileTap={{ scale: 0.97 }}
-                transition={{ type: 'spring', stiffness: 400, damping: 28 }}
-              >
-                Sign In
-              </motion.button>
-            )}
-          </div>
-        </header>
-
-        <main
-          id="main-content"
-          tabIndex={-1}
-          className="flex-1 overflow-y-auto"
-        >
-          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-6 md:py-8">
-            {needsMFA ? (
-              <div className="flex h-full min-h-[50vh] flex-col items-center justify-center opacity-50">
-                <p className="text-sm font-mono" style={{ color: theme.muted }}>
-                  Awaiting Two-Factor Authentication...
-                </p>
-              </div>
+              {mode === 'dark' ? <Sun size={15} aria-hidden="true" /> : <Moon size={15} aria-hidden="true" />}
+            </button>
+            {user ? (
+              <span className="app-avatar" aria-label={`Signed in as ${user.email ?? 'user'}`} title={user.email ?? undefined}>
+                {initials}
+              </span>
             ) : (
-              children
+              <button type="button" className="reference-outline app-signin" onClick={() => setShowSignIn(true)}>
+                Sign in
+              </button>
             )}
           </div>
-        </main>
-      </div>
+        </div>
+      </header>
+
+      <main id="main-content" tabIndex={-1} className="app-main">
+        {needsMFA ? (
+          <div className="mfa-waiting">
+            <p className="reference-label">Awaiting two-factor authentication</p>
+          </div>
+        ) : children}
+      </main>
+      <footer className="app-footer">
+        <span>PROJECT HAIL MARY · ALL INTEL IS FREE</span>
+        <span>BUILT FOR SERIOUS DEVELOPERS</span>
+      </footer>
     </div>
   );
 };

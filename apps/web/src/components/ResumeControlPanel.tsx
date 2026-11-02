@@ -12,6 +12,7 @@ import type { HailMaryEducation, HailMaryExperience, EducationFormData, Experien
 import { EMPTY_EDUCATION, EMPTY_EXPERIENCE } from '../types/resume';
 import { useAppTheme } from '../lib/ThemeProvider';
 import type { AppTheme } from '../lib/theme';
+import { StatusMessage } from './ui/StatusMessage';
 
 interface Props {
   profile: Partial<UserProfile>;
@@ -26,10 +27,14 @@ interface Props {
 
 function SectionCard({ title, icon, defaultOpen = false, children, theme }: { title: string, icon: React.ReactNode, defaultOpen?: boolean, children: React.ReactNode, theme: AppTheme }) {
   const [open, setOpen] = useState(defaultOpen);
+  const contentId = useId();
   return (
-    <div className="rounded-xl overflow-hidden mb-4 border" style={{ background: theme.cardBg, borderColor: theme.cardBorder }}>
+    <section className="reference-panel overflow-hidden mb-4">
       <button
+        type="button"
         onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-controls={contentId}
         className="w-full px-5 py-4 flex items-center justify-between transition-colors"
       >
         <div className="flex items-center gap-3 font-bold" style={{ color: theme.heading }}>
@@ -40,12 +45,10 @@ function SectionCard({ title, icon, defaultOpen = false, children, theme }: { ti
           {open ? <ChevronDown className="h-5 w-5" /> : <ChevronRight className="h-5 w-5" />}
         </div>
       </button>
-      {open && (
-        <div className="px-5 pb-5 border-t pt-4" style={{ borderColor: theme.cardBorder }}>
-          {children}
-        </div>
-      )}
-    </div>
+      <div id={contentId} hidden={!open} className="px-5 pb-5 border-t pt-4" style={{ borderColor: theme.cardBorder }}>
+        {children}
+      </div>
+    </section>
   );
 }
 
@@ -60,7 +63,7 @@ function TextInput({ label, value, onChange, placeholder = '', theme }: { label:
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-lg px-3 py-2 text-sm outline-none transition-all"
+        className="reference-input w-full px-3 py-2 text-sm"
         style={{ background: theme.inputBg, border: `1px solid ${theme.inputBorder}`, color: theme.heading }}
       />
     </div>
@@ -78,7 +81,7 @@ function TextArea({ label, value, onChange, placeholder = '', theme }: { label: 
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         rows={4}
-        className="w-full rounded-lg px-3 py-2 text-sm outline-none transition-all resize-none"
+        className="reference-input w-full px-3 py-2 text-sm resize-none"
         style={{ background: theme.inputBg, border: `1px solid ${theme.inputBorder}`, color: theme.heading }}
       />
     </div>
@@ -86,16 +89,7 @@ function TextArea({ label, value, onChange, placeholder = '', theme }: { label: 
 }
 
 function InlineError({ message, onDismiss }: { message: string, onDismiss: () => void }) {
-  return (
-    <div className="flex items-start gap-2 bg-red-500/10 border border-red-500/25 rounded-lg px-3 py-2.5 mb-3">
-      <svg className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-400" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="10" />
-        <path strokeLinecap="round" d="M12 8v4m0 4h.01" />
-      </svg>
-      <p className="flex-1 text-xs text-red-300 leading-relaxed">{message}</p>
-      <button onClick={onDismiss} className="text-red-400 hover:text-red-300 text-xs font-bold leading-none">✕</button>
-    </div>
-  );
+  return <StatusMessage tone="error" message={message} onDismiss={onDismiss} />;
 }
 
 export function ResumeControlPanel({
@@ -110,6 +104,7 @@ export function ResumeControlPanel({
   const [savingProfile, setSavingProfile] = useState(false);
   const [savedProfile, setSavedProfile] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   async function handleSaveProfile() {
     if (!user) return;
@@ -175,7 +170,7 @@ export function ResumeControlPanel({
       await api.delete(`/api/education/${id}`);
       setEducation(education.filter(e => e.id !== id));
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to delete education entry.');
+      setActionError(err instanceof Error ? err.message : 'Failed to delete education entry.');
     }
   }
 
@@ -219,7 +214,7 @@ export function ResumeControlPanel({
       await api.delete(`/api/experience/${id}`);
       setExperience(experience.filter(e => e.id !== id));
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to delete experience entry.');
+      setActionError(err instanceof Error ? err.message : 'Failed to delete experience entry.');
     }
   }
 
@@ -231,7 +226,7 @@ export function ResumeControlPanel({
       await api.put(`/api/projects/${id}`, { sync_to_resume: nextVal });
     } catch (err) {
       setProjects(previous);
-      alert(err instanceof Error ? err.message : 'Failed to update project sync.');
+      setActionError(err instanceof Error ? err.message : 'Failed to update project sync.');
     }
   }
 
@@ -241,9 +236,10 @@ export function ResumeControlPanel({
         <h2 className="text-xl font-black" style={{ color: theme.heading }}>Command Center</h2>
         <p className="text-sm font-mono" style={{ color: theme.muted }}>Build your ATS-optimized single-column resume.</p>
       </div>
+      {actionError && <StatusMessage tone="error" message={actionError} onDismiss={() => setActionError(null)} />}
 
       <SectionCard title="Identity & Links" icon={<User className="h-5 w-5" />} defaultOpen theme={theme}>
-        <div className="flex items-center gap-1.5 mb-4 px-2 py-1.5 rounded-lg w-fit border" style={{ background: theme.accentSoftBg, borderColor: theme.accentBorder }}>
+        <div className="flex items-center gap-1.5 mb-4 px-2 py-1.5 w-fit border" style={{ background: theme.accentSoftBg, borderColor: theme.accentBorder }}>
           <RefreshCw className="h-3 w-3" style={{ color: theme.accentText }} />
           <span className="text-[10px] font-mono tracking-wide" style={{ color: theme.accentText }}>Synced from Profile</span>
         </div>
@@ -262,9 +258,9 @@ export function ResumeControlPanel({
         <button
           onClick={handleSaveProfile}
           disabled={savingProfile}
-          className="mt-2 w-full py-2.5 font-bold rounded-lg transition-all text-sm flex items-center justify-center gap-2 border"
+          className="reference-primary mt-2 w-full py-2.5 font-bold text-sm flex items-center justify-center gap-2"
           style={savedProfile
-            ? { background: 'rgba(16,185,129,0.15)', color: '#34D399', borderColor: 'rgba(16,185,129,0.25)' }
+            ? { background: 'color-mix(in srgb, var(--green) 15%, transparent)', color: 'var(--green)', borderColor: 'var(--green)' }
             : { background: theme.accentSoftBg, color: theme.accentText, borderColor: theme.accentBorder }}
         >
           {savingProfile && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -278,18 +274,18 @@ export function ResumeControlPanel({
 
       <SectionCard title="Education" icon={<GraduationCap className="h-5 w-5" />} theme={theme}>
         {education.map(edu => (
-          <div key={edu.id} className="rounded-lg p-4 mb-3 flex justify-between items-start border" style={{ background: theme.inputBg, borderColor: theme.cardBorder }}>
+          <div key={edu.id} className="p-4 mb-3 flex justify-between items-start border" style={{ background: theme.inputBg, borderColor: theme.cardBorder }}>
             <div>
               <div className="font-bold text-sm" style={{ color: theme.heading }}>{edu.degree}</div>
               <div className="text-xs" style={{ color: theme.muted }}>{edu.institution}</div>
               <div className="text-[10px] font-mono mt-1" style={{ color: theme.accentText }}>{edu.start_year || '?'} - {edu.end_year || 'Present'}</div>
             </div>
-            <button onClick={() => deleteEdu(edu.id)} className="hover:text-red-400 p-1" style={{ color: theme.muted }}><Trash2 className="h-4 w-4" /></button>
+            <button onClick={() => deleteEdu(edu.id)} aria-label={`Delete education entry at ${edu.institution}`} className="hover:text-red-400 p-1" style={{ color: theme.muted }}><Trash2 className="h-4 w-4" /></button>
           </div>
         ))}
 
         {eduForm ? (
-          <div className="rounded-lg p-4 mt-4 border" style={{ background: theme.inputBg, borderColor: theme.accentBorder }}>
+          <div className="p-4 mt-4 border" style={{ background: theme.inputBg, borderColor: theme.accentBorder }}>
             {eduError && <InlineError message={eduError} onDismiss={() => setEduError(null)} />}
             <TextInput theme={theme} label="Institution" value={eduForm.institution} onChange={(v) => setEduForm({ ...eduForm, institution: v })} placeholder="University of..." />
             <TextInput theme={theme} label="Degree" value={eduForm.degree} onChange={(v) => setEduForm({ ...eduForm, degree: v })} placeholder="B.S. Computer Science" />
@@ -300,15 +296,15 @@ export function ResumeControlPanel({
             <TextInput theme={theme} label="GPA / CGPA (Optional)" value={eduForm.cgpa || ''} onChange={(v) => setEduForm({ ...eduForm, cgpa: v })} placeholder="3.8/4.0" />
 
             <div className="flex gap-2 mt-4">
-              <button onClick={() => { setEduForm(null); setEduError(null); }} className="flex-1 py-2 text-xs font-bold border rounded-lg transition-colors" style={{ color: theme.muted, borderColor: theme.cardBorder }}>Cancel</button>
-              <button onClick={saveEdu} disabled={savingEdu} className="flex-1 py-2 text-xs font-bold rounded-lg disabled:opacity-50 flex items-center justify-center gap-1.5" style={{ background: theme.accentText, color: theme.bgBase }}>
+              <button onClick={() => { setEduForm(null); setEduError(null); }} className="reference-outline flex-1 py-2 text-xs font-bold">Cancel</button>
+              <button onClick={saveEdu} disabled={savingEdu} className="reference-primary flex-1 py-2 text-xs font-bold disabled:opacity-50 flex items-center justify-center gap-1.5">
                 {savingEdu && <Loader2 className="h-3 w-3 animate-spin" />}
                 {savingEdu ? 'Saving...' : 'Add'}
               </button>
             </div>
           </div>
         ) : (
-          <button onClick={() => setEduForm({ ...EMPTY_EDUCATION })} className="w-full py-3 border border-dashed rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-colors" style={{ color: theme.muted, borderColor: theme.cardBorder }}>
+          <button onClick={() => setEduForm({ ...EMPTY_EDUCATION })} className="w-full py-3 border border-dashed text-sm font-bold flex items-center justify-center gap-2 transition-colors" style={{ color: theme.muted, borderColor: theme.cardBorder }}>
             <Plus className="h-4 w-4" /> Add Education
           </button>
         )}
@@ -316,18 +312,18 @@ export function ResumeControlPanel({
 
       <SectionCard title="Experience" icon={<Briefcase className="h-5 w-5" />} theme={theme}>
         {experience.map(exp => (
-          <div key={exp.id} className="rounded-lg p-4 mb-3 flex justify-between items-start border" style={{ background: theme.inputBg, borderColor: theme.cardBorder }}>
+          <div key={exp.id} className="p-4 mb-3 flex justify-between items-start border" style={{ background: theme.inputBg, borderColor: theme.cardBorder }}>
             <div>
               <div className="font-bold text-sm" style={{ color: theme.heading }}>{exp.role}</div>
               <div className="text-xs" style={{ color: theme.muted }}>{exp.company}</div>
               <div className="text-[10px] font-mono mt-1" style={{ color: theme.accentText }}>{exp.start_year || '?'} - {exp.end_year || 'Present'}</div>
             </div>
-            <button onClick={() => deleteExp(exp.id)} className="hover:text-red-400 p-1" style={{ color: theme.muted }}><Trash2 className="h-4 w-4" /></button>
+            <button onClick={() => deleteExp(exp.id)} aria-label={`Delete experience at ${exp.company}`} className="hover:text-red-400 p-1" style={{ color: theme.muted }}><Trash2 className="h-4 w-4" /></button>
           </div>
         ))}
 
         {expForm ? (
-          <div className="rounded-lg p-4 mt-4 border" style={{ background: theme.inputBg, borderColor: theme.accentBorder }}>
+          <div className="p-4 mt-4 border" style={{ background: theme.inputBg, borderColor: theme.accentBorder }}>
             {expError && <InlineError message={expError} onDismiss={() => setExpError(null)} />}
             <TextInput theme={theme} label="Company" value={expForm.company} onChange={(v) => setExpForm({ ...expForm, company: v })} placeholder="Acme Corp" />
             <TextInput theme={theme} label="Role" value={expForm.role} onChange={(v) => setExpForm({ ...expForm, role: v })} placeholder="Software Engineer" />
@@ -338,15 +334,15 @@ export function ResumeControlPanel({
             <TextArea theme={theme} label="Bullet Points (Raw Notes)" value={expForm.raw_notes || ''} onChange={(v) => setExpForm({ ...expForm, raw_notes: v })} placeholder={"• Developed feature X using Y...\n• Reduced latency by 20%..."} />
 
             <div className="flex gap-2 mt-4">
-              <button onClick={() => { setExpForm(null); setExpError(null); }} className="flex-1 py-2 text-xs font-bold border rounded-lg transition-colors" style={{ color: theme.muted, borderColor: theme.cardBorder }}>Cancel</button>
-              <button onClick={saveExp} disabled={savingExp} className="flex-1 py-2 text-xs font-bold rounded-lg disabled:opacity-50 flex items-center justify-center gap-1.5" style={{ background: theme.accentText, color: theme.bgBase }}>
+              <button onClick={() => { setExpForm(null); setExpError(null); }} className="reference-outline flex-1 py-2 text-xs font-bold">Cancel</button>
+              <button onClick={saveExp} disabled={savingExp} className="reference-primary flex-1 py-2 text-xs font-bold disabled:opacity-50 flex items-center justify-center gap-1.5">
                 {savingExp && <Loader2 className="h-3 w-3 animate-spin" />}
                 {savingExp ? 'Saving...' : 'Add'}
               </button>
             </div>
           </div>
         ) : (
-          <button onClick={() => setExpForm({ ...EMPTY_EXPERIENCE })} className="w-full py-3 border border-dashed rounded-lg text-sm font-bold flex items-center justify-center gap-2 transition-colors" style={{ color: theme.muted, borderColor: theme.cardBorder }}>
+          <button onClick={() => setExpForm({ ...EMPTY_EXPERIENCE })} className="w-full py-3 border border-dashed text-sm font-bold flex items-center justify-center gap-2 transition-colors" style={{ color: theme.muted, borderColor: theme.cardBorder }}>
             <Plus className="h-4 w-4" /> Add Experience
           </button>
         )}
@@ -357,12 +353,12 @@ export function ResumeControlPanel({
           <p className="text-xs font-mono text-center py-4" style={{ color: theme.muted }}>No projects found. Add them in the Incubator first.</p>
         ) : (
           projects.map(proj => (
-            <div key={proj.id} className="rounded-lg p-4 mb-3 border" style={{ background: theme.inputBg, borderColor: theme.cardBorder }}>
+            <div key={proj.id} className="p-4 mb-3 border" style={{ background: theme.inputBg, borderColor: theme.cardBorder }}>
               <div className="flex justify-between items-start mb-2">
                 <div className="font-bold text-sm line-clamp-1" style={{ color: theme.heading }}>{proj.title}</div>
                 <label className="flex items-center cursor-pointer ml-3 flex-shrink-0">
                   <div className="relative">
-                    <input type="checkbox" className="sr-only" checked={proj.sync_to_resume} onChange={() => toggleProjectSync(proj.id, proj.sync_to_resume)} />
+                    <input type="checkbox" className="sr-only" checked={proj.sync_to_resume} aria-label={`Include ${proj.title} on resume`} onChange={() => toggleProjectSync(proj.id, proj.sync_to_resume)} />
                     <div className="block w-8 h-5 rounded-full transition-colors" style={{ background: proj.sync_to_resume ? theme.accentText : theme.cardBorder }}></div>
                     <div className={`dot absolute left-1 top-1 bg-white w-3 h-3 rounded-full transition-transform ${proj.sync_to_resume ? 'transform translate-x-3' : ''}`}></div>
                   </div>
@@ -370,7 +366,7 @@ export function ResumeControlPanel({
               </div>
               <div className="text-xs line-clamp-2 mb-3" style={{ color: theme.muted }}>{proj.raw_notes}</div>
               <button
-                className="w-full py-2 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-all border"
+                className="reference-outline w-full py-2 text-xs font-bold flex items-center justify-center gap-2"
                 style={{ background: theme.cardBg, borderColor: theme.cardBorder, color: theme.accentText }}
               >
                 <Sparkles className="h-3.5 w-3.5" />

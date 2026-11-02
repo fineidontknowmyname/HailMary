@@ -6,6 +6,7 @@ import { useProgress } from '../hooks/useProgress';
 import { useBoundStore } from '../store/useBoundStore';
 import { useAppTheme } from '../lib/ThemeProvider';
 import { ChallengeModal } from '../components/ChallengeModal';
+import { StatusMessage } from '../components/ui/StatusMessage';
 
 function relativeAge(iso: string): string {
   const then = new Date(iso).getTime();
@@ -37,7 +38,7 @@ function isStale(iso: string): boolean {
 
 export default function MissionLog() {
   const { theme } = useAppTheme();
-  const { entries, refresh } = useProgress();
+  const { entries, refresh, loading, error } = useProgress();
   const { intel, fetchIntel } = useBoundStore();
   const [retestIntel, setRetestIntel] = useState<Intel | null>(null);
 
@@ -66,7 +67,7 @@ export default function MissionLog() {
       return {
         icon: <ShieldAlert className="h-4 w-4" />,
         label: 'Unverified',
-        color: '#f59e0b',
+        color: 'var(--warning)',
         note: 'Grader was offline when this was completed.',
       };
     }
@@ -81,7 +82,7 @@ export default function MissionLog() {
     return {
       icon: <ShieldCheck className="h-4 w-4" />,
       label: 'Verified',
-      color: theme.accentText,
+      color: 'var(--green)',
       note: isStale(completedAt) ? 'Verified a while ago — due for a refresher.' : null,
     };
   };
@@ -98,10 +99,20 @@ export default function MissionLog() {
         </p>
       </div>
 
-      {rows.length === 0 ? (
+      {loading ? (
+        <div className="mission-loading" role="status" aria-label="Loading mission history">
+          <span /><span /><span />
+        </div>
+      ) : error ? (
+        <StatusMessage
+          tone="error"
+          message="Mission history could not be loaded."
+          action={<button type="button" className="reference-outline" onClick={() => void refresh()}>Retry</button>}
+        />
+      ) : rows.length === 0 ? (
         <div
-          className="rounded-lg border py-16 text-center font-mono text-sm"
-          style={{ background: theme.cardBg, borderColor: theme.cardBorder, color: theme.muted }}
+          className="reference-panel py-16 text-center font-mono text-sm"
+          style={{ color: theme.muted }}
         >
           No completed missions yet. Finish a study session and verify your understanding to see it here.
         </div>
@@ -115,7 +126,7 @@ export default function MissionLog() {
             return (
               <li
                 key={entry.intelId}
-                className="rounded-lg border p-4 sm:p-5"
+                className="reference-panel p-4 sm:p-5"
                 style={{
                   background: theme.cardBg,
                   borderColor: emphasise ? b.color : theme.cardBorder,
@@ -144,7 +155,7 @@ export default function MissionLog() {
                   {canRetest && (
                     <button
                       onClick={() => setRetestIntel(resource)}
-                      className="shrink-0 rounded-lg border px-4 py-2 text-sm font-semibold transition-colors"
+                      className={`shrink-0 px-4 py-2 text-sm font-semibold ${emphasise ? 'reference-primary' : 'reference-outline'}`}
                       style={
                         emphasise
                           ? { background: theme.accentText, color: theme.bgBase, borderColor: theme.accentText }

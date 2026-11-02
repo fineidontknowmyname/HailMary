@@ -10,6 +10,7 @@ import { ProjectModal } from '../components/ProjectModal';
 import { staggerContainer, staggerItem } from '../lib/motion';
 import { useAppTheme } from '../lib/ThemeProvider';
 import type { AppTheme } from '../lib/theme';
+import { StatusMessage } from '../components/ui/StatusMessage';
 
 type FilterTab = 'All' | ProjectStatus;
 const FILTER_TABS: FilterTab[] = ['All', 'Ongoing', 'Finished', 'Not Started'];
@@ -28,12 +29,12 @@ function statusConfig(status: ProjectStatus, theme: AppTheme) {
   }
   if (status === 'Finished') {
     return {
-      border: theme.electricText,
-      accentBar: theme.electricText,
-      dot: theme.electricText,
-      badgeBg: 'rgba(59,130,246,0.1)',
-      badgeText: theme.electricText,
-      badgeBorder: 'rgba(59,130,246,0.3)',
+      border: 'var(--green)',
+      accentBar: 'var(--green)',
+      dot: 'var(--green)',
+      badgeBg: 'color-mix(in srgb, var(--green) 10%, transparent)',
+      badgeText: 'var(--green)',
+      badgeBorder: 'color-mix(in srgb, var(--green) 30%, transparent)',
       pulse: false,
     };
   }
@@ -61,6 +62,7 @@ function ProjectCard({
 }) {
   const cfg = statusConfig(project.status, theme);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   async function handleDelete() {
     if (!confirm(`Delete "${project.title}"? This cannot be undone.`)) return;
@@ -69,22 +71,22 @@ function ProjectCard({
       await api.delete(`/api/projects/${project.id}`);
       onDelete();
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to delete project.');
+      setDeleteError(err instanceof Error ? err.message : 'Failed to delete project.');
       setDeleting(false);
     }
   }
 
   return (
     <article
-      className="relative flex flex-col rounded-2xl border transition-all duration-300 hover:-translate-y-0.5 group overflow-hidden"
-      style={{ borderColor: cfg.border, background: theme.cardBg, boxShadow: theme.shadowCard }}
+      className="reference-panel relative flex flex-col transition-colors group overflow-hidden"
+      style={{ borderColor: cfg.border }}
     >
       <div className="absolute top-0 left-0 right-0 h-px" style={{ background: cfg.accentBar }} />
 
       <div className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
         <div className="flex-1 min-w-0">
           <span
-            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-semibold border mb-3"
+            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[10px] font-mono font-semibold border mb-3"
             style={{ background: cfg.badgeBg, color: cfg.badgeText, borderColor: cfg.badgeBorder }}
           >
             <span className={`h-1.5 w-1.5 rounded-full ${cfg.pulse ? 'animate-pulse' : ''}`} style={{ background: cfg.dot }} />
@@ -95,10 +97,11 @@ function ProjectCard({
           </h3>
         </div>
 
-        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 mt-1">
+        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity flex-shrink-0 mt-1">
           <button
             onClick={onEdit}
-            className="p-1.5 rounded-lg transition-all"
+            aria-label={`Edit ${project.title}`}
+            className="p-1.5 transition-colors"
             style={{ color: theme.muted }}
             title="Edit project"
           >
@@ -107,7 +110,8 @@ function ProjectCard({
           <button
             onClick={handleDelete}
             disabled={deleting}
-            className="p-1.5 rounded-lg hover:text-red-400 transition-all"
+            aria-label={`Delete ${project.title}`}
+            className="p-1.5 hover:text-red-400 transition-colors disabled:opacity-50"
             style={{ color: theme.muted }}
             title="Delete project"
           >
@@ -117,6 +121,7 @@ function ProjectCard({
           </button>
         </div>
       </div>
+      {deleteError && <div className="px-5 pb-3"><StatusMessage tone="error" message={deleteError} onDismiss={() => setDeleteError(null)} /></div>}
 
       {project.raw_notes && (
         <p className="px-5 pb-3 text-xs line-clamp-2 leading-relaxed font-mono" style={{ color: theme.muted }}>
@@ -129,14 +134,14 @@ function ProjectCard({
           {(project.tech_stack || []).slice(0, 5).map((tech) => (
             <span
               key={tech}
-              className="px-2 py-0.5 rounded-md text-[10px] font-mono font-medium border"
+              className="px-2 py-0.5 text-[10px] font-mono font-medium border"
               style={{ background: theme.bgBase, borderColor: theme.cardBorder, color: theme.accentText }}
             >
               {tech}
             </span>
           ))}
           {(project.tech_stack || []).length > 5 && (
-            <span className="px-2 py-0.5 rounded-md text-[10px] font-mono border" style={{ color: theme.dim, borderColor: theme.cardBorder }}>
+            <span className="px-2 py-0.5 text-[10px] font-mono border" style={{ color: theme.dim, borderColor: theme.cardBorder }}>
               +{(project.tech_stack || []).length - 5}
             </span>
           )}
@@ -145,7 +150,7 @@ function ProjectCard({
 
       {project.metrics && (
         <div className="px-5 pb-3">
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-mono px-2.5 py-1 rounded-lg border" style={{ color: '#F59E0B', background: 'rgba(245,158,11,0.06)', borderColor: 'rgba(245,158,11,0.15)' }}>
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-mono px-2.5 py-1 border" style={{ color: 'var(--warning)', background: 'color-mix(in srgb, var(--warning) 6%, transparent)', borderColor: 'color-mix(in srgb, var(--warning) 15%, transparent)' }}>
             📈 {project.metrics}
           </span>
         </div>
@@ -182,7 +187,7 @@ function ProjectCard({
 
       <div className="mt-auto px-5 py-3 flex items-center gap-3 border-t" style={{ borderColor: theme.cardBorder }}>
         <div
-          className="flex items-center gap-1.5 text-[10px] font-mono rounded-md px-2 py-1 border transition-colors"
+          className="flex items-center gap-1.5 text-[10px] font-mono px-2 py-1 border transition-colors"
           style={project.sync_to_resume
             ? { background: theme.accentSoftBg, color: theme.accentText, borderColor: theme.accentBorder }
             : { color: theme.dim, borderColor: theme.cardBorder }}
@@ -190,9 +195,9 @@ function ProjectCard({
           Resume
         </div>
         <div
-          className="flex items-center gap-1.5 text-[10px] font-mono rounded-md px-2 py-1 border transition-colors"
+          className="flex items-center gap-1.5 text-[10px] font-mono px-2 py-1 border transition-colors"
           style={project.sync_to_portfolio
-            ? { background: 'rgba(59,130,246,0.08)', color: theme.electricText, borderColor: 'rgba(59,130,246,0.25)' }
+            ? { background: 'color-mix(in srgb, var(--green) 8%, transparent)', color: 'var(--green)', borderColor: 'color-mix(in srgb, var(--green) 25%, transparent)' }
             : { color: theme.dim, borderColor: theme.cardBorder }}
         >
           Portfolio
@@ -212,7 +217,7 @@ function EmptyState({ filtered, onNew, theme }: { filtered: boolean; onNew: () =
   return (
     <div className="col-span-full flex flex-col items-center justify-center py-24 text-center">
       <div
-        className="h-20 w-20 rounded-2xl flex items-center justify-center mb-6 border"
+        className="h-20 w-20 flex items-center justify-center mb-6 border"
         style={{ background: theme.accentSoftBg, borderColor: theme.accentBorder }}
       >
         <FolderOpen className="h-9 w-9" style={{ color: theme.accentText, opacity: 0.6 }} />
@@ -228,8 +233,7 @@ function EmptyState({ filtered, onNew, theme }: { filtered: boolean; onNew: () =
       {!filtered && (
         <button
           onClick={onNew}
-          className="flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold transition-all duration-200"
-          style={{ background: theme.accentText, color: theme.bgBase }}
+          className="reference-primary flex items-center gap-2 px-6 py-3 text-sm font-bold"
         >
           <Plus className="h-4 w-4" />
           Add Your First Project
@@ -246,6 +250,7 @@ export default function IncubatorPage() {
   const [projects,  setProjects]  = useState<HailMaryProject[]>([]);
   const [loading,   setLoading]   = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   const [activeFilter, setActiveFilter] = useState<FilterTab>('All');
   const [searchQuery,  setSearchQuery]  = useState('');
@@ -270,7 +275,7 @@ export default function IncubatorPage() {
       }
     }
     fetchProjects();
-  }, [user, isLoggedIn]);
+  }, [user, isLoggedIn, loadAttempt]);
 
   const visibleProjects = useMemo(() => {
     let list = projects || [];
@@ -319,9 +324,9 @@ export default function IncubatorPage() {
 
   if (!isLoggedIn) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center text-center px-4" style={{ background: theme.bgBase }}>
+      <div className="min-h-full flex flex-col items-center justify-center text-center px-4" style={{ background: theme.bgBase }}>
         <div
-          className="h-20 w-20 rounded-2xl flex items-center justify-center mb-6 border"
+          className="h-20 w-20 flex items-center justify-center mb-6 border"
           style={{ background: theme.accentSoftBg, borderColor: theme.accentBorder }}
         >
           <FolderOpen className="h-9 w-9" style={{ color: theme.accentText, opacity: 0.6 }} />
@@ -332,8 +337,7 @@ export default function IncubatorPage() {
         </p>
         <button
           onClick={() => window.dispatchEvent(new Event('open-auth-modal'))}
-          className="flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold transition-all"
-          style={{ background: theme.accentText, color: theme.bgBase }}
+          className="reference-primary flex items-center gap-2 px-6 py-3 text-sm font-bold"
         >
           Initialize Session →
         </button>
@@ -349,7 +353,7 @@ export default function IncubatorPage() {
   };
 
   return (
-    <div className="min-h-screen" style={{ color: theme.heading }}>
+    <div className="min-h-full" style={{ color: theme.heading }}>
 
       <div className="mb-8">
         <div className="flex items-end justify-between gap-4">
@@ -368,8 +372,7 @@ export default function IncubatorPage() {
           </div>
           <button
             onClick={openNew}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all duration-200 flex-shrink-0"
-            style={{ background: theme.accentText, color: theme.bgBase }}
+            className="reference-primary flex items-center gap-2 px-5 py-2.5 text-sm font-bold flex-shrink-0"
           >
             <Plus className="h-4 w-4" />
             <span className="hidden sm:inline">New Project</span>
@@ -380,22 +383,25 @@ export default function IncubatorPage() {
       <div className="flex flex-col sm:flex-row gap-3 mb-7">
         <div className="relative flex-1">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4" style={{ color: theme.dim }} />
+          <label htmlFor="project-search" className="sr-only">Search projects</label>
           <input
+          id="project-search"
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by title, notes, or tech stack…"
-            className="w-full rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none transition-all duration-200"
+            className="reference-input w-full pl-10 pr-4 py-2.5 text-sm"
             style={{ background: theme.inputBg, border: `1px solid ${theme.inputBorder}`, color: theme.heading }}
           />
         </div>
 
-        <div className="flex gap-1 rounded-xl p-1 flex-shrink-0 border" style={{ background: theme.cardBg, borderColor: theme.cardBorder }}>
+        <div className="flex gap-1 flex-shrink-0">
           {FILTER_TABS.map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveFilter(tab)}
-              className="relative px-3 py-1.5 rounded-lg text-xs font-mono font-semibold transition-all duration-200"
+              aria-pressed={activeFilter === tab}
+              className="reference-chip relative px-3 py-1.5 text-xs font-mono font-semibold transition-colors"
               style={activeFilter === tab
                 ? { background: theme.bgBase, color: theme.accentText }
                 : { color: theme.muted }}
@@ -403,7 +409,7 @@ export default function IncubatorPage() {
               {tab === 'Not Started' ? 'Idle' : tab}
               {counts[tab] > 0 && (
                 <span
-                  className="ml-1.5 inline-flex items-center justify-center h-4 min-w-4 px-1 rounded-full text-[9px] font-bold"
+                  className="ml-1.5 inline-flex items-center justify-center h-4 min-w-4 px-1 text-[9px] font-bold"
                   style={activeFilter === tab
                     ? { background: theme.accentSoftBg, color: theme.accentText }
                     : { background: theme.cardBorder, color: theme.muted }}
@@ -417,17 +423,17 @@ export default function IncubatorPage() {
       </div>
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-32 gap-4">
+        <div role="status" className="flex flex-col items-center justify-center py-32 gap-4">
           <Loader2 className="h-8 w-8 animate-spin" style={{ color: theme.accentText }} />
           <p className="text-sm font-mono" style={{ color: theme.muted }}>Loading projects…</p>
         </div>
       ) : fetchError ? (
-        <div className="flex flex-col items-center justify-center py-24 gap-3 text-center">
+        <div role="alert" className="flex flex-col items-center justify-center py-24 gap-3 text-center">
           <AlertCircle className="h-8 w-8 text-red-400" />
           <p className="text-sm font-mono text-red-400">{fetchError}</p>
           <button
-            onClick={() => window.location.reload()}
-            className="text-xs font-mono underline transition-colors"
+            onClick={() => setLoadAttempt((attempt) => attempt + 1)}
+            className="reference-secondary text-xs font-mono"
             style={{ color: theme.muted }}
           >
             Retry

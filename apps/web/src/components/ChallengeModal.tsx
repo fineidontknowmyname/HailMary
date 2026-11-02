@@ -6,6 +6,7 @@ import type { Intel } from '@hailmary/types';
 import { backdropVariants, modalVariants, modalTransition } from '../lib/motion';
 import { useAppTheme } from '../lib/ThemeProvider';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
+import { StatusMessage } from './ui/StatusMessage';
 
 interface ChallengeModalProps {
   intel: Intel;
@@ -89,7 +90,7 @@ export function ChallengeModal({ intel, onClose, onSuccess, mode = 'initial' }: 
 
   return (
     <motion.div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+      className="reference-modal-backdrop"
       variants={backdropVariants}
       initial="initial"
       animate="animate"
@@ -102,7 +103,7 @@ export function ChallengeModal({ intel, onClose, onSuccess, mode = 'initial' }: 
         aria-modal="true"
         aria-labelledby="challenge-modal-title"
         tabIndex={-1}
-        className="rounded-2xl w-full max-w-2xl overflow-hidden flex flex-col border backdrop-blur-xl"
+        className="reference-modal-drawer"
         style={{ background: theme.bgPanel, borderColor: theme.cardBorder, boxShadow: theme.shadowPanel }}
         variants={modalVariants}
         initial="initial"
@@ -137,7 +138,7 @@ export function ChallengeModal({ intel, onClose, onSuccess, mode = 'initial' }: 
             transition={{ duration: 0.18 }}
           >
           {step === 'loading_challenge' && (
-            <div className="flex flex-col items-center justify-center py-12" style={{ color: theme.accentText }}>
+            <div role="status" className="flex flex-col items-center justify-center py-12" style={{ color: theme.accentText }}>
               <Loader2 className="w-8 h-8 animate-spin mb-4" />
               <span className="font-mono text-sm animate-pulse">Analyzing material & generating challenge...</span>
             </div>
@@ -145,26 +146,28 @@ export function ChallengeModal({ intel, onClose, onSuccess, mode = 'initial' }: 
 
           {(step === 'answering' || step === 'evaluating') && (
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-              <div className="rounded-xl p-5 border" style={{ background: theme.cardBg, borderColor: theme.cardBorder }}>
+              {error && <StatusMessage tone="error" message={error} />}
+              <div className="reference-panel p-5">
                 <h4 className="font-mono text-sm mb-2 uppercase tracking-wide" style={{ color: theme.accentText }}>The Challenge</h4>
-                <p style={{ color: theme.heading }} className="leading-relaxed">{challenge || error || 'Explain the core concept of this material.'}</p>
+                <p style={{ color: theme.heading }} className="leading-relaxed">{challenge || 'Explain the core concept of this material.'}</p>
               </div>
 
+              <label htmlFor="challenge-response" className="reference-label">[ YOUR EXPLANATION ]</label>
               <textarea
+                id="challenge-response"
                 value={response}
                 onChange={(e) => setResponse(e.target.value)}
                 disabled={step === 'evaluating'}
                 placeholder="Explain it simply, as if teaching a beginner..."
                 maxLength={2000}
-                className="w-full h-40 rounded-xl p-4 text-sm outline-none transition-colors resize-none font-mono"
+                className="reference-input w-full h-40 p-4 text-sm resize-none font-mono"
                 style={{ background: theme.inputBg, border: `1px solid ${theme.inputBorder}`, color: theme.heading }}
               />
 
               <button
                 type="submit"
                 disabled={!response.trim() || step === 'evaluating'}
-                className="flex items-center justify-center gap-2 w-full font-bold py-3 rounded-xl disabled:opacity-50 transition-colors"
-                style={{ background: theme.accentText, color: theme.bgBase }}
+                className="reference-primary flex items-center justify-center gap-2 w-full font-bold py-3 disabled:opacity-50"
               >
                 {step === 'evaluating' ? (
                   <><Loader2 className="w-5 h-5 animate-spin" /> Evaluating Response...</>
@@ -181,11 +184,11 @@ export function ChallengeModal({ intel, onClose, onSuccess, mode = 'initial' }: 
             return (
               <div className="flex flex-col items-center text-center py-8">
                 {!evaluation.passed ? (
-                  <XCircle className="w-16 h-16 text-red-400 mb-4" />
+                  <XCircle className="w-16 h-16 mb-4" style={{ color: 'var(--red)' }} />
                 ) : unverified ? (
-                  <AlertTriangle className="w-16 h-16 mb-4" style={{ color: '#f59e0b' }} />
+                  <AlertTriangle className="w-16 h-16 mb-4" style={{ color: 'var(--warning)' }} />
                 ) : (
-                  <CheckCircle2 className="w-16 h-16 mb-4" style={{ color: theme.accentText }} />
+                  <CheckCircle2 className="w-16 h-16 mb-4" style={{ color: 'var(--green)' }} />
                 )}
 
                 <h3 className="text-xl font-bold mb-2" style={{ color: theme.heading }}>
@@ -198,8 +201,8 @@ export function ChallengeModal({ intel, onClose, onSuccess, mode = 'initial' }: 
 
                 {!evaluation.passed && evaluation.misconception && (
                   <span
-                    className="mb-3 inline-block rounded-full border px-3 py-1 text-xs font-mono"
-                    style={{ borderColor: 'rgba(239,68,68,0.4)', color: '#f87171' }}
+                    className="mb-3 inline-block border px-3 py-1 text-xs font-mono"
+                    style={{ borderColor: 'var(--red)', color: 'var(--red)' }}
                   >
                     {evaluation.misconception}
                   </span>
@@ -213,7 +216,7 @@ export function ChallengeModal({ intel, onClose, onSuccess, mode = 'initial' }: 
                   {!evaluation.passed && (
                     <button
                       onClick={() => setStep('answering')}
-                      className="flex-1 py-3 px-4 border rounded-xl transition-colors font-bold"
+                      className="reference-outline flex-1 py-3 px-4 font-bold"
                       style={{ borderColor: theme.cardBorder, color: theme.heading }}
                     >
                       Try Again
@@ -224,10 +227,7 @@ export function ChallengeModal({ intel, onClose, onSuccess, mode = 'initial' }: 
                       if (evaluation.passed) onSuccess();
                       onClose();
                     }}
-                    className="flex-1 py-3 px-4 font-bold rounded-xl transition-colors"
-                    style={evaluation.passed
-                      ? { background: theme.accentText, color: theme.bgBase }
-                      : { background: theme.cardBg, color: theme.heading, border: `1px solid ${theme.cardBorder}` }}
+                    className={`${evaluation.passed ? 'reference-primary' : 'reference-outline'} flex-1 py-3 px-4 font-bold`}
                   >
                     {evaluation.passed ? 'Continue' : 'Skip & Close'}
                   </button>

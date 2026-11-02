@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { useAuth } from '../auth/useAuth';
 import { useAppTheme } from '../lib/ThemeProvider';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
+import { StatusMessage } from './ui/StatusMessage';
 
 interface Props {
   onSuccess: () => void;
@@ -64,14 +65,14 @@ export function MFAChallenge({ onSuccess }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md">
+    <div className="reference-modal-backdrop">
       <div
         ref={modalRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="mfa-modal-title"
         tabIndex={-1}
-        className="rounded-2xl w-full max-w-sm mx-4 p-8 relative border backdrop-blur-xl"
+        className="reference-modal-drawer"
         style={{ background: theme.bgPanel, borderColor: theme.cardBorder, boxShadow: theme.shadowPanel }}
       >
         <div className="text-center mb-6">
@@ -103,29 +104,26 @@ export function MFAChallenge({ onSuccess }: Props) {
 
         <form onSubmit={handleSubmit} className="space-y-6">
           <div>
+            <label htmlFor="mfa-code" className="reference-label">[ AUTHENTICATION CODE ]</label>
             <input
+              id="mfa-code"
               type="text"
               maxLength={6}
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
               placeholder="000000"
-              className="w-full rounded-xl px-4 py-4 text-center text-2xl tracking-[0.5em] font-mono outline-none transition-all"
+              className="reference-input w-full px-4 py-4 text-center text-2xl tracking-[0.5em] font-mono"
               style={{ background: theme.inputBg, border: `1px solid ${theme.inputBorder}`, color: theme.heading }}
               autoFocus
             />
           </div>
 
-          {error && (
-            <div className="text-red-400 text-xs font-mono bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 text-center">
-              {error}
-            </div>
-          )}
+          {error && <StatusMessage tone="error" message={error} />}
 
           <button
             type="submit"
             disabled={loading || code.length !== 6}
-            className="w-full flex items-center justify-center gap-2 font-bold py-3 rounded-xl text-sm transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ background: theme.accentText, color: theme.bgBase }}
+            className="reference-primary w-full flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? (
               <>

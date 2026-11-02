@@ -7,8 +7,8 @@ import { SignInModal } from './components/SignInModal';
 import { NextAction } from './components/NextAction';
 import { OnboardingCard } from './components/OnboardingCard';
 import SessionManager from './components/SessionManager';
-import { AnimatedNumber } from './components/ui/AnimatedNumber';
-import { TextReveal } from './components/ui/TextReveal';
+import { KineticHeading } from './components/ui/KineticHeading';
+import { StatusMessage } from './components/ui/StatusMessage';
 
 import { useBoundStore } from './store/useBoundStore';
 import { useProgress } from './hooks/useProgress';
@@ -17,7 +17,7 @@ import { useAuth } from './auth/useAuth';
 import { useAuthStore } from './auth/authStore';
 import type { Intel } from '@hailmary/types';
 import { staggerContainer, staggerItem, fadeUp } from './lib/motion';
-import { FONT_HEADING, FONT_DISPLAY, GLASS_CARD_CLASS, glassCardStyle, accentHoverShadow } from './lib/theme';
+import { FONT_HEADING } from './lib/theme';
 import { useAppTheme } from './lib/ThemeProvider';
 
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
@@ -37,7 +37,7 @@ export default function App() {
   const isLoggedIn = !!user;
 
   const { intel, isLoading, error, fetchIntel } = useBoundStore();
-  const { completed, refresh: refreshProgress } = useProgress();
+  const { completed, loading: progressLoading, error: progressError, refresh: refreshProgress } = useProgress();
 
   useEffect(() => {
     initialize();
@@ -78,104 +78,103 @@ export default function App() {
   }
 
   return (
-    <div className="h-full" style={{ color: theme.heading }}>
+    <div className="resource-home" style={{ color: theme.heading }}>
 
       <SignInModal isOpen={showSignIn} onClose={() => setShowSignIn(false)} />
 
-      <div className={`max-w-3xl mx-auto px-6 sm:px-10 py-10 sm:py-12 text-center ${GLASS_CARD_CLASS}`} style={glassCardStyle(theme)}>
-        <div
-          className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-mono mb-8"
-          style={{ background: theme.accentSoftBg, border: `1px solid ${theme.cardBorder}`, color: theme.accentText }}
-        >
-          <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: theme.accentText }} />
-          {isLoggedIn
-            ? `Welcome back, ${user?.email?.split('@')[0]}`
-            : '100% free · no sign-up required to browse'}
-        </div>
-
-        <h1 className="text-4xl sm:text-5xl font-extrabold tracking-tight leading-tight mb-4" style={{ fontFamily: FONT_DISPLAY }}>
-          Every free dev resource.<br/>
-          <span style={{ color: theme.accentText }}>
-            <TextReveal text="One place." delay={0.3} />
-          </span>
-        </h1>
-
-        <p className="text-lg leading-relaxed mb-8 max-w-xl mx-auto" style={{ color: theme.body }}>
-          Courses, docs, YouTube tutorials, coding problems, and open source —
-          curated for developers who want to learn deeply.
-        </p>
-
-        <div className="relative max-w-xl mx-auto">
-          <input
-            type="text"
-            placeholder="Search by topic, language, or concept…"
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            className="w-full rounded-full px-6 py-4 text-sm outline-none transition-all font-mono"
-            style={{ background: theme.inputBg, border: `1px solid ${theme.inputBorder}`, color: theme.heading }}
-            onFocus={(e) => { e.currentTarget.style.boxShadow = accentHoverShadow(theme); e.currentTarget.style.borderColor = theme.accentBorderStrong; }}
-            onBlur={(e) => { e.currentTarget.style.boxShadow = 'none'; e.currentTarget.style.borderColor = theme.inputBorder; }}
-          />
-          <svg className="absolute right-5 top-1/2 -translate-y-1/2 w-4 h-4" style={{ color: theme.muted }} fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-            <circle cx="11" cy="11" r="8"/>
-            <path strokeLinecap="round" d="m21 21-4.35-4.35"/>
-          </svg>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-6 pt-8 pb-6">
-        <motion.div
-          className="flex gap-4 justify-center flex-wrap mb-8"
-          variants={staggerContainer}
-          initial="initial"
-          animate="animate"
-        >
-          <motion.div
-            className={`px-5 py-3 text-center ${GLASS_CARD_CLASS}`}
-            style={glassCardStyle(theme)}
-            variants={staggerItem}
-          >
-            <div className="text-xl font-bold" style={{ color: theme.accentText, fontFamily: FONT_HEADING }}>
-              <AnimatedNumber value={intel.length} suffix="+" />
+      <section className="resource-hero reference-shell">
+        <div className="resource-hero-main">
+          <div>
+            <div className="reference-label">
+              <span className="resource-red-dot" aria-hidden="true" />
+              {isLoggedIn ? `WELCOME BACK / ${user?.email?.split('@')[0] ?? ''}` : 'FREE DEVELOPER RESOURCES / OPEN ACCESS'}
             </div>
-            <div className="text-xs font-mono uppercase tracking-wider" style={{ color: theme.muted }}>Intel Pieces</div>
-          </motion.div>
-
-          <motion.div
-            className={`px-5 py-3 text-center ${GLASS_CARD_CLASS}`}
-            style={glassCardStyle(theme)}
-            variants={staggerItem}
+            <KineticHeading before="Every free dev resource." accent="One place." />
+          </div>
+          <div className="resource-hero-bottom">
+            <p>Courses, docs, YouTube tutorials, coding problems, and open source — curated for developers who want to learn deeply.</p>
+            <div className="resource-search-block">
+              <label className="reference-label" htmlFor="hero-resource-search">[ SEARCH THE LIBRARY ]</label>
+              <input
+                id="hero-resource-search"
+                type="search"
+                placeholder="Search by topic, language, or concept…"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                className="reference-input"
+              />
+            </div>
+          </div>
+        </div>
+        <aside className="resource-feature-aside">
+          <div className="resource-feature-heading">
+            <span className="reference-label">[ RESOURCE CATALOG ]</span>
+            <span className="reference-label">{isLoading ? 'LOADING' : `${intel.length} AVAILABLE`}</span>
+          </div>
+          <button
+            type="button"
+            className="resource-feature-card"
+            onClick={() => intel[0] && setActiveResource(intel[0])}
+            disabled={!intel[0]}
           >
-            <div className="text-xl font-bold" style={{ color: theme.accentText, fontFamily: FONT_HEADING }}>100%</div>
-            <div className="text-xs font-mono uppercase tracking-wider" style={{ color: theme.muted }}>Free</div>
-          </motion.div>
+            <div className="resource-orbit-art" aria-hidden="true">
+              <i /><i /><i />
+            </div>
+            <span className="resource-feature-meta reference-label">{intel[0]?.type ?? 'HAILMARY LIBRARY'}</span>
+            <h2>{intel[0]?.title ?? 'Explore the library'}</h2>
+            <p>{intel[0]?.description ?? 'Browse learning resources and find your next topic to study.'}</p>
+            <span className="resource-feature-foot reference-label">
+              {intel[0] ? 'START STUDY SESSION ↗' : 'BROWSE RESOURCES'}
+            </span>
+          </button>
+          <div className="resource-feature-footnote reference-label">
+            <span>CURATED LEARNING</span><span>REAL RESOURCES</span>
+          </div>
+        </aside>
+      </section>
 
-          <motion.div
-            className={`px-5 py-3 text-center ${GLASS_CARD_CLASS}`}
-            style={glassCardStyle(theme)}
-            variants={staggerItem}
-          >
-            <div className="text-xl font-bold" style={{ color: theme.accentText, fontFamily: FONT_HEADING }}>ZPD</div>
-            <div className="text-xs font-mono uppercase tracking-wider" style={{ color: theme.muted }}>Optimized</div>
-          </motion.div>
-
+      <section className="resource-catalog reference-shell">
+        <div className="resource-kpis">
+          <div className="resource-kpi">
+            <span className="reference-label">Resource library</span>
+            <strong>{intel.length}{isLoading ? '…' : '+'}</strong>
+            <span className="resource-kpi-note">Available to browse</span>
+          </div>
+          <div className="resource-kpi">
+            <span className="reference-label">Access</span>
+            <strong>100%</strong>
+            <span className="resource-kpi-note">Free to browse</span>
+          </div>
+          <div className="resource-kpi">
+            <span className="reference-label">Learning model</span>
+            <strong>ZPD</strong>
+            <span className="resource-kpi-note">Optimized</span>
+          </div>
           {isLoggedIn && (
-            <motion.div
-              className={`px-5 py-3 text-center ${GLASS_CARD_CLASS}`}
-              style={glassCardStyle(theme)}
-              variants={staggerItem}
-            >
-              <div className="text-xl font-bold" style={{ color: theme.accentText, fontFamily: FONT_HEADING }}>
-                <AnimatedNumber value={completed.size} />
-              </div>
-              <div className="text-xs font-mono uppercase tracking-wider" style={{ color: theme.muted }}>Missions Done</div>
-            </motion.div>
+            <div className="resource-kpi">
+              <span className="reference-label">Missions done</span>
+              <strong>{progressLoading ? '—' : progressError ? '!' : completed.size}</strong>
+              <span className="resource-kpi-note">Verified progress</span>
+            </div>
           )}
-        </motion.div>
-
+        </div>
+        {isLoggedIn && progressError && (
+          <StatusMessage
+            tone="error"
+            message="Progress could not be loaded."
+            action={<button type="button" className="reference-outline" onClick={() => void refreshProgress()}>Retry</button>}
+          />
+        )}
         {isLoggedIn && <OnboardingCard completedCount={completed.size} />}
         {isLoggedIn && <NextAction onStartResource={setActiveResource} />}
 
+        <header className="resource-section-head">
+          <div>
+            <span className="reference-label">[ RESOURCE CATALOG ]</span>
+            <h2>Explore the library</h2>
+          </div>
+          <p>Filter by resource format or depth to find a useful next step.</p>
+        </header>
         <FilterBar
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
@@ -184,24 +183,27 @@ export default function App() {
           selectedDepth={selectedDepth}
           setSelectedDepth={setSelectedDepth}
         />
-      </div>
+      </section>
 
-      <div className="max-w-7xl mx-auto px-6 pb-24">
+      <section className="resource-grid reference-shell" aria-label="Learning resources">
         <AnimatePresence mode="wait">
           {error ? (
             <motion.div
               key="error"
-              className="text-center py-24 text-red-400 font-mono text-sm border border-red-900/50 rounded-xl bg-red-900/10"
+              className="resource-grid-state"
               variants={fadeUp} initial="initial" animate="animate"
             >
-              <div className="text-4xl mb-4">⚠️</div>
-              Could not connect to API. Is the server running?<br />
-              <span className="text-xs text-red-500/70 mt-2 block">{error}</span>
+              <StatusMessage
+                tone="error"
+                title="Resource catalog unavailable"
+                message={error}
+                action={<button type="button" className="reference-outline" onClick={() => void fetchIntel()}>Retry</button>}
+              />
             </motion.div>
           ) : isLoading ? (
             <motion.div
               key="loading"
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
+              className="resource-grid-cells"
               variants={staggerContainer}
               initial="initial"
               animate="animate"
@@ -215,17 +217,15 @@ export default function App() {
           ) : filteredIntel.length === 0 ? (
             <motion.div
               key="empty"
-              className={`text-center py-24 font-mono text-sm ${GLASS_CARD_CLASS}`}
-              style={{ ...glassCardStyle(theme), color: theme.muted }}
+              className="resource-grid-state"
               variants={fadeUp} initial="initial" animate="animate"
             >
-              <div className="text-4xl mb-4">🔍</div>
-              No intel matches your current parameters.
+              <StatusMessage tone="info" message="No intel matches your current parameters." />
             </motion.div>
           ) : (
             <motion.div
               key="grid"
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
+              className="resource-grid-cells"
               variants={staggerContainer}
               initial="initial"
               animate="animate"
@@ -241,12 +241,7 @@ export default function App() {
             </motion.div>
           )}
         </AnimatePresence>
-      </div>
-
-      <footer className="border-t py-8 text-center text-xs font-mono" style={{ borderColor: theme.cardBorder, color: theme.muted }}>
-        Project Hail Mary · All intel is free ·{' '}
-        <span style={{ color: theme.accentText }}>Built for serious developers</span>
-      </footer>
+      </section>
 
       <AnimatePresence>
         {activeResource && (

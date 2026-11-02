@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api } from '../lib/api';
 import { useAppTheme } from '../lib/ThemeProvider';
 import { useAuth } from '../auth/useAuth';
+import { StatusMessage } from './ui/StatusMessage';
 
 export default function ContributeResource() {
   const { theme } = useAppTheme();
@@ -47,7 +48,7 @@ export default function ContributeResource() {
 
   if (!isLoggedIn) {
     return (
-      <div className="max-w-2xl mx-auto p-8 mt-10 rounded-xl border text-center" style={{ background: theme.bgPanel, borderColor: theme.cardBorder }}>
+      <div className="reference-panel max-w-2xl mx-auto p-8 mt-10 text-center">
         <h1 className="text-3xl font-bold mb-2" style={{ color: theme.heading }}>Contribute a Resource</h1>
         <p style={{ color: theme.muted }}>Sign in to help the community by sharing high-quality tutorials, docs, or tools.</p>
       </div>
@@ -55,20 +56,11 @@ export default function ContributeResource() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto p-8 mt-10 rounded-xl border" style={{ background: theme.bgPanel, borderColor: theme.cardBorder }}>
+    <div className="contribute-page reference-panel max-w-2xl mx-auto p-8 mt-10">
       <h1 className="text-3xl font-bold mb-2" style={{ color: theme.heading }}>Contribute a Resource</h1>
       <p className="mb-8" style={{ color: theme.muted }}>Help the community by sharing high-quality tutorials, docs, or tools.</p>
 
-      {message && (
-        <div
-          className="p-4 mb-6 rounded-lg border"
-          style={message.type === 'success'
-            ? { background: theme.accentSoftBg, color: theme.accentText, borderColor: theme.accentBorder }
-            : { background: 'rgba(239,68,68,0.1)', color: '#F87171', borderColor: 'rgba(239,68,68,0.2)' }}
-        >
-          {message.text}
-        </div>
-      )}
+      {message && <StatusMessage tone={message.type} message={message.text} />}
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <div>
@@ -79,7 +71,7 @@ export default function ContributeResource() {
             required
             value={formData.title}
             onChange={(e) => setFormData({...formData, title: e.target.value})}
-            className="w-full rounded-lg px-4 py-3 outline-none transition-colors"
+            className="reference-input"
             style={fieldStyle}
             placeholder="e.g., The Complete Guide to Next.js"
           />
@@ -93,7 +85,7 @@ export default function ContributeResource() {
             required
             value={formData.link}
             onChange={(e) => setFormData({...formData, link: e.target.value})}
-            className="w-full rounded-lg px-4 py-3 outline-none transition-colors"
+            className="reference-input"
             style={fieldStyle}
             placeholder="https://..."
           />
@@ -105,7 +97,7 @@ export default function ContributeResource() {
             id="contribute-type"
             value={formData.type}
             onChange={(e) => setFormData({...formData, type: e.target.value})}
-            className="w-full rounded-lg px-4 py-3 outline-none transition-colors"
+            className="reference-input"
             style={fieldStyle}
           >
             <option value="course">Course</option>
@@ -124,7 +116,7 @@ export default function ContributeResource() {
             rows={3}
             value={formData.description}
             onChange={(e) => setFormData({...formData, description: e.target.value})}
-            className="w-full rounded-lg px-4 py-3 outline-none transition-colors resize-none"
+            className="reference-input resize-none"
             style={fieldStyle}
             placeholder="Why is this resource helpful?"
           />
@@ -133,8 +125,7 @@ export default function ContributeResource() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full font-bold py-3 px-4 rounded-lg transition-colors disabled:opacity-50"
-          style={{ background: theme.accentText, color: theme.bgBase }}
+          className="reference-primary w-full disabled:opacity-50"
         >
           {loading ? 'Submitting...' : 'Submit Resource'}
         </button>

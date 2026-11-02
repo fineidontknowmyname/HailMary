@@ -5,6 +5,7 @@ import type { Intel, NextAction as NextActionData } from '@hailmary/types';
 import { api } from '../lib/api';
 import { useBoundStore } from '../store/useBoundStore';
 import { useAppTheme } from '../lib/ThemeProvider';
+import { StatusMessage } from './ui/StatusMessage';
 
 interface NextActionProps {
   onStartResource: (resource: Intel) => void;
@@ -15,14 +16,28 @@ export function NextAction({ onStartResource }: NextActionProps) {
   const navigate = useNavigate();
   const intel = useBoundStore((s) => s.intel);
   const [action, setAction] = useState<NextActionData | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
     api.get<NextActionData>('/api/recommendations/next-action')
       .then((data) => { if (active) setAction(data); })
-      .catch(() => setAction(null));
+      .catch(() => { if (active) setLoadError(true); });
     return () => { active = false; };
-  }, []);
+  }, [loadAttempt]);
+
+  if (loadError) {
+    return (
+      <div className="mx-auto mb-8 w-full max-w-3xl">
+        <StatusMessage
+          tone="error"
+          message="Your next recommended action could not be loaded."
+          action={<button type="button" className="reference-outline" onClick={() => { setLoadError(false); setLoadAttempt(attempt => attempt + 1); }}>Retry</button>}
+        />
+      </div>
+    );
+  }
 
   if (!action || action.kind === 'none') return null;
 
@@ -42,7 +57,7 @@ export function NextAction({ onStartResource }: NextActionProps) {
   return (
     <button
       onClick={handleClick}
-      className="mx-auto mb-8 flex w-full max-w-3xl items-center gap-3 rounded-xl border px-5 py-3 text-left transition-colors"
+      className="reference-panel mx-auto mb-8 flex w-full max-w-3xl items-center gap-3 px-5 py-3 text-left transition-colors"
       style={{ background: theme.accentSoftBg, borderColor: theme.accentBorder, color: theme.heading }}
     >
       <Compass className="h-5 w-5 shrink-0" style={{ color: theme.accentText }} />

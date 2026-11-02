@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from 'react'
-import { KeyRound, Eye, EyeOff, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react'
+import { KeyRound, Eye, EyeOff, CheckCircle2, Loader2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../auth/useAuth'
 import { useNavigate } from 'react-router-dom'
 import { useAppTheme } from '../lib/ThemeProvider'
 import type { AppTheme } from '../lib/theme'
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap'
+import { StatusMessage } from './ui/StatusMessage'
 
 interface StrengthResult {
   score: 0 | 1 | 2 | 3 | 4
@@ -22,10 +23,10 @@ function getStrength(pw: string, theme: AppTheme): StrengthResult & { color: str
 
   const map: Record<number, { label: string; color: string; textColor: string }> = {
     0: { label: '',       color: theme.cardBorder, textColor: theme.dim },
-    1: { label: 'Weak',   color: '#EF4444',         textColor: '#F87171' },
-    2: { label: 'Fair',   color: '#F59E0B',         textColor: '#FBBF24' },
-    3: { label: 'Good',   color: theme.accentText,  textColor: theme.accentText },
-    4: { label: 'Strong', color: theme.accentText,  textColor: theme.accentText },
+    1: { label: 'Weak',   color: 'var(--red)',      textColor: 'var(--red)' },
+    2: { label: 'Fair',   color: 'var(--warning)',  textColor: 'var(--warning)' },
+    3: { label: 'Good',   color: 'var(--green)', textColor: 'var(--green)' },
+    4: { label: 'Strong', color: 'var(--green)', textColor: 'var(--green)' },
   }
   return { score: score as StrengthResult['score'], ...map[score] }
 }
@@ -62,14 +63,14 @@ function PasswordInput({
           autoComplete={id === 'new-password' ? 'new-password' : 'off'}
           required
           minLength={6}
-          className="w-full rounded-xl px-4 py-3 pr-11 text-sm outline-none transition-colors"
+          className="reference-input w-full px-4 py-3 pr-11 text-sm"
           style={{ background: theme.inputBg, border: `1px solid ${theme.inputBorder}`, color: theme.heading }}
         />
         <button
           type="button"
           aria-label={visible ? 'Hide password' : 'Show password'}
           onClick={() => setVisible(v => !v)}
-          className="absolute right-3 top-1/2 -translate-y-1/2 transition-colors p-1"
+          className="icon-btn absolute right-3 top-1/2 -translate-y-1/2"
           style={{ color: theme.muted }}
         >
           {visible
@@ -84,7 +85,7 @@ function PasswordInput({
             {([1, 2, 3, 4] as const).map(seg => (
               <div
                 key={seg}
-                className="h-[3px] flex-1 rounded-full transition-all duration-300"
+                className="h-[3px] flex-1 transition-all duration-300"
                 style={{ background: strength.score >= seg ? strength.color : theme.cardBorder }}
               />
             ))}
@@ -178,34 +179,37 @@ export default function UpdatePasswordModal({ onSuccess }: UpdatePasswordModalPr
 
     setPhase('loading')
 
-    const { error } = await supabase.auth.updateUser({ password: newPassword })
-
-    if (error) {
-      setErrorMsg(error.message)
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword })
+      if (error) {
+        setErrorMsg(error.message)
+        setPhase('error')
+        return
+      }
+      setPhase('success')
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : 'Password update failed. Please try again.')
       setPhase('error')
-      return
     }
-
-    setPhase('success')
   }
 
   if (phase === 'success') {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
+      <div className="reference-modal-backdrop">
         <div
           ref={modalRef}
           role="dialog"
           aria-modal="true"
           aria-label="Password updated"
           tabIndex={-1}
-          className="rounded-2xl w-full max-w-md mx-4 p-10 flex flex-col items-center gap-5 text-center border backdrop-blur-xl animate-[fadeSlideUp_0.25s_ease]"
+          className="reference-modal-drawer flex flex-col items-center gap-5 text-center"
           style={{ background: theme.bgPanel, borderColor: theme.cardBorder, boxShadow: theme.shadowPanel }}
         >
           <div
             className="flex h-16 w-16 items-center justify-center rounded-full"
-            style={{ background: theme.accentSoftBg, border: `1px solid ${theme.accentBorder}` }}
+            style={{ background: 'color-mix(in srgb, var(--green) 12%, transparent)', border: '1px solid var(--green)' }}
           >
-            <CheckCircle2 className="h-8 w-8" style={{ color: theme.accentText }} />
+            <CheckCircle2 className="h-8 w-8" style={{ color: 'var(--green)' }} />
           </div>
 
           <div>
@@ -217,7 +221,7 @@ export default function UpdatePasswordModal({ onSuccess }: UpdatePasswordModalPr
 
           <div
             className="inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-mono"
-            style={{ borderColor: theme.accentBorder, background: theme.accentSoftBg, color: theme.accentText }}
+            style={{ borderColor: 'var(--green)', background: 'color-mix(in srgb, var(--green) 12%, transparent)', color: 'var(--green)' }}
           >
             <span className="h-1.5 w-1.5 rounded-full animate-pulse" style={{ background: theme.accentText }} />
             Redirecting to dashboard in {countdown}s…
@@ -236,14 +240,14 @@ export default function UpdatePasswordModal({ onSuccess }: UpdatePasswordModalPr
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
+    <div className="reference-modal-backdrop">
       <div
         ref={modalRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="update-password-title"
         tabIndex={-1}
-        className="rounded-2xl w-full max-w-md mx-4 p-8 relative border backdrop-blur-xl"
+        className="reference-modal-drawer"
         style={{ background: theme.bgPanel, borderColor: theme.cardBorder, boxShadow: theme.shadowPanel }}
       >
         <div className="text-center mb-8">
@@ -280,25 +284,18 @@ export default function UpdatePasswordModal({ onSuccess }: UpdatePasswordModalPr
           />
 
           {matchError && (
-            <div className="flex items-center gap-2 text-xs font-mono text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-              Passwords do not match.
-            </div>
+            <StatusMessage tone="error" message="Passwords do not match." />
           )}
 
           {(phase === 'error' || errorMsg) && errorMsg && (
-            <div className="flex items-start gap-2 text-xs font-mono text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3">
-              <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-              <span>{errorMsg}</span>
-            </div>
+            <StatusMessage tone="error" message={errorMsg} />
           )}
 
           <button
             type="submit"
             id="update-password-submit"
             disabled={phase === 'loading' || matchError || newPassword.length < 6}
-            className="w-full flex items-center justify-center gap-2 font-bold py-3 rounded-xl text-sm transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100"
-            style={{ background: theme.accentText, color: theme.bgBase }}
+            className="reference-primary w-full flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {phase === 'loading' ? (
               <>

@@ -5,3 +5,4 @@ dist
 .env.local
 documentation/
 COMMENTS_LOG.md
+docs/

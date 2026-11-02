@@ -112,11 +112,10 @@ export default function AITutorPanel({ resource, user, onClose }: AITutorPanelPr
       aria-modal="true"
       aria-labelledby="ai-tutor-panel-title"
       tabIndex={-1}
-      className="fixed inset-y-0 right-0 w-96 border-l z-50 flex flex-col transform transition-transform duration-300 backdrop-blur-xl"
-      style={{ background: theme.bgPanel, borderColor: theme.cardBorder, boxShadow: theme.shadowPanel }}
+      className="reference-modal-drawer"
     >
 
-      <div className="flex items-center justify-between p-4 border-b" style={{ borderColor: theme.cardBorder, background: theme.bgBase }}>
+      <div className="flex items-center justify-between border-b pb-4" style={{ borderColor: theme.cardBorder }}>
         <div>
           <h3 id="ai-tutor-panel-title" className="font-bold text-lg flex items-center gap-2" style={{ color: theme.heading }}>
             <span className="text-xl">🤖</span> AI Tutor
@@ -133,14 +132,14 @@ export default function AITutorPanel({ resource, user, onClose }: AITutorPanelPr
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 overflow-y-auto py-4 space-y-4" role="log" aria-live="polite" aria-label="Tutor conversation">
         {messages.map((msg, idx) => (
           <div
             key={idx}
             className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
           >
             <div
-              className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm border ${msg.role === 'user' ? 'rounded-tr-none' : 'rounded-tl-none'}`}
+              className={`max-w-[85%] px-4 py-3 text-sm border ${msg.role === 'user' ? 'ml-auto' : ''}`}
               style={msg.role === 'user'
                 ? { background: theme.accentText, color: theme.bgBase, borderColor: theme.accentText }
                 : { background: theme.cardBg, color: theme.body, borderColor: theme.cardBorder }}
@@ -166,22 +165,25 @@ export default function AITutorPanel({ resource, user, onClose }: AITutorPanelPr
         <div ref={messagesEndRef} />
       </div>
 
-      <form onSubmit={handleSendMessage} className="p-4 border-t" style={{ borderColor: theme.cardBorder, background: theme.bgBase }}>
+      <form onSubmit={handleSendMessage} className="border-t pt-4" style={{ borderColor: theme.cardBorder }}>
         <div className="relative">
+          <label htmlFor="ai-tutor-message" className="reference-label">[ MESSAGE ]</label>
           <input
+            id="ai-tutor-message"
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask your question..."
             maxLength={1000}
             disabled={loading}
-            className="w-full rounded-xl pl-4 pr-12 py-3 text-sm outline-none transition-all disabled:opacity-50"
+            className="reference-input w-full pl-4 pr-12 py-3 text-sm disabled:opacity-50"
             style={{ background: theme.inputBg, border: `1px solid ${theme.inputBorder}`, color: theme.heading }}
           />
           <button
             type="submit"
             disabled={!input.trim() || loading}
-            className="absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg transition-colors disabled:opacity-50"
+            aria-label="Send message"
+            className="icon-btn absolute right-2 top-1/2 -translate-y-1/2 disabled:opacity-50"
             style={{ background: theme.accentText, color: theme.bgBase }}
           >
             <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 transform rotate-90" viewBox="0 0 20 20" fill="currentColor">
