@@ -93,17 +93,7 @@ export default function App() {
           </div>
           <div className="resource-hero-bottom">
             <p>Courses, docs, YouTube tutorials, coding problems, and open source — curated for developers who want to learn deeply.</p>
-            <div className="resource-search-block">
-              <label className="reference-label" htmlFor="hero-resource-search">[ SEARCH THE LIBRARY ]</label>
-              <input
-                id="hero-resource-search"
-                type="search"
-                placeholder="Search by topic, language, or concept…"
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="reference-input"
-              />
-            </div>
+            <a className="reference-primary resource-hero-cta" href="#resource-catalog">Browse the library →</a>
           </div>
         </div>
         <aside className="resource-feature-aside">
@@ -133,7 +123,7 @@ export default function App() {
         </aside>
       </section>
 
-      <section className="resource-catalog reference-shell">
+      <section id="resource-catalog" className="resource-catalog reference-shell">
         <div className="resource-kpis">
           <div className="resource-kpi">
             <span className="reference-label">Resource library</span>

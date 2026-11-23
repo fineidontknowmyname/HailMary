@@ -877,9 +877,21 @@
 .assessment-result-actions { display: flex; justify-content: center; }
 
 /* ── Responsive ─────────────────────────────────────────────────────────── */
-@media (max-width: 768px) {
+@media (max-width: 850px) {
   .assessment-quiz-body    { flex-direction: column; }
   .assessment-sidebar      { width: 100%; position: static; max-height: none; border-right: none; border-bottom: 1px solid var(--ae-border); }
   .assessment-question-panel { padding: 1.25rem; }
   .assessment-grid          { grid-template-columns: repeat(8, 1fr); }
+  .assessment-quiz-header { flex-wrap: wrap; gap: .75rem; }
+  .assessment-quiz-progress-wrap { order: 3; flex-basis: 100%; }
+}
+
+@media (max-width: 560px) {
+  .assessment-start-card { padding: 1.5rem; }
+  .assessment-start-title { font-size: 1.55rem; }
+  .assessment-quiz-header { padding: .75rem 1rem; }
+  .assessment-question-panel { padding: 1rem; }
+  .assessment-grid { grid-template-columns: repeat(5, 1fr); }
+  .assessment-question-nav { flex-wrap: wrap; gap: .5rem; }
+  .assessment-question-nav > * { flex: 1 1 30%; }
 }

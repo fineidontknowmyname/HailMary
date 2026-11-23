@@ -14,7 +14,7 @@ interface AppLayoutProps {
   children: React.ReactNode;
 }
 
-const primaryNavigation = ['dashboard', 'missions', 'path', 'mock-tests', 'tutorials'];
+const primaryNavigation = ['dashboard', 'path', 'missions', 'incubator', 'tutorials'];
 
 export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const { session, user } = useAuth();

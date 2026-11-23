@@ -143,8 +143,8 @@ export default function ResumeBuilder() {
   }
 
   return (
-    <div className="h-screen w-full flex flex-col md:flex-row overflow-hidden" style={{ background: theme.bgBase }}>
-      <div className="w-full md:w-1/2 lg:w-[45%] xl:w-[40%] h-full overflow-y-auto border-r" style={{ borderColor: theme.cardBorder }}>
+    <div className="resume-builder-shell" style={{ background: theme.bgBase }}>
+      <div className="resume-builder-panel w-full md:w-1/2 lg:w-[45%] xl:w-[40%]" style={{ borderColor: theme.cardBorder }}>
         {isLoading ? (
           <div className="flex flex-col items-center justify-center h-full gap-3">
             <div className="h-8 w-8 border-2 border-t-transparent rounded-full animate-spin" style={{ borderColor: theme.accentText, borderTopColor: 'transparent' }} />
@@ -164,7 +164,7 @@ export default function ResumeBuilder() {
         )}
       </div>
 
-      <div className="w-full md:w-1/2 lg:w-[55%] xl:w-[60%] h-full flex flex-col relative" style={{ background: 'var(--surface2)' }}>
+      <div className="resume-builder-preview w-full md:w-1/2 lg:w-[55%] xl:w-[60%]" style={{ background: 'var(--surface2)' }}>
         <div className="absolute top-4 right-6 z-10">
           <div className="backdrop-blur rounded-lg px-3 py-1.5 text-xs font-mono border" style={{ background: theme.headerBg, borderColor: theme.cardBorder, color: theme.muted }}>
             Live Preview
