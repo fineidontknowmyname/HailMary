@@ -217,6 +217,7 @@ export function ProjectModal({ project, onClose, onSaved }: ProjectModalProps) {
           title:                 project.title,
           status:                project.status,
           raw_notes:             project.raw_notes             ?? '',
+          public_summary:        project.public_summary        ?? '',
           technical_challenges:  project.technical_challenges  ?? '',
           metrics:               project.metrics               ?? '',
           tech_stack:            project.tech_stack            ?? [],
@@ -256,6 +257,7 @@ export function ProjectModal({ project, onClose, onSaved }: ProjectModalProps) {
       ...form,
       title:                form.title.trim(),
       raw_notes:            form.raw_notes            || null,
+      public_summary:       form.public_summary       || null,
       technical_challenges: form.technical_challenges || null,
       metrics:              form.metrics              || null,
       github_url:           form.github_url           || null,
@@ -355,6 +357,7 @@ export function ProjectModal({ project, onClose, onSaved }: ProjectModalProps) {
           </FormSection>
 
           <FormSection icon={<BookOpen className="h-4 w-4" />} title="The Narrative" theme={theme}>
+            <p className="text-sm" style={{ color: theme.muted }}>Working notes and technical challenges stay private. Write a separate summary below for visitors.</p>
             <div>
               <ModalLabel theme={theme} htmlFor={`${fieldPrefix}-notes`}>What are you building?</ModalLabel>
               <ModalTextarea
@@ -447,19 +450,42 @@ export function ProjectModal({ project, onClose, onSaved }: ProjectModalProps) {
           </FormSection>
 
           <FormSection icon={<Globe className="h-4 w-4" />} title="Distribution" theme={theme}>
+            <div>
+              <ModalLabel theme={theme} htmlFor={`${fieldPrefix}-public-summary`}>Public project summary</ModalLabel>
+              <ModalTextarea
+                id={`${fieldPrefix}-public-summary`}
+                value={form.public_summary ?? ''}
+                onChange={patch('public_summary') as (v: string) => void}
+                placeholder="Describe the project using only information you want visitors to see."
+                rows={4}
+                theme={theme}
+              />
+            </div>
+            <div className="reference-panel p-4 space-y-2">
+              <h3 className="font-semibold">Public project preview</h3>
+              <p className="text-sm">{form.sync_to_portfolio ? 'Included when your portfolio is published.' : 'Excluded from your public portfolio.'}</p>
+              <p className="font-semibold">{form.title || 'Untitled project'}</p>
+              <p className="text-sm whitespace-pre-wrap">{form.public_summary || 'No public summary yet.'}</p>
+              <p className="text-sm">Status: {form.status}</p>
+              <p className="text-sm">Metric: {form.metrics || 'None'}</p>
+              <p className="text-sm">Technologies: {form.tech_stack.join(', ') || 'None'}</p>
+              <p className="text-sm break-all">Source: {form.github_url || 'None'}</p>
+              <p className="text-sm break-all">Live link: {form.live_url || 'None'}</p>
+              <p className="text-sm">The public payload also includes the project ID and creation date. Working notes and technical challenges are excluded.</p>
+            </div>
             <div className="space-y-3">
               <Toggle
                 checked={form.sync_to_resume}
                 onChange={patch('sync_to_resume')}
                 label="Sync to Resume Generator"
-                sublabel="sync_to_resume · This project will be available for the ATS builder"
+                sublabel="Make this project available in your resume builder."
                 theme={theme}
               />
               <Toggle
                 checked={form.sync_to_portfolio}
                 onChange={patch('sync_to_portfolio')}
                 label="Sync to Portfolio"
-                sublabel="sync_to_portfolio · This project will appear on your public portfolio page"
+                sublabel="Share the summary, status, metric, technologies, and links when your portfolio is published."
                 theme={theme}
               />
             </div>

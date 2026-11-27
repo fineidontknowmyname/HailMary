@@ -6,6 +6,7 @@ const PROJECT_FIELDS = [
   'title',
   'status',
   'raw_notes',
+  'public_summary',
   'technical_challenges',
   'metrics',
   'tech_stack',
@@ -40,6 +41,13 @@ export const ProjectsController = {
   create: catchAsync<AuthenticatedRequest>(async (req, res) => {
     const user = req.user;
     const fields = pickProjectFields(req.body);
+    if ('public_summary' in fields && fields.public_summary !== null &&
+        (typeof fields.public_summary !== 'string' || fields.public_summary.length > 10000)) {
+      return res.status(400).json({ success: false, error: 'Public summary must be text of at most 10000 characters.' });
+    }
+    if ('sync_to_portfolio' in fields && typeof fields.sync_to_portfolio !== 'boolean') {
+      return res.status(400).json({ success: false, error: 'Portfolio visibility must be a boolean.' });
+    }
 
     if (!fields.title || typeof fields.title !== 'string' || !fields.title.trim()) {
       return res.status(400).json({ success: false, error: 'Title is required.' });
@@ -59,6 +67,13 @@ export const ProjectsController = {
     const user = req.user;
     const { id } = req.params;
     const fields = pickProjectFields(req.body);
+    if ('public_summary' in fields && fields.public_summary !== null &&
+        (typeof fields.public_summary !== 'string' || fields.public_summary.length > 10000)) {
+      return res.status(400).json({ success: false, error: 'Public summary must be text of at most 10000 characters.' });
+    }
+    if ('sync_to_portfolio' in fields && typeof fields.sync_to_portfolio !== 'boolean') {
+      return res.status(400).json({ success: false, error: 'Portfolio visibility must be a boolean.' });
+    }
 
     const { data, error } = await supabase
       .from('hailmary_projects')

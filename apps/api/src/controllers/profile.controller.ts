@@ -19,6 +19,7 @@ const UPDATABLE_PROFILE_FIELDS = [
   'comfort_zone_score',
   'explored_languages',
   'portfolio_theme',
+  'portfolio_published',
 ] as const;
 
 function pickUpdatableFields(body: Record<string, unknown>) {
@@ -51,6 +52,9 @@ export const ProfileController = {
 
   updateProfile: catchAsync<AuthenticatedRequest>(async (req, res) => {
     const user = req.user;
+    if ('portfolio_published' in req.body && typeof req.body.portfolio_published !== 'boolean') {
+      return res.status(400).json({ success: false, error: 'Portfolio visibility must be a boolean.' });
+    }
 
     const updates = apiUpdatesToDbRow(pickUpdatableFields(req.body));
 

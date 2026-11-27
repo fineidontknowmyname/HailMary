@@ -19,8 +19,7 @@ export interface PublicProject {
   id: string;
   title: string;
   status: ProjectStatus;
-  raw_notes: string | null;
-  technical_challenges: string | null;
+  public_summary: string | null;
   metrics: string | null;
   tech_stack: string[];
   github_url: string | null;

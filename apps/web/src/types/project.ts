@@ -9,6 +9,7 @@ export interface HailMaryProject {
   title: string;
   status: ProjectStatus;
   raw_notes: string | null;
+  public_summary: string | null;
   technical_challenges: string | null;
   metrics: string | null;
   tech_stack: string[];
@@ -26,6 +27,7 @@ export const EMPTY_FORM: ProjectFormData = {
   title: '',
   status: 'Not Started',
   raw_notes: '',
+  public_summary: '',
   technical_challenges: '',
   metrics: '',
   tech_stack: [],

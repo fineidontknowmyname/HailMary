@@ -7,6 +7,14 @@ import { InViewFade } from '../components/ui/InViewFade';
 import { PORTFOLIO_THEMES, resolveThemeId } from '../components/portfolio-templates/types';
 import { useAppTheme } from '../lib/ThemeProvider';
 import { StatusMessage } from '../components/ui/StatusMessage';
+import { api } from '../lib/api';
+import type { PublicProfile, PublicProject } from '../components/portfolio-templates/types';
+
+interface PublicationPreview {
+  published: boolean;
+  profile: PublicProfile;
+  projects: PublicProject[];
+}
 
 export default function PortfolioPage() {
   const { theme } = useAppTheme();
@@ -16,6 +24,35 @@ export default function PortfolioPage() {
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [savingTheme, setSavingTheme] = useState(false);
+  const [preview, setPreview] = useState<PublicationPreview | null>(null);
+  const [publicationBusy, setPublicationBusy] = useState(false);
+
+  async function loadPreview() {
+    setPublicationBusy(true);
+    setError(null);
+    try {
+      setPreview(await api.get<PublicationPreview>('/api/portfolio/preview/current'));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load publication preview.');
+    } finally {
+      setPublicationBusy(false);
+    }
+  }
+
+  async function setPublished(published: boolean) {
+    if (published && !preview) return;
+    setPublicationBusy(true);
+    setError(null);
+    try {
+      await api.put('/api/profile', { portfolio_published: published });
+      setProfile(current => ({ ...current, portfolio_published: published }));
+      setPreview(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not change portfolio visibility.');
+    } finally {
+      setPublicationBusy(false);
+    }
+  }
 
   const activeTheme = resolveThemeId(profile?.portfolio_theme);
 
@@ -28,6 +65,7 @@ export default function PortfolioPage() {
     try {
       const { error: saveError } = await upsertProfile(user.id, { portfolio_theme: themeId });
       if (saveError) throw new Error(saveError);
+      setPreview(null);
     } catch (saveError) {
       setProfile(prev);
       setError(saveError instanceof Error ? saveError.message : 'Failed to save portfolio theme.');
@@ -61,12 +99,9 @@ export default function PortfolioPage() {
 
   const username = useMemo(() => {
     return (
-      profile?.username ||
-      user?.user_metadata?.username ||
-      user?.email?.split('@')[0] ||
-      'Maverick'
+      profile?.username || ''
     );
-  }, [profile?.username, user]);
+  }, [profile?.username]);
 
   const shareableLink = username ? `${window.location.origin}/${username}` : '';
 
@@ -107,7 +142,7 @@ export default function PortfolioPage() {
     );
   }
 
-  if (error || !shareableLink) {
+  if (!shareableLink) {
     return (
       <div className="min-h-full flex flex-col items-center justify-center gap-3 text-center px-4" style={{ background: theme.bgBase }}>
         <AlertCircle className="h-10 w-10 text-red-400" />
@@ -122,11 +157,27 @@ export default function PortfolioPage() {
     <div className="min-h-full p-8" style={{ color: theme.heading }}>
       <div className="max-w-3xl">
         <h1 className="text-3xl font-bold mb-2" style={{ color: theme.heading }}>Portfolio Control Center</h1>
-        <p className="mb-8" style={{ color: theme.muted }}>Live-synced with your Global Profile, Resume, and Project Incubator data.</p>
+        <p className="mb-8" style={{ color: theme.muted }}>Choose when to publish your public profile and selected projects. Working notes and learning records stay private.</p>
 
         {error && <StatusMessage tone="error" message={error} onDismiss={() => setError(null)} />}
 
         <div className="reference-panel p-6 space-y-6">
+          <section className="space-y-3" aria-label="Portfolio publication">
+            <h2 className="font-semibold">{profile?.portfolio_published ? 'Portfolio is public' : 'Portfolio is private'}</h2>
+            <p className="text-sm">Review the saved public fields before publishing. Existing working notes are never copied into public summaries. Selected project titles, status, metrics, technologies, links, IDs, and dates are public when published.</p>
+            <div className="flex flex-wrap gap-3">
+              <button type="button" className="reference-outline px-4 py-2" disabled={publicationBusy} onClick={loadPreview}>Review public fields</button>
+              <button type="button" className="reference-primary px-4 py-2" disabled={publicationBusy || (!profile?.portfolio_published && !preview)} onClick={() => setPublished(!profile?.portfolio_published)}>
+                {publicationBusy ? 'Saving or loading...' : profile?.portfolio_published ? 'Unpublish portfolio' : 'Publish portfolio'}
+              </button>
+            </div>
+            {preview && (
+              <details open className="reference-panel p-4">
+                <summary>Saved public payload preview</summary>
+                <pre className="text-xs whitespace-pre-wrap break-all mt-3">{JSON.stringify({ profile: preview.profile, projects: preview.projects }, null, 2)}</pre>
+              </details>
+            )}
+          </section>
           <div>
             <h3 className="font-semibold mb-2" style={{ color: theme.accentText }}>Your Public Link</h3>
             <div className="flex flex-col gap-3 p-3 border sm:flex-row sm:items-center" style={{ background: theme.inputBg, borderColor: theme.cardBorder }}>
@@ -226,7 +277,7 @@ export default function PortfolioPage() {
               rel="noopener noreferrer"
               className="reference-primary inline-flex items-center gap-2 px-6 py-3 font-bold"
             >
-              Preview Live Portfolio
+              Open Public Portfolio
               <ExternalLink className="h-4 w-4" />
             </a>
           </div>

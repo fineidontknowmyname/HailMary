@@ -55,8 +55,8 @@ export default function MinimalTemplate({ profile, projects }: PortfolioTemplate
                       <h3 className="text-base font-medium">{p.title}</h3>
                       <span className="shrink-0 text-xs uppercase tracking-wide text-neutral-400">{p.status}</span>
                     </div>
-                    {p.raw_notes && (
-                      <p className="mt-2 text-sm leading-relaxed text-neutral-600 line-clamp-3">{p.raw_notes}</p>
+                    {p.public_summary && (
+                      <p className="mt-2 text-sm leading-relaxed text-neutral-600 line-clamp-3">{p.public_summary}</p>
                     )}
                     {p.tech_stack.length > 0 && (
                       <p className="mt-2 text-xs text-neutral-400">{p.tech_stack.join(' · ')}</p>

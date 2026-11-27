@@ -16,6 +16,7 @@ export interface UserProfile {
   last_new_domain_at: string | null
   explored_languages: string[]
   portfolio_theme: string | null
+  portfolio_published: boolean
 }
 
 export type ProfileUpdate = Partial<Omit<UserProfile, 'user_id'>>

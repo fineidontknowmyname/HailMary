@@ -2,19 +2,44 @@ import { Request, Response } from 'express';
 import { supabase } from '../lib/supabase';
 import { catchAsync } from '../middleware/errorHandler';
 import { dbRowToApiProfile } from '../lib/profileFields';
+import type { AuthenticatedRequest } from '../types/express';
 
 const PUBLIC_PROFILE_FIELDS =
-  'user_id, username, name, location, bio, github_url, linkedin_url, x_url, reddit_url, personal_website, leetcode_username, hackerrank_username, portfolio_theme';
+  'username, name, location, bio, github_url, linkedin_url, x_url, reddit_url, personal_website, leetcode_username, hackerrank_username, portfolio_theme';
 
 const PUBLIC_PROJECT_FIELDS =
-  'id, title, status, raw_notes, technical_challenges, metrics, tech_stack, github_url, live_url, created_at';
+  'id, title, status, public_summary, metrics, tech_stack, github_url, live_url, created_at';
 
 export const PortfolioController = {
+  preview: catchAsync<AuthenticatedRequest>(async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const { data: profile, error: profileError } = await supabase
+      .from('user_profiles')
+      .select(`${PUBLIC_PROFILE_FIELDS}, portfolio_published`)
+      .eq('user_id', req.user.id)
+      .single();
+    if (profileError && profileError.code !== 'PGRST116') throw new Error(profileError.message);
+    if (!profile) return res.status(404).json({ success: false, error: 'Profile not found' });
+    const { data: projects, error: projectsError } = await supabase
+      .from('hailmary_projects')
+      .select(PUBLIC_PROJECT_FIELDS)
+      .eq('user_id', req.user.id)
+      .eq('sync_to_portfolio', true)
+      .order('created_at', { ascending: false });
+    if (projectsError) throw new Error(projectsError.message);
+    const { portfolio_published, ...publicProfile } = profile;
+    res.json({ success: true, data: {
+      published: portfolio_published,
+      profile: dbRowToApiProfile(publicProfile),
+      projects: projects ?? [],
+    } });
+  }),
   getPublicPortfolio: catchAsync(async (req: Request, res: Response) => {
+    res.set('Cache-Control', 'no-store');
     const username = req.params.username.trim();
 
     const { data: profile, error: profileError } = await supabase
-      .from('user_profiles')
+      .from('public_profiles')
       .select(PUBLIC_PROFILE_FIELDS)
       .eq('username', username)
       .single();
@@ -28,15 +53,14 @@ export const PortfolioController = {
     }
 
     const { data: projects, error: projectsError } = await supabase
-      .from('hailmary_projects')
+      .from('public_projects')
       .select(PUBLIC_PROJECT_FIELDS)
-      .eq('user_id', profile.user_id)
-      .eq('sync_to_portfolio', true)
+      .eq('username', username)
       .order('created_at', { ascending: false });
 
     if (projectsError) throw new Error(projectsError.message);
 
-    const { user_id, ...publicProfile } = dbRowToApiProfile(profile);
+    const publicProfile = dbRowToApiProfile(profile);
 
     res.status(200).json({
       success: true,

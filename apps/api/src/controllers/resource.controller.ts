@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { supabase } from '../lib/supabase';
+import type { AuthenticatedRequest } from '../types/express';
 
 export const uploadResource = async (req: Request, res: Response): Promise<void> => {
   try {
@@ -32,6 +33,8 @@ export const uploadResource = async (req: Request, res: Response): Promise<void>
       .insert([
         {
           title,
+          status: 'pending',
+          submitted_by: (req as AuthenticatedRequest).user.id,
           file_url: publicUrlData.publicUrl,
           file_path: filePath,
           content_type: file.mimetype,
@@ -59,7 +62,7 @@ export const contributeResource = async (req: Request, res: Response): Promise<v
     }
 
     const { error } = await supabase.from('resources').insert([
-      { title, link, type, description, status: 'pending' }
+      { title, link, type, description, status: 'pending', submitted_by: (req as AuthenticatedRequest).user.id }
     ]);
 
     if (error) throw error;

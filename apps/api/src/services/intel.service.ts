@@ -9,7 +9,7 @@ export const IntelService = {
   async getCuratedIntel(): Promise<Intel[]> {
     const { data, error } = await supabase
       .from('resources') // Keeping the actual DB table name as 'resources' per the schema
-      .select('*')
+      .select('id, title, description, understanding, depth, type, source, link, icon, color, tags, domains, difficulty, format, badge, video_id, playlist_id, channel_name, thumbnail_url, status, created_at')
       .eq('status', 'approved')
       .order('title', { ascending: true });
 

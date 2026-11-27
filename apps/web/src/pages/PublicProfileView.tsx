@@ -65,7 +65,16 @@ export default function PublicProfileView() {
     }
 
     loadPortfolio();
-    return () => { cancelled = true; };
+    const refreshVisiblePortfolio = () => {
+      if (document.visibilityState === 'visible') loadPortfolio();
+    };
+    window.addEventListener('focus', refreshVisiblePortfolio);
+    document.addEventListener('visibilitychange', refreshVisiblePortfolio);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('focus', refreshVisiblePortfolio);
+      document.removeEventListener('visibilitychange', refreshVisiblePortfolio);
+    };
   }, [username]);
 
   if (loading) return <StatusScreen tone="loading" title="Loading portfolio…" message="" />;

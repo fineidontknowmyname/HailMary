@@ -206,9 +206,9 @@ function ProjectTile({ project, theme }: { project: PublicProject; theme: Sectio
         </h3>
       </div>
 
-      {project.raw_notes && (
+      {project.public_summary && (
         <p className="px-6 pb-3 text-sm leading-relaxed line-clamp-3" style={{ color: theme.body, fontFamily: 'Manrope, sans-serif' }}>
-          {project.raw_notes}
+          {project.public_summary}
         </p>
       )}
 

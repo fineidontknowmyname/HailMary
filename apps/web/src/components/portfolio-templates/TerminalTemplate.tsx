@@ -79,7 +79,7 @@ export default function TerminalTemplate({ profile, projects }: PortfolioTemplat
                     <span style={{ color: '#F2F7F3' }} className="font-bold">{p.title}</span>
                     <span style={{ color: AMBER }}>[{p.status.toLowerCase()}]</span>
                   </div>
-                  {p.raw_notes && <p className="mt-1 line-clamp-3" style={{ color: FG }}>{p.raw_notes}</p>}
+                  {p.public_summary && <p className="mt-1 line-clamp-3" style={{ color: FG }}>{p.public_summary}</p>}
                   {p.tech_stack.length > 0 && (
                     <p className="mt-1" style={{ color: DIM }}># {p.tech_stack.join(' ')}</p>
                   )}

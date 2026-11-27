@@ -18,7 +18,8 @@ CREATE TABLE resources (
   playlist_id    text,
   channel_name   text,
   thumbnail_url  text,
-  status         text DEFAULT 'approved',
+  status         text DEFAULT 'pending',
+  submitted_by   uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   created_at     timestamptz NOT NULL DEFAULT timezone('utc', now())
 );
 
@@ -40,7 +41,8 @@ CREATE TABLE user_profiles (
   comfort_zone_score  integer DEFAULT 100,
   last_new_domain_at  timestamptz,
   explored_languages  text[] DEFAULT '{}',
-  portfolio_theme     text DEFAULT 'editorial'
+  portfolio_theme     text DEFAULT 'editorial',
+  portfolio_published boolean NOT NULL DEFAULT false
 );
 
 CREATE TABLE user_social_links (
@@ -159,6 +161,7 @@ CREATE TABLE hailmary_projects (
   status               text DEFAULT 'Not Started'
                          CHECK (status IN ('Not Started', 'Ongoing', 'Finished')),
   raw_notes            text,
+  public_summary       text,
   technical_challenges text,
   metrics              text,
   tech_stack           text[] DEFAULT '{}',
@@ -207,17 +210,11 @@ ALTER TABLE hailmary_projects     ENABLE ROW LEVEL SECURITY;
 ALTER TABLE hailmary_education    ENABLE ROW LEVEL SECURITY;
 ALTER TABLE hailmary_experience   ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Allow public read for approved resources" ON resources
-  FOR SELECT USING (status = 'approved');
-CREATE POLICY "Allow public inserts" ON resources
-  FOR INSERT WITH CHECK (true);
+CREATE POLICY resources_public_approved ON resources
+  FOR SELECT TO anon, authenticated USING (status = 'approved');
 
-CREATE POLICY "Public profiles are viewable by everyone." ON user_profiles
-  FOR SELECT USING (true);
-CREATE POLICY "Users can insert own profile" ON user_profiles
-  FOR INSERT WITH CHECK (auth.uid() = user_id);
-CREATE POLICY "Users can update own profile" ON user_profiles
-  FOR UPDATE USING (auth.uid() = user_id);
+CREATE POLICY profiles_owner ON user_profiles FOR ALL TO authenticated
+  USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 
 CREATE POLICY "Users can manage their own links" ON user_social_links
   FOR ALL USING (auth.uid() = user_id);
@@ -258,9 +255,36 @@ CREATE POLICY "Allow public read access for mock tests" ON mock_test_questions
 CREATE POLICY "Users can manage their own assessment results" ON assessment_results
   FOR ALL USING (auth.uid() = user_id);
 
-CREATE POLICY "Users can manage their own projects" ON hailmary_projects
-  FOR ALL USING (auth.uid() = user_id);
+CREATE POLICY projects_owner ON hailmary_projects FOR ALL TO authenticated
+  USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 CREATE POLICY "Users can manage their own education" ON hailmary_education
   FOR ALL USING (auth.uid() = user_id);
 CREATE POLICY "Users can manage their own experience" ON hailmary_experience
   FOR ALL USING (auth.uid() = user_id);
+
+REVOKE ALL ON public.resources FROM PUBLIC, anon, authenticated;
+GRANT SELECT (id, title, description, understanding, depth, type, source, link, icon, color,
+              tags, domains, difficulty, format, badge, video_id, playlist_id, channel_name,
+              thumbnail_url, status, created_at) ON public.resources TO anon, authenticated;
+GRANT ALL ON public.resources TO service_role;
+REVOKE ALL ON public.user_profiles, public.hailmary_projects FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.user_profiles, public.hailmary_projects TO authenticated;
+GRANT ALL ON public.user_profiles, public.hailmary_projects TO service_role;
+
+CREATE VIEW public.public_profiles WITH (security_barrier = true, security_invoker = false) AS
+SELECT username, name, location, bio, github_url, linkedin_url, x_url, reddit_url,
+       personal_website, leetcode_username, hackerrank_username, portfolio_theme
+FROM public.user_profiles
+WHERE portfolio_published = true AND username IS NOT NULL;
+
+CREATE VIEW public.public_projects WITH (security_barrier = true, security_invoker = false) AS
+SELECT p.username, j.id, j.title, j.status, j.public_summary, j.metrics, j.tech_stack,
+       j.github_url, j.live_url, j.created_at
+FROM public.hailmary_projects j
+JOIN public.user_profiles p ON p.user_id = j.user_id
+WHERE p.portfolio_published = true AND p.username IS NOT NULL AND j.sync_to_portfolio = true;
+
+ALTER VIEW public.public_profiles OWNER TO postgres;
+ALTER VIEW public.public_projects OWNER TO postgres;
+REVOKE ALL ON public.public_profiles, public.public_projects FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.public_profiles, public.public_projects TO anon, authenticated, service_role;
