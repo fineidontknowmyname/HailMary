@@ -144,7 +144,7 @@ export default function App() {
             <div className="resource-kpi">
               <span className="reference-label">Missions done</span>
               <strong>{progressLoading ? '—' : progressError ? '!' : completed.size}</strong>
-              <span className="resource-kpi-note">Verified progress</span>
+              <span className="resource-kpi-note">Saved completions</span>
             </div>
           )}
         </div>

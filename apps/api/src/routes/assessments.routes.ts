@@ -7,6 +7,7 @@ const router = Router();
 router.use(requireAuth);
 
 router.post('/', AssessmentsController.submit);
+router.post('/start', AssessmentsController.start);
 router.get('/', AssessmentsController.history);
 
 export default router;

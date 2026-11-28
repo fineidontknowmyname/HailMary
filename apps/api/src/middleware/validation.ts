@@ -70,12 +70,6 @@ const project: Schema = {
 const path: Schema = { domain: field(text(100, 1)), language: field(text(100)), level: field(choice('beginner', 'intermediate', 'advanced')), goal: field(text(2000)), path_order: field(resourceIds) };
 const education: Schema = { institution: field(text(200, 1), true), degree: field(text(200, 1), true), cgpa: field(nullable(text(30))), start_year: field(nullable(text(30))), end_year: field(nullable(text(30))) };
 const experience: Schema = { company: field(text(200, 1), true), role: field(text(200, 1), true), raw_notes: field(nullable(text(20000))), start_year: field(nullable(text(30))), end_year: field(nullable(text(30))) };
-const assessment: Schema = {
-  variant: field(nullable(choice('mock', 'codevita'))), score: field(number(0, 1000), true), totalQuestions: field(number(1, 1000), true),
-  timeTakenSeconds: field(number(0, 86400), true), sectionBreakdown: field(array(value => parseBody(value, {
-    section: field(text(100, 1), true), total: field(number(1, 1000), true), correct: field(number(0, 1000), true), score: field(number(0, 100, false), true),
-  }), 50)),
-};
 const context: Rule = value => parseBody(value, {
   title: field(text(200, 1), true), description: field(text(20000), true), tags: field(array(text(100, 1), 100), true),
 });
@@ -91,12 +85,14 @@ const schemas: Record<string, Schema> = {
   'POST /sessions/resume': { session_id: field(uuid, true) },
   'POST /sessions/abandon': { session_id: field(uuid, true) },
   'POST /sessions/ai-tutor': { resource_id: field(uuid, true), resource_title: field(text(200, 1), true), user_message: field(text(1000, 1), true) },
-  'POST /assessments': assessment, 'POST /progress': { intelId: field(uuid, true) },
+  'POST /assessments/start': { variant: field(choice('mock', 'codevita'), true), request_id: field(uuid, true) },
+  'POST /assessments': { attempt_id: field(uuid, true), answers: field(array(value => parseBody(value, { questionId: field(text(100,1), true), selectedOptionIndex: field(value => value === null ? null : number(-1,9)(value), true) }), 1000), true) },
+  'POST /progress': { intelId: field(uuid, true) },
   'POST /paths': { ...path, domain: field(text(100, 1), true) }, 'PUT /paths/:id': path,
   'POST /recommendations/sections': { sections: field(array(text(100, 1), 50), true) },
   'POST /ai/doubt': { intelId: field(uuid, true), question: field(text(1000, 1), true), context: field(context, true), mode: field(choice('tutor', 'debugger')) },
-  'POST /ai/challenge': { intelId: field(uuid, true), context: field(context, true) },
-  'POST /ai/evaluate': { intelId: field(uuid, true), context: field(context, true), challenge: field(text(10000, 1), true), response: field(text(2000, 1), true) },
+  'POST /ai/challenge': { intelId: field(uuid, true), request_id: field(uuid, true) },
+  'POST /ai/evaluate': { attempt_id: field(uuid, true), response: field(text(2000, 1), true) },
 };
 export const validateUpload = (body: unknown) => parseBody(body, { title: field(text(200, 1), true) });
 export const validateRequest: RequestHandler = (req, _res, next) => {
@@ -114,16 +110,6 @@ export const validateRequest: RequestHandler = (req, _res, next) => {
     if (schema) {
       if (!req.is('application/json')) throw new ApiError(415, 'UNSUPPORTED_MEDIA_TYPE', 'Send this request as application/json.');
       req.body = parseBody(req.body, schema);
-      if (pathname === '/assessments') {
-        const body = req.body;
-        const sections = body.sectionBreakdown as Array<{ section: string; total: number; correct: number; score: number }> | undefined;
-        if (body.score > body.totalQuestions || (sections && (
-          new Set(sections.map(section => section.section)).size !== sections.length ||
-          sections.some(section => section.correct > section.total || Math.abs(section.score - Math.round(section.correct / section.total * 100)) > 0.01) ||
-          sections.reduce((sum, section) => sum + section.total, 0) !== body.totalQuestions ||
-          sections.reduce((sum, section) => sum + section.correct, 0) !== body.score
-        ))) throw new ApiError(400, 'VALIDATION_ERROR', 'Assessment totals and section scores must agree.');
-      }
     }
     next();
   } catch (error) {

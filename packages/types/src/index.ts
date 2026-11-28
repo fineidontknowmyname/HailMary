@@ -23,6 +23,8 @@ export interface UserProgress {
   challengeCompleted: boolean;
   feynmanResponse?: string;
   verifiedBy?: 'ai' | 'fallback' | null;
+  evidenceType?: string;
+  evidenceId?: string | null;
 }
 
 export interface AssessmentSectionBreakdown {
@@ -40,11 +42,15 @@ export interface AssessmentAttempt {
   timeTakenSeconds: number;
   sectionBreakdown: AssessmentSectionBreakdown[] | null;
   createdAt: string;
+  evidenceType: string;
+  attemptId: string | null;
 }
 
 export interface KnowledgeStateEntry {
   topic: string;
-  status: 'verified' | 'weak' | 'decaying' | 'untested' | null;
+  status: 'practiced' | 'ai_reviewed' | 'legacy_unverified' | 'weak' | 'decaying' | 'untested' | null;
+  evidenceType: string;
+  evidenceId: string | null;
   source: 'feynman' | 'assessment' | 'struggle' | null;
   confidence: number | null;
   lastVerifiedAt: string | null;

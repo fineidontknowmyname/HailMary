@@ -6,9 +6,12 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-const groq = new Groq({
-  apiKey: process.env.GROQ_API_KEY,
-});
+let groq: Groq | null = null;
+function modelClient() {
+  if (!process.env.GROQ_API_KEY) throw new Error('AI_NOT_CONFIGURED');
+  groq ??= new Groq({ apiKey: process.env.GROQ_API_KEY });
+  return groq;
+}
 
 const generateCacheKey = (intelId: string, question: string): string => {
   const hash = crypto.createHash('sha256').update(`${intelId}:${question.toLowerCase().trim()}`).digest('hex');
@@ -22,10 +25,11 @@ interface IntelContext {
 }
 
 export type AiMode = 'tutor' | 'debugger';
+export const FEYNMAN_EVALUATOR = 'groq/openai/gpt-oss-20b';
 
 const FEYNMAN_FALLBACK = {
-  passed: true,
-  feedback: "Our grader is temporarily unavailable, so this wasn't checked. It's marked complete but not verified — you can re-verify it later.",
+  passed: false,
+  feedback: 'Feedback is unavailable. This response was saved but not assessed; no completion or verified achievement was awarded. You can start a new reflection to try again.',
   verifiedBy: 'fallback',
   misconception: null,
 } as const;
@@ -71,7 +75,7 @@ Resource context:
     const timeout = setTimeout(() => controller.abort(), 10000);
 
     try {
-      const completion = await groq.chat.completions.create({
+      const completion = await modelClient().chat.completions.create({
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: question }
@@ -117,7 +121,7 @@ Tags: ${context.tags.join(', ')}`;
     const timeout = setTimeout(() => controller.abort(), 5000);
 
     try {
-      const completion = await groq.chat.completions.create({
+      const completion = await modelClient().chat.completions.create({
         messages: [{ role: 'system', content: systemPrompt }],
         model: 'openai/gpt-oss-20b',
         temperature: 0.5,
@@ -144,10 +148,6 @@ Tags: ${context.tags.join(', ')}`;
   ): Promise<{ passed: boolean; feedback: string; verifiedBy: 'ai' | 'fallback'; misconception: string | null }> => {
     const systemPrompt = `You are an expert evaluator. The user is trying to explain a technical concept using the Feynman Technique.
 
-Context: ${context.title}
-Question Asked: ${challenge}
-User's Answer: ${response}
-
 Determine if the user's answer demonstrates a solid fundamental understanding of the concept. It does not need to be perfect, but it must not be fundamentally incorrect.
 
 You MUST respond in strict JSON format with exactly these keys:
@@ -161,8 +161,8 @@ Do not include any text outside of the JSON object.`;
     const timeout = setTimeout(() => controller.abort(), 10000);
 
     try {
-      const completion = await groq.chat.completions.create({
-        messages: [{ role: 'system', content: systemPrompt }],
+      const completion = await modelClient().chat.completions.create({
+        messages: [{ role: 'system', content: systemPrompt }, { role: 'user', content: JSON.stringify({ context, challenge, response }) }],
         model: 'openai/gpt-oss-20b',
         temperature: 0.1,
         response_format: { type: 'json_object' },
@@ -177,7 +177,8 @@ Do not include any text outside of the JSON object.`;
       }
 
       const parsed = JSON.parse(resultText) as { passed?: unknown; feedback?: unknown; misconception?: unknown };
-      if (typeof parsed.passed !== 'boolean') {
+      if (typeof parsed.passed !== 'boolean' || typeof parsed.feedback !== 'string' || !parsed.feedback.trim() || parsed.feedback.length > 3000 ||
+          (parsed.misconception !== null && (typeof parsed.misconception !== 'string' || parsed.misconception.length > 200))) {
         return FEYNMAN_FALLBACK;
       }
 
@@ -192,7 +193,7 @@ Do not include any text outside of the JSON object.`;
           : null,
       };
     } catch (error) {
-      console.error('FEYNMAN EVAL FAILED:', error);
+      console.error('FEYNMAN_EVAL_FAILED', error instanceof Error ? error.name : 'UNKNOWN');
       clearTimeout(timeout);
       return FEYNMAN_FALLBACK;
     }
@@ -228,7 +229,7 @@ Keep responses under 3 short paragraphs. Use markdown for code snippets.`;
     const timeout = setTimeout(() => controller.abort(), 10000);
 
     try {
-      const completion = await groq.chat.completions.create({
+      const completion = await modelClient().chat.completions.create({
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: userMessage }

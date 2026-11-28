@@ -1,10 +1,13 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../auth/useAuth';
 import { api } from '../lib/api';
 import type { UserProgress } from '@hailmary/types';
 
 export function useProgress() {
   const { user } = useAuth();
+  const ownerRef = useRef<string | null>(user?.id ?? null);
+  ownerRef.current = user?.id ?? null;
+  const [loadedOwner, setLoadedOwner] = useState<string | null>(null);
   const [entries, setEntries] = useState<UserProgress[]>([]);
   const [completed, setCompleted] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
@@ -23,13 +26,16 @@ export function useProgress() {
     setError(null);
     try {
       const data = await api.get<UserProgress[]>('/api/progress');
+      if (ownerRef.current !== user.id) return;
       setEntries(data);
       setCompleted(new Set(data.map(r => r.intelId)));
+      setLoadedOwner(user.id);
     } catch (err) {
+      if (ownerRef.current !== user.id) return;
       console.error('Failed to fetch Mission Log:', err);
       setError(err instanceof Error ? err.message : 'Failed to load progress.');
     } finally {
-      setLoading(false);
+      if (ownerRef.current === user.id) setLoading(false);
     }
   }, [user]);
 
@@ -55,8 +61,9 @@ export function useProgress() {
         await api.post(`/api/progress`, { intelId });
       }
 
-      fetchProgress();
+      if (ownerRef.current === user.id) fetchProgress();
     } catch (err) {
+      if (ownerRef.current !== user.id) return;
       console.error('Failed to sync progress to server:', err);
 
       setCompleted(prev => {
@@ -68,12 +75,12 @@ export function useProgress() {
   }
 
   return {
-    entries,
-    completed,
+    entries: loadedOwner === user?.id ? entries : [],
+    completed: loadedOwner === user?.id ? completed : new Set<string>(),
     loading,
     error,
     toggleComplete,
     refresh: fetchProgress,
-    isComplete: (id: string) => completed.has(id),
+    isComplete: (id: string) => loadedOwner === user?.id && completed.has(id),
   };
 }

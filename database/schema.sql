@@ -440,3 +440,328 @@ END $$;
 REVOKE ALL ON FUNCTION public.transition_study_session(uuid,text,uuid,uuid,integer,uuid,text,integer) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.transition_study_session(uuid,text,uuid,uuid,integer,uuid,text,integer) TO service_role;
 NOTIFY pgrst, 'reload schema';
+
+CREATE TABLE public.assessment_attempts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  request_id uuid NOT NULL,
+  kind text NOT NULL CHECK (kind IN ('mcq','reflection')),
+  variant text,
+  resource_id uuid REFERENCES public.resources(id),
+  content_version text NOT NULL,
+  rubric_version text NOT NULL,
+  questions jsonb NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  expires_at timestamptz NOT NULL,
+  status text NOT NULL DEFAULT 'open' CHECK (status IN ('open','evaluating','completed','expired')),
+  submitted_answers jsonb,
+  completed_at timestamptz,
+  result jsonb,
+  evaluation_token uuid,
+  lease_until timestamptz,
+  UNIQUE(user_id,request_id)
+);
+CREATE TABLE public.assessment_secrets (
+  attempt_id uuid PRIMARY KEY REFERENCES public.assessment_attempts(id) ON DELETE CASCADE,
+  secret jsonb NOT NULL
+);
+CREATE INDEX assessment_attempts_owner_status ON public.assessment_attempts(user_id,kind,status);
+ALTER TABLE public.assessment_attempts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.assessment_secrets ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.assessment_attempts,public.assessment_secrets FROM PUBLIC,anon,authenticated;
+GRANT SELECT(id,user_id,request_id,kind,variant,resource_id,content_version,rubric_version,questions,created_at,expires_at,status,submitted_answers,completed_at,result) ON public.assessment_attempts TO authenticated;
+GRANT ALL ON public.assessment_attempts,public.assessment_secrets TO service_role;
+CREATE POLICY assessment_attempt_owner_read ON public.assessment_attempts FOR SELECT TO authenticated USING(auth.uid()=user_id);
+
+ALTER TABLE public.assessment_results ADD COLUMN IF NOT EXISTS attempt_id uuid REFERENCES public.assessment_attempts(id);
+ALTER TABLE public.assessment_results ADD COLUMN IF NOT EXISTS evidence_type text NOT NULL DEFAULT 'legacy_unverified';
+CREATE UNIQUE INDEX IF NOT EXISTS assessment_result_attempt ON public.assessment_results(attempt_id) WHERE attempt_id IS NOT NULL;
+ALTER TABLE public.user_progress ADD COLUMN IF NOT EXISTS evidence_type text NOT NULL DEFAULT 'legacy_unverified';
+ALTER TABLE public.user_progress ADD COLUMN IF NOT EXISTS evidence_id uuid;
+ALTER TABLE public.learner_knowledge_state ADD COLUMN IF NOT EXISTS evidence_type text NOT NULL DEFAULT 'legacy_unverified';
+ALTER TABLE public.learner_knowledge_state ADD COLUMN IF NOT EXISTS evidence_id uuid;
+
+REVOKE ALL ON public.aptitude_questions,public.mock_test_questions FROM PUBLIC,anon,authenticated;
+GRANT ALL ON public.aptitude_questions,public.mock_test_questions TO service_role;
+REVOKE ALL ON public.assessment_results,public.user_progress,public.learner_knowledge_state FROM PUBLIC,anon,authenticated;
+GRANT SELECT ON public.assessment_results,public.user_progress,public.learner_knowledge_state TO authenticated;
+GRANT ALL ON public.assessment_results,public.user_progress,public.learner_knowledge_state TO service_role;
+DO $$ DECLARE p record; BEGIN
+  FOR p IN SELECT tablename,policyname FROM pg_policies WHERE schemaname='public'
+    AND tablename IN ('assessment_results','user_progress','learner_knowledge_state','aptitude_questions','mock_test_questions')
+  LOOP EXECUTE format('DROP POLICY %I ON public.%I',p.policyname,p.tablename); END LOOP;
+END $$;
+CREATE POLICY assessment_results_owner_read ON public.assessment_results FOR SELECT TO authenticated USING(auth.uid()=user_id);
+CREATE POLICY progress_owner_read ON public.user_progress FOR SELECT TO authenticated USING(auth.uid()=user_id);
+CREATE POLICY knowledge_owner_read ON public.learner_knowledge_state FOR SELECT TO authenticated USING(auth.uid()=user_id);
+
+CREATE FUNCTION public.begin_assessment(p_user uuid,p_request uuid,p_kind text,p_variant text,p_resource uuid,p_version text,p_questions jsonb,p_secret jsonb,p_duration integer)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE a public.assessment_attempts%ROWTYPE; v_now timestamptz:=clock_timestamp(); BEGIN
+  IF p_user IS NULL OR p_request IS NULL OR p_kind IS NULL OR p_kind NOT IN ('mcq','reflection') OR p_duration NOT BETWEEN 1 AND 86400
+    OR p_questions IS NULL OR jsonb_typeof(p_questions)<>'array' OR jsonb_array_length(p_questions) NOT BETWEEN 1 AND 1000 THEN
+    RAISE SQLSTATE 'PT400' USING MESSAGE='Invalid assessment definition.';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_user::text,115));
+  IF p_kind='reflection' THEN
+    UPDATE public.assessment_attempts SET status='expired',completed_at=clock_timestamp(),
+      result=jsonb_build_object('attemptId',id,'passed',false,'verifiedBy','fallback','evidenceType','ungraded_expired','feedback','This reflection expired without a review.')
+      WHERE user_id=p_user AND kind='reflection' AND resource_id=p_resource AND status IN ('open','evaluating') AND expires_at<clock_timestamp();
+  END IF;
+  SELECT * INTO a FROM public.assessment_attempts WHERE user_id=p_user AND request_id=p_request;
+  IF FOUND AND (a.kind<>p_kind OR a.variant IS DISTINCT FROM p_variant OR a.resource_id IS DISTINCT FROM p_resource) THEN
+    RAISE SQLSTATE 'PT409' USING MESSAGE='This request key belongs to another assessment.';
+  END IF;
+  IF NOT FOUND THEN
+    SELECT * INTO a FROM public.assessment_attempts WHERE user_id=p_user AND kind=p_kind
+      AND variant IS NOT DISTINCT FROM p_variant AND resource_id IS NOT DISTINCT FROM p_resource
+      AND status IN ('open','evaluating') ORDER BY created_at LIMIT 1;
+  END IF;
+  IF a.id IS NULL THEN
+    INSERT INTO public.assessment_attempts(user_id,request_id,kind,variant,resource_id,content_version,rubric_version,questions,expires_at)
+      VALUES(p_user,p_request,p_kind,p_variant,p_resource,p_version,
+        CASE WHEN p_kind='mcq' THEN 'single-choice-v1-grace15' ELSE 'ai-reflection-v1' END,p_questions,v_now+make_interval(secs=>p_duration)) RETURNING * INTO a;
+    INSERT INTO public.assessment_secrets(attempt_id,secret) VALUES(a.id,p_secret);
+  END IF;
+  RETURN jsonb_build_object('attemptId',a.id,'ownerId',a.user_id,'kind',a.kind,'variant',a.variant,'resourceId',a.resource_id,
+    'contentVersion',a.content_version,'rubricVersion',a.rubric_version,'questions',a.questions,'expiresAt',a.expires_at,
+    'remainingSeconds',greatest(0,ceil(extract(epoch FROM a.expires_at-clock_timestamp())))::integer,'result',a.result,
+    'submittedResponse',CASE WHEN a.kind='reflection' THEN a.submitted_answers->>'response' ELSE NULL END);
+END $$;
+
+CREATE FUNCTION public.submit_objective_attempt(p_user uuid,p_attempt uuid,p_answers jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE a public.assessment_attempts%ROWTYPE; k jsonb; q jsonb; answer jsonb; correct_index integer; selected integer;
+  total integer; correct integer:=0; seconds integer; graded jsonb:='[]'; sections jsonb; outcome jsonb; expired boolean; v_now timestamptz:=clock_timestamp(); BEGIN
+  SELECT * INTO a FROM public.assessment_attempts WHERE id=p_attempt AND user_id=p_user AND kind='mcq' FOR UPDATE;
+  IF NOT FOUND THEN RAISE SQLSTATE 'PT404' USING MESSAGE='Assessment attempt not found.'; END IF;
+  IF a.result IS NOT NULL THEN RETURN a.result; END IF;
+  IF a.status<>'open' THEN RAISE SQLSTATE 'PT409' USING MESSAGE='This attempt is not open for submission.'; END IF;
+  total:=jsonb_array_length(a.questions);
+  IF p_answers IS NULL OR jsonb_typeof(p_answers)<>'array' OR jsonb_array_length(p_answers)<>total
+     OR (SELECT count(DISTINCT x->>'questionId') FROM jsonb_array_elements(p_answers) x)<>total THEN
+    RAISE SQLSTATE 'PT400' USING MESSAGE='Submit each question exactly once.';
+  END IF;
+  IF EXISTS(SELECT 1 FROM jsonb_array_elements(p_answers) x WHERE
+    NOT EXISTS(SELECT 1 FROM jsonb_array_elements(a.questions) t WHERE t->>'id'=x->>'questionId') OR
+    (x->'selectedOptionIndex' IS DISTINCT FROM 'null'::jsonb AND
+      (coalesce(x->>'selectedOptionIndex','') !~ '^(-1|[0-9]+)$'))) THEN
+    RAISE SQLSTATE 'PT400' USING MESSAGE='Answers contain an unknown question or invalid option.';
+  END IF;
+  SELECT secret INTO k FROM public.assessment_secrets WHERE attempt_id=a.id;
+  IF k IS NULL THEN RAISE EXCEPTION 'ASSESSMENT_KEY_UNAVAILABLE'; END IF;
+  expired:=v_now>a.expires_at+interval '15 seconds';
+  seconds:=least(extract(epoch FROM a.expires_at-a.created_at),greatest(0,floor(extract(epoch FROM v_now-a.created_at))))::integer;
+  FOR q IN SELECT value FROM jsonb_array_elements(a.questions) LOOP
+    SELECT x INTO answer FROM jsonb_array_elements(p_answers) x WHERE x->>'questionId'=q->>'id';
+    selected:=coalesce((answer->>'selectedOptionIndex')::integer,-1);
+    IF selected>=jsonb_array_length(q->'options') THEN RAISE SQLSTATE 'PT400' USING MESSAGE='Selected option is outside the question options.'; END IF;
+    correct_index:=(k->(q->>'id')->>'correctAnswerIndex')::integer;
+    IF correct_index IS NULL OR correct_index<0 OR correct_index>=jsonb_array_length(q->'options') THEN RAISE EXCEPTION 'ASSESSMENT_KEY_INVALID'; END IF;
+    IF expired THEN selected:=-1; END IF;
+    IF selected=correct_index THEN correct:=correct+1; END IF;
+    graded:=graded||jsonb_build_array(jsonb_build_object('questionId',q->>'id','questionText',q->>'question_text','options',q->'options',
+      'selectedOptionIndex',selected,'correctAnswerIndex',correct_index,'isCorrect',selected=correct_index,
+      'explanation',k->(q->>'id')->>'explanation','section',q->>'section'));
+  END LOOP;
+  SELECT jsonb_agg(jsonb_build_object('section',section,'total',n,'correct',c,'score',round(c*100.0/n)) ORDER BY section)
+    INTO sections FROM (SELECT x->>'section' section,count(*) n,count(*) FILTER(WHERE (x->>'isCorrect')::boolean) c FROM jsonb_array_elements(graded) x GROUP BY x->>'section') t;
+  outcome:=jsonb_build_object('attemptId',a.id,'contentVersion',a.content_version,'rubricVersion',a.rubric_version,'evaluator','postgres/single-choice-v1',
+    'evidenceType',CASE WHEN expired THEN 'ungraded_expired' ELSE 'server_graded' END,
+    'totalQuestions',total,'totalCorrect',correct,'percentageScore',round(correct*100.0/total),'timeTakenSeconds',seconds,'sectionBreakdowns',sections,'gradedAnswers',graded);
+  INSERT INTO public.assessment_results(user_id,company_simulated,score,total_questions,time_taken_seconds,section_breakdown,attempt_id,evidence_type)
+    VALUES(p_user,a.variant,correct,total,seconds,sections,a.id,CASE WHEN expired THEN 'ungraded_expired' ELSE 'server_graded' END);
+  IF NOT expired THEN
+    INSERT INTO public.learner_knowledge_state(user_id,topic,status,source,confidence,last_tested_at,updated_at,evidence_type,evidence_id)
+      SELECT p_user,lower(x->>'section'),CASE WHEN (x->>'score')::numeric>=60 THEN 'practiced' ELSE 'weak' END,
+        'assessment',(x->>'score')::numeric,v_now,v_now,'server_graded',a.id FROM jsonb_array_elements(sections) x
+      ON CONFLICT(user_id,topic) DO UPDATE SET status=excluded.status,source=excluded.source,confidence=excluded.confidence,
+        last_tested_at=excluded.last_tested_at,updated_at=excluded.updated_at,evidence_type=excluded.evidence_type,evidence_id=excluded.evidence_id;
+  END IF;
+  UPDATE public.assessment_attempts SET status=CASE WHEN expired THEN 'expired' ELSE 'completed' END,submitted_answers=p_answers,completed_at=v_now,result=outcome WHERE id=a.id;
+  RETURN outcome;
+END $$;
+
+CREATE FUNCTION public.claim_reflection(p_user uuid,p_attempt uuid,p_response text)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE a public.assessment_attempts%ROWTYPE; private jsonb; token uuid; BEGIN
+  SELECT * INTO a FROM public.assessment_attempts WHERE id=p_attempt AND user_id=p_user AND kind='reflection' FOR UPDATE;
+  IF NOT FOUND THEN RAISE SQLSTATE 'PT404' USING MESSAGE='Reflection attempt not found.'; END IF;
+  IF a.result IS NOT NULL THEN RETURN jsonb_build_object('result',a.result); END IF;
+  IF p_response IS NULL OR length(btrim(p_response)) NOT BETWEEN 1 AND 2000 THEN RAISE SQLSTATE 'PT400' USING MESSAGE='Provide a response of at most 2000 characters.'; END IF;
+  IF a.submitted_answers IS NOT NULL AND a.submitted_answers->>'response'<>p_response THEN RAISE SQLSTATE 'PT409' USING MESSAGE='This submitted response cannot be replaced; start a new reflection.'; END IF;
+  IF a.status='evaluating' AND a.lease_until>clock_timestamp() THEN RAISE SQLSTATE 'PT409' USING MESSAGE='Feedback is already being prepared. Retry shortly.'; END IF;
+  IF clock_timestamp()>a.expires_at THEN RAISE SQLSTATE 'PT409' USING MESSAGE='This reflection has expired; discard it before starting again.'; END IF;
+  SELECT secret INTO private FROM public.assessment_secrets WHERE attempt_id=a.id;
+  token:=gen_random_uuid();
+  UPDATE public.assessment_attempts SET status='evaluating',submitted_answers=jsonb_build_object('response',p_response),evaluation_token=token,lease_until=clock_timestamp()+interval '2 minutes' WHERE id=a.id;
+  RETURN jsonb_build_object('token',token,'context',private->'context','challenge',a.questions->0->>'question_text','response',p_response);
+END $$;
+
+CREATE FUNCTION public.finish_reflection(p_user uuid,p_attempt uuid,p_token uuid,p_evaluation jsonb)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE a public.assessment_attempts%ROWTYPE; outcome jsonb; assessed boolean; passed boolean; v_now timestamptz:=clock_timestamp(); BEGIN
+  SELECT * INTO a FROM public.assessment_attempts WHERE id=p_attempt AND user_id=p_user AND kind='reflection' FOR UPDATE;
+  IF NOT FOUND THEN RAISE SQLSTATE 'PT404' USING MESSAGE='Reflection attempt not found.'; END IF;
+  IF a.result IS NOT NULL THEN RETURN a.result; END IF;
+  IF a.status<>'evaluating' OR a.evaluation_token IS DISTINCT FROM p_token THEN RAISE SQLSTATE 'PT409' USING MESSAGE='This review claim is no longer current.'; END IF;
+  assessed:=p_evaluation->>'verifiedBy'='ai';
+  passed:=assessed AND coalesce((p_evaluation->>'passed')::boolean,false);
+  outcome:=jsonb_build_object('attemptId',a.id,'passed',coalesce(passed,false),'feedback',p_evaluation->>'feedback',
+    'verifiedBy',CASE WHEN assessed THEN 'ai' ELSE 'fallback' END,'evidenceType',CASE WHEN assessed THEN 'ai_reviewed' ELSE 'ungraded_fallback' END,
+    'misconception',p_evaluation->'misconception','rubricVersion',a.rubric_version,'evaluator',p_evaluation->>'evaluator');
+  IF passed THEN
+    INSERT INTO public.user_progress(user_id,resource_id,completed_at,challenge_completed,feynman_response,verified_by,evidence_type,evidence_id)
+      VALUES(p_user,a.resource_id,v_now,true,a.submitted_answers->>'response','ai','ai_reviewed',a.id)
+      ON CONFLICT(user_id,resource_id) DO UPDATE SET completed_at=excluded.completed_at,challenge_completed=true,
+        feynman_response=excluded.feynman_response,verified_by='ai',evidence_type='ai_reviewed',evidence_id=a.id;
+  END IF;
+  IF assessed THEN
+    INSERT INTO public.learner_knowledge_state(user_id,topic,status,source,last_tested_at,updated_at,evidence_type,evidence_id)
+      SELECT p_user,topic,CASE WHEN passed THEN 'ai_reviewed' ELSE 'weak' END,'feynman',v_now,v_now,'ai_reviewed',a.id FROM (
+        SELECT DISTINCT lower(btrim(t)) topic FROM public.resources r,unnest(coalesce(r.tags,ARRAY[]::text[])||coalesce(r.domains,ARRAY[]::text[])) t
+        WHERE r.id=a.resource_id AND btrim(t)<>''
+      ) topics ORDER BY topic
+      ON CONFLICT(user_id,topic) DO UPDATE SET status=excluded.status,source=excluded.source,last_tested_at=excluded.last_tested_at,
+        updated_at=excluded.updated_at,evidence_type=excluded.evidence_type,evidence_id=a.id
+      WHERE public.learner_knowledge_state.evidence_type<>'server_graded';
+  END IF;
+  UPDATE public.assessment_attempts SET status='completed',result=outcome,completed_at=v_now,lease_until=NULL WHERE id=a.id;
+  RETURN outcome;
+END $$;
+
+CREATE FUNCTION public.set_resource_completion(p_user uuid,p_resource uuid,p_complete boolean)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ BEGIN
+  IF p_complete THEN
+    IF NOT EXISTS(SELECT 1 FROM public.resources WHERE id=p_resource AND status='approved') THEN RAISE SQLSTATE 'PT400' USING MESSAGE='Resource not available.'; END IF;
+    INSERT INTO public.user_progress(user_id,resource_id,completed_at,challenge_completed,evidence_type)
+      VALUES(p_user,p_resource,clock_timestamp(),false,'self_reported') ON CONFLICT(user_id,resource_id) DO NOTHING;
+  ELSE DELETE FROM public.user_progress WHERE user_id=p_user AND resource_id=p_resource;
+  END IF;
+END $$;
+
+REVOKE ALL ON FUNCTION public.begin_assessment(uuid,uuid,text,text,uuid,text,jsonb,jsonb,integer),public.submit_objective_attempt(uuid,uuid,jsonb),
+  public.claim_reflection(uuid,uuid,text),public.finish_reflection(uuid,uuid,uuid,jsonb),public.set_resource_completion(uuid,uuid,boolean) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.begin_assessment(uuid,uuid,text,text,uuid,text,jsonb,jsonb,integer),public.submit_objective_attempt(uuid,uuid,jsonb),
+  public.claim_reflection(uuid,uuid,text),public.finish_reflection(uuid,uuid,uuid,jsonb),public.set_resource_completion(uuid,uuid,boolean) TO service_role;
+NOTIFY pgrst,'reload schema';
+
+CREATE OR REPLACE FUNCTION public.transition_study_session(
+  p_user uuid, p_action text, p_session uuid DEFAULT NULL, p_resource uuid DEFAULT NULL,
+  p_plan integer DEFAULT NULL, p_request uuid DEFAULT NULL, p_feeling text DEFAULT NULL,
+  p_reported integer DEFAULT NULL
+) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  s public.study_sessions%ROWTYPE;
+  v_now timestamptz := clock_timestamp();
+  v_delta integer := 0;
+  v_elapsed integer;
+  v_count integer;
+  v_minutes integer;
+  v_result jsonb;
+BEGIN
+  IF p_user IS NULL OR p_action IS NULL OR p_action NOT IN ('start','heartbeat','pause','resume','complete','abandon') THEN
+    RAISE SQLSTATE 'PT400' USING MESSAGE='Invalid session operation.';
+  END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended(p_user::text, 114));
+  v_now := clock_timestamp();
+  IF p_action='start' THEN
+    IF p_request IS NULL OR p_resource IS NULL OR p_plan IS NULL OR p_plan NOT BETWEEN 1 AND 1440 THEN
+      RAISE SQLSTATE 'PT400' USING MESSAGE='A request key, resource, and valid plan are required.';
+    END IF;
+    SELECT * INTO s FROM public.study_sessions WHERE user_id=p_user AND request_id=p_request;
+    IF FOUND THEN
+      IF s.resource_id<>p_resource OR s.planned_minutes<>p_plan THEN
+        RAISE SQLSTATE 'PT409' USING MESSAGE='This request key belongs to a different session request.';
+      END IF;
+      RETURN to_jsonb(s);
+    END IF;
+    IF EXISTS (SELECT 1 FROM public.study_sessions WHERE user_id=p_user AND status IN ('active','paused')) THEN
+      RAISE SQLSTATE 'PT409' USING MESSAGE='Resume or end your existing session before starting another.';
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM public.resources WHERE id=p_resource AND status='approved') THEN
+      RAISE SQLSTATE 'PT400' USING MESSAGE='This resource is not available in the library.';
+    END IF;
+    INSERT INTO public.user_resources(user_id,resource_id,last_accessed)
+      VALUES(p_user,p_resource,v_now)
+      ON CONFLICT(user_id,resource_id) DO UPDATE SET last_accessed=excluded.last_accessed;
+    INSERT INTO public.study_sessions(user_id,resource_id,planned_minutes,request_id,status,created_at,last_heartbeat_at,time_source)
+      VALUES(p_user,p_resource,p_plan,p_request,'active',v_now,v_now,'server_tracked_v1') RETURNING * INTO s;
+    RETURN to_jsonb(s);
+  END IF;
+
+  SELECT * INTO s FROM public.study_sessions WHERE id=p_session AND user_id=p_user FOR UPDATE;
+  IF NOT FOUND THEN RAISE SQLSTATE 'PT404' USING MESSAGE='Session not found.'; END IF;
+  IF p_resource IS NOT NULL AND s.resource_id<>p_resource THEN
+    RAISE SQLSTATE 'PT409' USING MESSAGE='Session and resource do not match.';
+  END IF;
+  IF s.status IN ('completed','abandoned') THEN
+    IF p_action IN ('complete','abandon') AND s.completion_result IS NOT NULL THEN RETURN s.completion_result; END IF;
+    RAISE SQLSTATE 'PT409' USING MESSAGE='This session has already ended; its historical record is unchanged.';
+  END IF;
+  IF s.status NOT IN ('active','paused') THEN RAISE SQLSTATE 'PT409' USING MESSAGE='This session cannot be changed.'; END IF;
+
+  v_elapsed := least(2147483647, greatest(0, floor(extract(epoch FROM v_now-s.created_at))))::integer;
+  IF s.status='active' AND s.last_heartbeat_at IS NOT NULL
+     AND v_now-s.last_heartbeat_at <= interval '90 seconds' THEN
+    v_delta := least(60, greatest(0, floor(extract(epoch FROM v_now-s.last_heartbeat_at))))::integer;
+  END IF;
+  IF p_action='resume' THEN
+    IF EXISTS (SELECT 1 FROM public.study_sessions other WHERE other.user_id=p_user AND other.id<>s.id
+      AND other.status='active' AND other.last_heartbeat_at>=v_now-interval '90 seconds') THEN
+      RAISE SQLSTATE 'PT409' USING MESSAGE='Pause your other active session before resuming this one.';
+    END IF;
+    IF s.status='paused' OR s.last_heartbeat_at IS NULL OR v_now-s.last_heartbeat_at>interval '90 seconds' THEN
+      s.status := 'active'; s.last_heartbeat_at := v_now;
+    END IF;
+  ELSE
+    s.active_seconds := least(v_elapsed, 86400, s.active_seconds+v_delta);
+    IF p_action='pause' OR (p_action='heartbeat' AND
+       (s.last_heartbeat_at IS NULL OR v_now-s.last_heartbeat_at>interval '90 seconds')) THEN s.status:='paused'; END IF;
+    s.last_heartbeat_at := v_now;
+  END IF;
+
+  IF p_action IN ('complete','abandon') THEN
+    IF p_action='complete' AND (p_feeling IS NULL OR p_feeling NOT IN ('great','neutral','stuck')) THEN
+      RAISE SQLSTATE 'PT400' USING MESSAGE='Choose a valid session reflection.';
+    END IF;
+    IF p_reported IS NOT NULL AND (p_reported<0 OR p_reported>1440 OR p_reported>v_elapsed/60) THEN
+      RAISE SQLSTATE 'PT400' USING MESSAGE='Reported active minutes cannot exceed elapsed session time.';
+    END IF;
+    s.status := CASE WHEN p_action='complete' THEN 'completed' ELSE 'abandoned' END;
+    s.ended_at := v_now; s.elapsed_seconds := v_elapsed; s.reported_minutes := p_reported;
+    s.actual_minutes := CASE WHEN p_action='complete' THEN s.active_seconds/60 ELSE 0 END;
+    s.feeling := CASE WHEN p_action='complete' THEN p_feeling ELSE NULL END;
+    IF p_action='complete' THEN
+      INSERT INTO public.user_resources(user_id,resource_id,total_sessions,total_minutes_spent,last_accessed)
+        VALUES(p_user,s.resource_id,1,s.actual_minutes,v_now)
+        ON CONFLICT(user_id,resource_id) DO UPDATE SET
+          total_sessions=coalesce(public.user_resources.total_sessions,0)+1,
+          total_minutes_spent=coalesce(public.user_resources.total_minutes_spent,0)+excluded.total_minutes_spent,
+          last_accessed=excluded.last_accessed
+        RETURNING total_sessions,total_minutes_spent INTO v_count,v_minutes;
+      IF s.feeling='stuck' THEN
+        INSERT INTO public.learner_knowledge_state(user_id,topic,status,source,last_struggled_at,struggle_count,updated_at,evidence_type,evidence_id)
+          SELECT p_user,topic,'weak','struggle',v_now,1,v_now,'self_reported',s.id FROM (
+            SELECT DISTINCT lower(btrim(t)) AS topic FROM public.resources r,
+              unnest(coalesce(r.tags,ARRAY[]::text[]) || coalesce(r.domains,ARRAY[]::text[])) t
+            WHERE r.id=s.resource_id AND btrim(t)<>''
+          ) topics ORDER BY topic
+          ON CONFLICT(user_id,topic) DO UPDATE SET status='weak',source='struggle',last_struggled_at=excluded.last_struggled_at,
+            struggle_count=coalesce(public.learner_knowledge_state.struggle_count,0)+1,updated_at=excluded.updated_at,evidence_type=excluded.evidence_type,evidence_id=excluded.evidence_id;
+      END IF;
+    ELSE
+      SELECT total_sessions,total_minutes_spent INTO v_count,v_minutes FROM public.user_resources WHERE user_id=p_user AND resource_id=s.resource_id;
+    END IF;
+    v_result := jsonb_build_object('sessionId',s.id,'resourceId',s.resource_id,'status',s.status,
+      'actualMinutes',s.actual_minutes,'elapsedMinutes',v_elapsed/60,'reportedMinutes',s.reported_minutes,
+      'timeSource',s.time_source,'totalSessions',coalesce(v_count,0),'totalMinutes',coalesce(v_minutes,0),
+      'isMilestone',p_action='complete' AND coalesce(v_count,0)>0 AND v_count%5=0,'needsAITutor',p_action='complete' AND s.feeling='stuck');
+    s.completion_result := v_result;
+  END IF;
+
+  UPDATE public.study_sessions SET status=s.status,active_seconds=s.active_seconds,last_heartbeat_at=s.last_heartbeat_at,
+    ended_at=s.ended_at,elapsed_seconds=s.elapsed_seconds,reported_minutes=s.reported_minutes,
+    actual_minutes=s.actual_minutes,feeling=s.feeling,completion_result=s.completion_result WHERE id=s.id;
+  RETURN coalesce(v_result,to_jsonb(s));
+END $$;

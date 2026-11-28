@@ -22,9 +22,9 @@ function relativeAge(iso: string): string {
 
 type Verification = 'verified' | 'unverified' | 'unchecked';
 
-function classify(entry: { challengeCompleted: boolean; verifiedBy?: 'ai' | 'fallback' | null }): Verification {
-  if (entry.verifiedBy === 'fallback') return 'unverified';
-  if (entry.challengeCompleted) return 'verified';
+function classify(entry: { evidenceType?: string }): Verification {
+  if (!entry.evidenceType || entry.evidenceType === 'legacy_unverified') return 'unverified';
+  if (entry.evidenceType === 'ai_reviewed') return 'verified';
   return 'unchecked';
 }
 
@@ -66,24 +66,24 @@ export default function MissionLog() {
     if (state === 'unverified') {
       return {
         icon: <ShieldAlert className="h-4 w-4" />,
-        label: 'Unverified',
+        label: 'Unverified history',
         color: 'var(--warning)',
-        note: 'Grader was offline when this was completed.',
+        note: 'Historical provenance is uncertain; this is not verified achievement.',
       };
     }
     if (state === 'unchecked') {
       return {
         icon: <Circle className="h-4 w-4" />,
-        label: 'Not checked',
+        label: 'Self-reported',
         color: theme.muted,
         note: 'Marked done without a Feynman checkpoint.',
       };
     }
     return {
       icon: <ShieldCheck className="h-4 w-4" />,
-      label: 'Verified',
+      label: 'AI reviewed',
       color: 'var(--green)',
-      note: isStale(completedAt) ? 'Verified a while ago — due for a refresher.' : null,
+      note: isStale(completedAt) ? 'Older AI feedback; consider a refresher.' : 'AI feedback is not independent certification.',
     };
   };
 
@@ -95,7 +95,7 @@ export default function MissionLog() {
           Mission Log
         </h1>
         <p className="mt-2" style={{ color: theme.muted }}>
-          Everything you've completed, and whether your understanding is still verified.
+          Your saved completions and the evidence behind them. Self-report, AI feedback, and historical records stay distinct.
         </p>
       </div>
 
@@ -162,7 +162,7 @@ export default function MissionLog() {
                           : { background: theme.bgBase, color: theme.accentText, borderColor: theme.accentBorder }
                       }
                     >
-                      {state === 'verified' ? 'Re-verify' : 'Verify'}
+                      {state === 'verified' ? 'Get fresh feedback' : 'Get AI feedback'}
                     </button>
                   )}
                 </div>

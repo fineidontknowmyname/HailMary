@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { X, Send, BrainCircuit, CheckCircle2, XCircle, AlertTriangle, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { api } from '../lib/api';
@@ -7,6 +7,7 @@ import { backdropVariants, modalVariants, modalTransition } from '../lib/motion'
 import { useAppTheme } from '../lib/ThemeProvider';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
 import { StatusMessage } from './ui/StatusMessage';
+import { useAuthStore } from '../auth/authStore';
 
 interface ChallengeModalProps {
   intel: Intel;
@@ -22,11 +23,15 @@ interface EvaluationResult {
   misconception?: string | null;
 }
 
-export function ChallengeModal({ intel, onClose, onSuccess, mode = 'initial' }: ChallengeModalProps) {
+function ReflectionWorkspace({ intel, onClose, onSuccess, mode = 'initial' }: ChallengeModalProps) {
   const { theme } = useAppTheme();
   const isRetest = mode === 'retest';
   const [step, setStep] = useState<'loading_challenge' | 'answering' | 'evaluating' | 'result'>('loading_challenge');
   const [challenge, setChallenge] = useState<string>('');
+  const [attemptId, setAttemptId] = useState<string | null>(null);
+  const [attemptVersion, setAttemptVersion] = useState(0);
+  const requestKey = useRef(crypto.randomUUID());
+  const submittedResponse = useRef<string | null>(null);
   const [response, setResponse] = useState('');
   const [evaluation, setEvaluation] = useState<EvaluationResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -45,13 +50,17 @@ export function ChallengeModal({ intel, onClose, onSuccess, mode = 'initial' }: 
 
     const fetchChallenge = async () => {
       try {
-        const question = await api.post<string>('/api/ai/challenge', {
+        const question = await api.post<{ attemptId: string; challenge: string; result: EvaluationResult | null; submittedResponse?: string | null }>('/api/ai/challenge', {
           intelId: intel.id,
-          context: { title: intel.title, description: intel.description, tags: intel.tags }
+          request_id: requestKey.current,
         });
         if (isMounted) {
-          setChallenge(question);
-          setStep('answering');
+          setChallenge(question.challenge);
+          setAttemptId(question.attemptId);
+          submittedResponse.current = question.submittedResponse ?? null;
+          if (question.submittedResponse) setResponse(question.submittedResponse);
+          setEvaluation(question.result);
+          setStep(question.result ? 'result' : 'answering');
         }
       } catch (err) {
         if (isMounted) {
@@ -63,21 +72,20 @@ export function ChallengeModal({ intel, onClose, onSuccess, mode = 'initial' }: 
 
     fetchChallenge();
     return () => { isMounted = false; };
-  }, [intel]);
+  }, [intel, attemptVersion]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!response.trim()) return;
+    if (!response.trim() || !attemptId) return;
 
     setStep('evaluating');
     setError(null);
+    submittedResponse.current ??= response.trim();
 
     try {
       const result = await api.post<EvaluationResult>('/api/ai/evaluate', {
-        intelId: intel.id,
-        challenge,
-        response: response.trim(),
-        context: { title: intel.title, description: intel.description, tags: intel.tags }
+        attempt_id: attemptId,
+        response: submittedResponse.current,
       });
 
       setEvaluation(result);
@@ -157,7 +165,7 @@ export function ChallengeModal({ intel, onClose, onSuccess, mode = 'initial' }: 
                 id="challenge-response"
                 value={response}
                 onChange={(e) => setResponse(e.target.value)}
-                disabled={step === 'evaluating'}
+                disabled={step === 'evaluating' || submittedResponse.current !== null}
                 placeholder="Explain it simply, as if teaching a beginner..."
                 maxLength={2000}
                 className="reference-input w-full h-40 p-4 text-sm resize-none font-mono"
@@ -166,7 +174,7 @@ export function ChallengeModal({ intel, onClose, onSuccess, mode = 'initial' }: 
 
               <button
                 type="submit"
-                disabled={!response.trim() || step === 'evaluating'}
+                disabled={!response.trim() || !attemptId || step === 'evaluating'}
                 className="reference-primary flex items-center justify-center gap-2 w-full font-bold py-3 disabled:opacity-50"
               >
                 {step === 'evaluating' ? (
@@ -179,24 +187,20 @@ export function ChallengeModal({ intel, onClose, onSuccess, mode = 'initial' }: 
           )}
 
           {step === 'result' && evaluation && (() => {
-            const unverified = evaluation.passed && evaluation.verifiedBy === 'fallback';
+            const unverified = evaluation.verifiedBy !== 'ai';
 
             return (
               <div className="flex flex-col items-center text-center py-8">
-                {!evaluation.passed ? (
-                  <XCircle className="w-16 h-16 mb-4" style={{ color: 'var(--red)' }} />
-                ) : unverified ? (
+                {unverified ? (
                   <AlertTriangle className="w-16 h-16 mb-4" style={{ color: 'var(--warning)' }} />
+                ) : !evaluation.passed ? (
+                  <XCircle className="w-16 h-16 mb-4" style={{ color: 'var(--red)' }} />
                 ) : (
                   <CheckCircle2 className="w-16 h-16 mb-4" style={{ color: 'var(--green)' }} />
                 )}
 
                 <h3 className="text-xl font-bold mb-2" style={{ color: theme.heading }}>
-                  {!evaluation.passed
-                    ? 'Requires Revision'
-                    : unverified
-                      ? 'Marked Complete — Not Verified'
-                      : 'Mission Accomplished'}
+                  {unverified ? 'Not assessed' : evaluation.passed ? 'AI feedback: explanation accepted' : 'AI feedback: revisit the concept'}
                 </h3>
 
                 {!evaluation.passed && evaluation.misconception && (
@@ -215,7 +219,10 @@ export function ChallengeModal({ intel, onClose, onSuccess, mode = 'initial' }: 
                 <div className="flex gap-4 w-full">
                   {!evaluation.passed && (
                     <button
-                      onClick={() => setStep('answering')}
+                      onClick={() => {
+                        requestKey.current = crypto.randomUUID(); submittedResponse.current = null; setAttemptId(null); setResponse(''); setEvaluation(null);
+                        setStep('loading_challenge'); setAttemptVersion(value => value + 1);
+                      }}
                       className="reference-outline flex-1 py-3 px-4 font-bold"
                       style={{ borderColor: theme.cardBorder, color: theme.heading }}
                     >
@@ -240,4 +247,9 @@ export function ChallengeModal({ intel, onClose, onSuccess, mode = 'initial' }: 
       </motion.div>
     </motion.div>
   );
+}
+
+export function ChallengeModal(props: ChallengeModalProps) {
+  const owner = useAuthStore(state => state.user?.id);
+  return <ReflectionWorkspace key={`${owner ?? 'guest'}:${props.intel.id}`} {...props} />;
 }

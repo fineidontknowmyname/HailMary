@@ -47,9 +47,10 @@ export const recommendationsService = {
   nextAction: async (userId: string) => {
     const { data: weakRows } = await supabase
       .from('learner_knowledge_state')
-      .select('topic, confidence, status, source')
+      .select('topic, confidence, status, source, evidence_type')
       .eq('user_id', userId)
       .eq('status', 'weak')
+      .in('evidence_type', ['server_graded', 'ai_reviewed', 'self_reported'])
       .order('confidence', { ascending: true, nullsFirst: true })
       .limit(5);
 
@@ -61,7 +62,7 @@ export const recommendationsService = {
         return {
           kind: 'weak-section' as const,
           topic: row.topic,
-          message: `Your weakest area is ${row.topic}${score}. Try: ${r.title}`,
+          message: `Recent learning evidence suggests reviewing ${row.topic}${score}. Try: ${r.title}`,
           resourceId: r.id,
           resourceTitle: r.title,
           resourceLink: r.link ?? null,
@@ -76,6 +77,7 @@ export const recommendationsService = {
       .eq('user_id', userId)
       .eq('challenge_completed', true)
       .eq('verified_by', 'ai')
+      .eq('evidence_type', 'ai_reviewed')
       .lt('completed_at', cutoff)
       .order('completed_at', { ascending: true })
       .limit(1);
