@@ -1,3 +1,4 @@
+import { requestAuth } from '../auth/authFlow';
 import { useState, useEffect, useId } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { User, LogOut } from 'lucide-react'
@@ -171,8 +172,8 @@ export default function ProfilePage({ onBack }: { onBack: () => void }) {
   }
 
   async function handleSignOut() {
-    await signOut()
-    navigate('/', { replace: true })
+    try { await signOut(); navigate('/', { replace: true }) }
+    catch (failure) { setError(failure instanceof Error ? failure.message : 'Could not sign out. Please try again.') }
   }
 
   async function saveSection(section: string, fields: Partial<UserProfile>) {
@@ -221,18 +222,18 @@ export default function ProfilePage({ onBack }: { onBack: () => void }) {
           <div className="flex h-20 w-20 items-center justify-center rounded-full mb-6 border" style={{ background: theme.cardBg, borderColor: theme.cardBorder }}>
             <User className="h-10 w-10" style={{ color: theme.dim }} />
           </div>
-          <h1 className="text-2xl font-bold mb-4" style={{ color: theme.heading }}>No Active Session</h1>
+          <h1 className="text-2xl font-bold mb-4" style={{ color: theme.heading }}>Sign in to your account</h1>
           <p className="mb-1" style={{ color: theme.muted }}>
-            To track your assessment scores, save resources, and build your profile, you need to initialize a session.
+            To track your assessment scores, save resources, and build your profile, sign in to your account.
           </p>
           <p className="text-sm mb-8" style={{ color: theme.accentText }}>
-            (New here? Clicking Initialize will automatically create your account).
+            New here? Choose Create account in the sign-in dialog.
           </p>
           <button
-            onClick={() => window.dispatchEvent(new Event('open-auth-modal'))}
+            onClick={() => requestAuth()}
             className="reference-primary px-8 py-3 text-sm font-bold"
           >
-            Initialize Session →
+            Sign in →
           </button>
         </div>
       </div>

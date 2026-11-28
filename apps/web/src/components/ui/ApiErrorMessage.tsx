@@ -1,3 +1,4 @@
+import { requestAuth } from '../../auth/authFlow';
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../lib/api';
 import { StatusMessage } from './StatusMessage';
@@ -21,7 +22,7 @@ export function ApiErrorMessage({ error, onRetry, onCheck }: { error: unknown; o
   return <StatusMessage tone={failure?.outcomeUnknown ? 'warning' : 'error'}
     title={auth ? 'Sign in to continue' : failure?.outcomeUnknown ? 'Saved state needs checking' : titles[failure?.code ?? ''] || 'Request could not be completed'}
     message={(error instanceof Error ? error.message : typeof error === 'string' ? error : 'Please try again.') + (waitSeconds ? ` Retry in ${waitSeconds}s.` : '')}
-    action={auth ? <button type="button" className="reference-outline p-2" onClick={() => window.dispatchEvent(new Event('open-auth-modal'))}>Sign in</button>
+    action={auth ? <button type="button" className="reference-outline p-2" onClick={() => requestAuth()}>Sign in</button>
       : failure?.outcomeUnknown && onCheck ? <button type="button" className="reference-outline p-2" onClick={onCheck}>Check saved state</button>
       : canRetry ? <button type="button" className="reference-outline p-2" disabled={waitSeconds > 0} onClick={onRetry}>Retry</button> : undefined} />;
 }

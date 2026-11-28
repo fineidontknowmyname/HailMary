@@ -1,322 +1,111 @@
-import { useState, useEffect, useCallback } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Mail, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuthStore } from '../auth/authStore';
-import { FONT_DISPLAY } from '../lib/theme';
-import { useAppTheme } from '../lib/ThemeProvider';
+import { authRedirect, boundedAuth, clearDestination, rememberDestination, safeDestination, type AuthMode } from '../auth/authFlow';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
 import { StatusMessage } from './ui/StatusMessage';
+import { AuthPasswordField } from './ui/AuthPasswordField';
 
-interface SignInModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-}
-
-type Mode = 'signup' | 'login';
-
-export function SignInModal({ isOpen, onClose }: SignInModalProps) {
-  const { theme } = useAppTheme();
-  const [mode, setMode] = useState<Mode>('signup');
+interface SignInModalProps { isOpen: boolean; onClose: () => void; initialMode?: AuthMode; returnTo?: string; }
+export function SignInModal({ isOpen, onClose, initialMode = 'login', returnTo = '/' }: SignInModalProps) {
+  const [mode, setMode] = useState<AuthMode>(initialMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = useState<string | null>(null);
-  const [showPassword, setShowPassword] = useState(false);
-
-  const signIn = useAuthStore(s => s.signIn);
-  const signUp = useAuthStore(s => s.signUp);
-
-  // Reset state whenever modal opens/closes
-  useEffect(() => {
-    if (!isOpen) {
-      setEmail('');
-      setPassword('');
-      setError(null);
-      setSuccessMsg(null);
-      setShowPassword(false);
-      setLoading(false);
-    }
-  }, [isOpen]);
-
-  // Clear errors when switching mode
-  useEffect(() => {
-    setError(null);
-    setSuccessMsg(null);
-  }, [mode]);
-
-  const handleClose = useCallback(() => {
-    onClose();
-  }, [onClose]);
-
-  const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (e.target === e.currentTarget) handleClose();
-  };
-
+  const [success, setSuccess] = useState<string | null>(null);
+  const signIn = useAuthStore(state => state.signIn);
+  const signUp = useAuthStore(state => state.signUp);
+  const navigate = useNavigate();
+  const attempt = useRef(0);
+  const busy = useRef(false);
   const modalRef = useModalFocusTrap<HTMLDivElement>(isOpen);
-
-  // Escape key to close
+  const invalidate = useCallback(() => { attempt.current++; }, []);
+  useEffect(() => {
+    invalidate(); busy.current = false;
+    setMode(initialMode); setError(null); setSuccess(null); setLoading(false); setPassword('');
+    return invalidate;
+  }, [isOpen, initialMode, invalidate]);
+  const handleClose = useCallback(() => { if (!busy.current) onClose(); }, [onClose]);
   useEffect(() => {
     if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') handleClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') handleClose(); };
+    window.addEventListener('keydown', escape); return () => window.removeEventListener('keydown', escape);
   }, [isOpen, handleClose]);
-
-  const handleManualAuth = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim() || !password.trim()) return;
-
-    setLoading(true);
-    setError(null);
-    setSuccessMsg(null);
-
+  function changeMode(next: AuthMode) { if (busy.current) return; setMode(next); setPassword(''); setError(null); setSuccess(null); }
+  function complete() { clearDestination(); onClose(); navigate(safeDestination(returnTo), { replace: true }); }
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (busy.current || !email.trim() || (mode !== 'reset' && !password)) return;
+    if (mode === 'signup' && password.length < 8) { setError('Use at least 8 characters.'); return; }
+    busy.current = true; setLoading(true); setError(null); setSuccess(null);
+    const current = ++attempt.current;
+    rememberDestination(returnTo);
     try {
-      if (mode === 'signup') {
-        const result = await signUp(email, password);
-        if (result.error) {
-          setError(result.error);
-        } else {
-          setSuccessMsg('Check your email to confirm your account, then log in.');
-          setPassword('');
-        }
+      if (mode === 'reset') {
+        const result = await boundedAuth(supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/auth/recovery` }));
+        if (current !== attempt.current) return;
+        if (result.error && result.error.status !== 400 && result.error.status !== 422) throw result.error;
+        setSuccess('If an account can receive a reset email, a link will arrive shortly. Check your inbox and spam folder.');
+      } else if (mode === 'signup') {
+        const result = await signUp(email.trim(), password);
+        if (current !== attempt.current) return;
+        if (result.error) setError(result.error);
+        else if (result.signedIn) complete();
+        else { setSuccess('If confirmation is required, check your email for a link, then sign in.'); setPassword(''); }
       } else {
-        const result = await signIn(email, password);
-        if (result.error) {
-          setError(result.error);
-        } else {
-          handleClose();
-        }
+        const result = await signIn(email.trim(), password);
+        if (current !== attempt.current) return;
+        if (result.error) setError(result.error); else complete();
       }
-    } catch (err) {
-      setError('An unexpected error occurred. Please try again.');
-      console.error('[SignInModal] Auth error:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleGoogleAuth = async () => {
-    setLoading(true);
-    setError(null);
-    setSuccessMsg(null);
-
+    } catch (failure) {
+      if (current === attempt.current) setError(failure instanceof Error ? failure.message : 'Authentication is unavailable. Please try again.');
+    } finally { if (current === attempt.current) { busy.current = false; setLoading(false); } }
+  }
+  async function google() {
+    if (busy.current) return;
+    busy.current = true; setLoading(true); setError(null); setSuccess(null);
+    const current = ++attempt.current;
+    rememberDestination(returnTo);
     try {
-      const { error: googleError } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo: window.location.origin,
-        },
-      });
-
-      if (googleError) {
-        setError(googleError.message);
-        setLoading(false);
-      }
-      // On success, Supabase handles the redirect — loading stays true
-    } catch (err) {
-      setError('Failed to start Google sign-in. Please try again.');
-      setLoading(false);
-      console.error('[SignInModal] Google auth error:', err);
-    }
-  };
-
-  const isSignUp = mode === 'signup';
-
-  return (
-    <AnimatePresence>
-    {isOpen && <motion.div
-      className="reference-modal-backdrop"
-      onClick={handleBackdropClick}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: .4 }}
-    >
-      <motion.div
-        ref={modalRef}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="auth-modal-title"
-        tabIndex={-1}
-        className="reference-modal-drawer reference-auth-drawer"
-        style={{ borderColor: theme.cardBorder, background: theme.bgPanel, boxShadow: theme.shadowPanel }}
-        initial={{ x: '102%' }}
-        animate={{ x: 0 }}
-        exit={{ x: '102%' }}
-        transition={{ duration: .7, ease: [.16, 1, .3, 1] }}
-      >
-        <button
-          onClick={handleClose}
-          aria-label="Close modal"
-          className="icon-btn absolute top-4 right-4 z-10"
-          style={{ color: theme.muted }}
-        >
-          <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-            <path strokeLinecap="round" d="M18 6 6 18M6 6l12 12" />
-          </svg>
-        </button>
-
-        <div className="relative px-8 pt-8 pb-8">
-          <div className="flex justify-center mb-7">
-            <div className="inline-flex border" style={{ background: theme.bgBase, borderColor: theme.cardBorder }}>
-              <button
-                onClick={() => setMode('signup')}
-                aria-pressed={isSignUp}
-                className="relative z-10 px-5 py-2 text-xs font-bold tracking-wide transition-colors"
-                style={isSignUp ? { background: theme.heading, color: theme.bgBase } : { color: theme.muted }}
-              >
-                Sign Up
-              </button>
-              <button
-                onClick={() => setMode('login')}
-                aria-pressed={!isSignUp}
-                className="relative z-10 px-5 py-2 text-xs font-bold tracking-wide transition-colors"
-                style={!isSignUp ? { background: theme.heading, color: theme.bgBase } : { color: theme.muted }}
-              >
-                Log In
-              </button>
-            </div>
+      const { data, error } = await boundedAuth(supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: authRedirect(returnTo), skipBrowserRedirect: true } }));
+      if (current !== attempt.current) return;
+      if (error) throw error;
+      if (!data.url) throw new Error('Google sign-in is unavailable. Please try again.');
+      window.location.assign(data.url);
+    } catch (failure) { if (current === attempt.current) setError(failure instanceof Error ? failure.message : 'Google sign-in could not start.'); }
+    finally { if (current === attempt.current) { busy.current = false; setLoading(false); } }
+  }
+  if (!isOpen) return null;
+  const signup = mode === 'signup';
+  return <div className="reference-modal-backdrop" onClick={event => { if (event.target === event.currentTarget) handleClose(); }}>
+    <div ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="auth-modal-title" tabIndex={-1} className="reference-modal-drawer reference-auth-drawer p-6 sm:p-8">
+      <button type="button" onClick={handleClose} disabled={loading} aria-label="Close sign-in dialog" className="icon-btn self-end"><X size={20} /></button>
+      <div className="flex flex-wrap gap-3 mb-6">
+        <button type="button" aria-pressed={mode === 'login'} disabled={loading} onClick={() => changeMode('login')} className="reference-outline p-3">Sign in</button>
+        <button type="button" aria-pressed={signup} disabled={loading} onClick={() => changeMode('signup')} className="reference-outline p-3">Create account</button>
+      </div>
+      <h2 id="auth-modal-title" className="text-2xl font-bold mb-3">{signup ? 'Create your account' : mode === 'reset' ? 'Reset your password' : 'Sign in to HailMary'}</h2>
+      <p className="text-sm mb-5">{mode === 'reset' ? 'Enter your account email to request a password reset link.' : 'Save your learning progress and continue where you left off.'}</p>
+      {error && <StatusMessage tone="error" message={error} />}
+      {success && <StatusMessage tone="success" message={success} />}
+      <form onSubmit={submit} className="space-y-5" aria-busy={loading}>
+        <div className="auth-field">
+          <label htmlFor="auth-email" className="reference-label block mb-2">Email</label>
+          <div className="auth-field-control"><Mail size={16} className="auth-field-icon" aria-hidden="true" />
+            <input id="auth-email" type="email" inputMode="email" autoCapitalize="none" spellCheck={false} autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} disabled={loading} className="reference-input" placeholder="you@example.com" />
           </div>
-
-          <div className="text-center mb-7">
-            <h2 id="auth-modal-title" className="text-2xl font-bold mb-1.5" style={{ color: theme.heading, fontFamily: FONT_DISPLAY }}>
-              {isSignUp ? 'Create your account' : 'Welcome back'}
-            </h2>
-            <p className="text-sm" style={{ color: theme.muted }}>
-              {isSignUp
-                ? 'Create a free account to continue.'
-                : 'Log in to your account to continue.'}
-            </p>
-          </div>
-
-          {/* ── Success message ── */}
-          {successMsg && <StatusMessage tone="success" message={successMsg} />}
-
-          {/* ── Error message ── */}
-          {error && <StatusMessage tone="error" message={error} />}
-
-          {/* ── Form ── */}
-          <form onSubmit={handleManualAuth} className="space-y-4">
-            {/* Email */}
-            <div className="group relative">
-              <div className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors" style={{ color: theme.dim }}>
-                <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
-                  <rect x="2" y="4" width="20" height="16" rx="3" />
-                  <path strokeLinecap="round" d="m2 7 10 6 10-6" />
-                </svg>
-              </div>
-              <label htmlFor="auth-email" className="sr-only">Email</label>
-              <input
-                id="auth-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                autoFocus
-                autoComplete="email"
-                placeholder="you@email.com"
-                className="reference-input w-full py-3 pl-10 pr-4 text-sm"
-                style={{ border: `1px solid ${theme.inputBorder}`, background: theme.inputBg, color: theme.heading }}
-              />
-            </div>
-
-            {/* Password */}
-            <div className="group relative">
-              <div className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors" style={{ color: theme.dim }}>
-                <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
-                  <rect x="3" y="11" width="18" height="11" rx="3" />
-                  <path strokeLinecap="round" d="M7 11V7a5 5 0 0 1 10 0v4" />
-                </svg>
-              </div>
-              <label htmlFor="auth-password" className="sr-only">Password</label>
-              <input
-                id="auth-password"
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                autoComplete={isSignUp ? 'new-password' : 'current-password'}
-                placeholder={isSignUp ? 'Create a password' : 'Your password'}
-                minLength={6}
-                className="reference-input w-full py-3 pl-10 pr-10 text-sm"
-                style={{ border: `1px solid ${theme.inputBorder}`, background: theme.inputBg, color: theme.heading }}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(s => !s)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 transition-colors"
-                style={{ color: theme.dim }}
-                aria-label={showPassword ? 'Hide password' : 'Show password'}
-              >
-                {showPassword ? (
-                  <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
-                    <path strokeLinecap="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12c1.292 4.338 5.31 7.5 10.066 7.5.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243m4.242 4.242L9.88 9.88" />
-                  </svg>
-                ) : (
-                  <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
-                    <path strokeLinecap="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
-                    <path strokeLinecap="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" />
-                  </svg>
-                )}
-              </button>
-            </div>
-
-            {/* Primary CTA */}
-            <button
-              type="submit"
-              disabled={loading}
-              className="reference-primary w-full disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              <span className="relative z-10 flex items-center justify-center gap-2">
-                {loading ? (
-                  <>
-                    <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                    </svg>
-                    {isSignUp ? 'Creating account…' : 'Logging in…'}
-                  </>
-                ) : (
-                  isSignUp ? 'Continue' : 'Log In'
-                )}
-              </span>
-            </button>
-          </form>
-
-          {/* ── Divider ── */}
-          <div className="flex items-center gap-3 my-6">
-            <div className="flex-1 h-px" style={{ background: theme.cardBorder }} />
-            <span className="text-[10px] font-mono uppercase tracking-[0.2em]" style={{ color: theme.dim }}>or</span>
-            <div className="flex-1 h-px" style={{ background: theme.cardBorder }} />
-          </div>
-
-          {/* ── Google OAuth ── */}
-          <button
-            onClick={handleGoogleAuth}
-            disabled={loading}
-            className="reference-outline w-full flex items-center justify-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ borderColor: theme.cardBorder, background: theme.bgBase, color: theme.heading }}
-          >
-            {/* Google logo */}
-            <svg className="h-4 w-4 shrink-0" viewBox="0 0 48 48">
-              <path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z" />
-              <path fill="#FF3D00" d="m6.306 14.691 6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z" />
-              <path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.91 11.91 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z" />
-              <path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002 6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917z" />
-            </svg>
-            <span className="font-medium">Continue with Google</span>
-          </button>
-
-          {/* ── Footer note ── */}
-          <p className="mt-6 text-center text-[10px] leading-relaxed" style={{ color: theme.dim }}>
-            By continuing, you agree to HailMary's Terms of Service.
-          </p>
         </div>
-      </motion.div>
-    </motion.div>}
-    </AnimatePresence>
-  );
+        {mode !== 'reset' && <AuthPasswordField id="auth-password" label="Password" value={password} onChange={setPassword} autoComplete={signup ? 'new-password' : 'current-password'} minLength={signup ? 8 : 1} disabled={loading} />}
+        {signup && <p className="text-sm">Use at least 8 characters. The authentication provider may require a stronger password.</p>}
+        <button type="submit" disabled={loading} className="reference-primary w-full p-3">{loading ? 'Please wait...' : mode === 'reset' ? 'Send reset link' : signup ? 'Create account' : 'Sign in'}</button>
+      </form>
+      {mode === 'login' && <button type="button" onClick={() => changeMode('reset')} disabled={loading} className="underline text-sm my-5">Forgot password?</button>}
+      {mode !== 'reset' && <button type="button" disabled={loading} onClick={google} className="reference-outline w-full p-3 my-5">Continue with Google</button>}
+      {mode === 'reset' && <button type="button" onClick={() => changeMode('login')} disabled={loading} className="underline text-sm my-5">Return to sign in</button>}
+      <p className="text-sm mt-5">{mode === 'reset' ? 'Read our ' : signup ? 'By creating an account, including through Google, you agree to the ' : 'Google sign-in may create an account. Creating an account means you agree to the '}<Link to="/legal/terms" target="_blank" rel="noopener noreferrer" className="underline">Terms of Service</Link>{mode === 'reset' ? ' and ' : ' and acknowledge the '}<Link to="/legal/privacy" target="_blank" rel="noopener noreferrer" className="underline">Privacy Notice</Link>. Links open in a new tab.</p>
+    </div>
+  </div>;
 }

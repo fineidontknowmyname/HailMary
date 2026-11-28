@@ -1,3 +1,4 @@
+import { requestAuth } from '../auth/authFlow';
 import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Copy, ExternalLink, Loader2, User, Briefcase, Folder } from 'lucide-react';
 import { useAuth } from '../auth/useAuth';
@@ -123,11 +124,11 @@ export default function PortfolioPage() {
           Sign in to view your live portfolio link.
         </p>
         <button
-          onClick={() => window.dispatchEvent(new Event('open-auth-modal'))}
+          onClick={() => requestAuth()}
           className="px-6 py-3 rounded-lg text-sm font-bold transition-colors"
           style={{ background: theme.accentText, color: theme.bgBase }}
         >
-          Initialize Session
+          Sign in
         </button>
       </div>
     );

@@ -3,7 +3,6 @@ import { motion, AnimatePresence } from 'motion/react';
 import { FilterBar } from './components/FilterBar';
 import { IntelCard } from './components/IntelCard';
 import { SkeletonCard } from './components/SkeletonCard';
-import { SignInModal } from './components/SignInModal';
 import { NextAction } from './components/NextAction';
 import { OnboardingCard } from './components/OnboardingCard';
 import SessionManager from './components/SessionManager';
@@ -29,11 +28,9 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [selectedDepth, setSelectedDepth] = useState<string | null>(null);
-  const [showSignIn, setShowSignIn] = useState(false);
   const [showProfile, setShowProfile] = useState(false);
   const [activeResource, setActiveResource] = useState<Intel | null>(null);
 
-  const initialize = useAuthStore(s => s.initialize);
   const initialized = useAuthStore(s => s.initialized);
   const { user } = useAuth();
   const isLoggedIn = !!user;
@@ -42,9 +39,8 @@ export default function App() {
   const { completed, loading: progressLoading, error: progressError, refresh: refreshProgress } = useProgress();
 
   useEffect(() => {
-    initialize();
     fetchIntel();
-  }, [initialize, fetchIntel]);
+  }, [fetchIntel]);
 
   const filteredIntel = useMemo(() => {
     return intel.filter((item: Intel) => {
@@ -82,7 +78,6 @@ export default function App() {
   return (
     <div className="resource-home" style={{ color: theme.heading }}>
 
-      <SignInModal isOpen={showSignIn} onClose={() => setShowSignIn(false)} />
 
       <section className="resource-hero reference-shell">
         <div className="resource-hero-main">

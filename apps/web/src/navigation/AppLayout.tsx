@@ -5,11 +5,13 @@ import { Sidebar } from './Sidebar';
 import { ALL_NAV_ITEMS } from './navConfig';
 import { useAuth } from '../auth/useAuth';
 import { MFAChallenge } from '../components/MFAChallenge';
+import { boundedAuth, requestAuth, rememberDestination, safeDestination, type AuthMode } from '../auth/authFlow';
 import { SignInModal } from '../components/SignInModal';
 import { supabase } from '../lib/supabase';
 import { FONT_DISPLAY } from '../lib/theme';
 import { useAppTheme } from '../lib/ThemeProvider';
 import { ApiConnectionNotice } from '../components/ApiConnectionNotice';
+import { StatusMessage } from '../components/ui/StatusMessage';
 import { SessionRecovery } from '../components/SessionRecovery';
 
 interface AppLayoutProps {
@@ -22,11 +24,22 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const { session, user } = useAuth();
   const { theme, mode, toggleMode } = useAppTheme();
   const location = useLocation();
+  const [checkedSession, setCheckedSession] = useState<typeof session>(null);
+  const [mfaError, setMfaError] = useState<string | null>(null);
+  const [mfaVersion, setMfaVersion] = useState(0);
+  const hasVerifiedFactors = !!session?.user.factors?.some(factor => factor.status === 'verified');
   const [needsMFA, setNeedsMFA] = useState(false);
+  const [authMode, setAuthMode] = useState<AuthMode>('login');
+  const [returnTo, setReturnTo] = useState('/');
   const [showSignIn, setShowSignIn] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
-  const openModal = useCallback(() => setShowSignIn(true), []);
+  const openModal = useCallback((event: Event) => {
+    const detail = (event as CustomEvent<{ mode?: AuthMode; returnTo?: string }>).detail;
+    setAuthMode(detail?.mode === 'signup' || detail?.mode === 'reset' ? detail.mode : 'login');
+    setReturnTo(rememberDestination(safeDestination(detail?.returnTo ?? window.location.pathname + window.location.search + window.location.hash)));
+    setShowSignIn(true);
+  }, []);
   const toggleSidebar = useCallback(() => setIsSidebarOpen(prev => !prev), []);
 
   useEffect(() => {
@@ -39,41 +52,20 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   }, [openModal, toggleSidebar]);
 
   useEffect(() => {
-    let isMounted = true;
-
-    async function checkAAL() {
-      if (session?.user) {
-        const sessionAal = (session as { aal?: string }).aal;
-        const hasFactors = session.user.factors && session.user.factors.length > 0;
-
-        if (sessionAal && hasFactors && sessionAal === 'aal1') {
-          if (isMounted) setNeedsMFA(true);
-          return;
-        }
-
-        const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-        if (!error && data) {
-          if (hasFactors && data.currentLevel === 'aal1') {
-            if (isMounted) setNeedsMFA(true);
-          } else if (isMounted) {
-            setNeedsMFA(false);
-          }
-        }
-      } else if (isMounted) {
-        setNeedsMFA(false);
-      }
+    let active = true;
+    async function check() {
+      if (!session || !hasVerifiedFactors) { setNeedsMFA(false); setMfaError(null); setCheckedSession(session); return; }
+      setMfaError(null);
+      try {
+        const { data, error } = await boundedAuth(supabase.auth.mfa.getAuthenticatorAssuranceLevel());
+        if (error || !data) throw error || new Error('Unavailable');
+        if (active) { setNeedsMFA(data.currentLevel !== 'aal2'); setCheckedSession(session); }
+      } catch { if (active) setMfaError('Could not check two-factor authentication. Retry to continue.'); }
     }
-
-    checkAAL();
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
-      checkAAL();
-    });
-
-    return () => {
-      isMounted = false;
-      subscription.unsubscribe();
-    };
-  }, [session]);
+    void check();
+    return () => { active = false; };
+  }, [session, hasVerifiedFactors, mfaVersion]);
+  const blockForMFA = hasVerifiedFactors && (checkedSession !== session || needsMFA || !!mfaError);
 
   const initials = user?.email
     ? user.email.split('@')[0].slice(0, 2).toUpperCase()
@@ -81,8 +73,8 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
 
   return (
     <div className="app-shell" style={{ background: theme.bgBase, color: theme.heading }}>
-      <SignInModal isOpen={showSignIn} onClose={() => setShowSignIn(false)} />
-      {needsMFA && <MFAChallenge onSuccess={() => setNeedsMFA(false)} />}
+      <SignInModal initialMode={authMode} returnTo={returnTo} isOpen={showSignIn} onClose={() => setShowSignIn(false)} />
+      {hasVerifiedFactors && needsMFA && checkedSession === session && <MFAChallenge key={user?.id} onSuccess={() => setMfaVersion(value => value + 1)} />}
       <Sidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />
 
       <header className="app-topbar">
@@ -137,7 +129,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
                 {initials}
               </span>
             ) : (
-              <button type="button" className="reference-outline app-signin" onClick={() => setShowSignIn(true)}>
+              <button type="button" className="reference-outline app-signin" onClick={() => requestAuth()}>
                 Sign in
               </button>
             )}
@@ -147,16 +139,17 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
 
       <main id="main-content" tabIndex={-1} className="app-main">
         <ApiConnectionNotice key={user?.id ?? 'guest'} ownerId={user?.id ?? null} />
-        {user && !needsMFA && <SessionRecovery key={user.id} user={user} />}
-        {needsMFA ? (
+        {user && !blockForMFA && <SessionRecovery key={user.id} user={user} />}
+        {blockForMFA ? (
           <div className="mfa-waiting">
-            <p className="reference-label">Awaiting two-factor authentication</p>
+            <p className="reference-label">Checking two-factor authentication</p>
+            {mfaError && <StatusMessage tone="error" message={mfaError} action={<button type="button" className="reference-outline p-3" onClick={() => setMfaVersion(value => value + 1)}>Retry</button>} />}
           </div>
         ) : children}
       </main>
       <footer className="app-footer">
         <span>PROJECT HAIL MARY · ALL INTEL IS FREE</span>
-        <span>BUILT FOR SERIOUS DEVELOPERS</span>
+        <nav aria-label="Legal"><Link to="/legal/terms" className="underline mr-4">Terms of Service</Link><Link to="/legal/privacy" className="underline">Privacy Notice</Link></nav>
       </footer>
     </div>
   );

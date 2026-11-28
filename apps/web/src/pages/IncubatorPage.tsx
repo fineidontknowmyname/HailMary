@@ -1,3 +1,4 @@
+import { requestAuth } from '../auth/authFlow';
 import { useState, useEffect, useMemo } from 'react';
 import {
   Plus, Search, FolderOpen, AlertCircle, Loader2, Pencil, Trash2,
@@ -345,10 +346,10 @@ export default function IncubatorPage() {
           Sign in to track your projects, log metrics, and feed your resume engine.
         </p>
         <button
-          onClick={() => window.dispatchEvent(new Event('open-auth-modal'))}
+          onClick={() => requestAuth()}
           className="reference-primary flex items-center gap-2 px-6 py-3 text-sm font-bold"
         >
-          Initialize Session →
+          Sign in →
         </button>
       </div>
     );

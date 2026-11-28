@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
+import { boundedAuth } from '../auth/authFlow';
 import { supabase } from '../lib/supabase';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '../auth/useAuth';
@@ -11,15 +12,17 @@ interface Props {
 }
 
 export function MFAChallenge({ onSuccess }: Props) {
-  const { session } = useAuth();
+  const { session, signOut } = useAuth();
   const { theme } = useAppTheme();
   const modalRef = useModalFocusTrap<HTMLDivElement>();
+  const busy = useRef(false);
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy.current) return;
     setError(null);
 
     if (code.length !== 6) {
@@ -28,7 +31,7 @@ export function MFAChallenge({ onSuccess }: Props) {
     }
 
     try {
-      setLoading(true);
+      busy.current = true; setLoading(true);
 
       const factors = session?.user?.factors || [];
       const totpFactor = factors.find(f => f.factor_type === 'totp' && f.status === 'verified');
@@ -37,19 +40,19 @@ export function MFAChallenge({ onSuccess }: Props) {
         throw new Error('No verified TOTP factor found for this user.');
       }
 
-      const { data: challengeData, error: challengeError } = await supabase.auth.mfa.challenge({
+      const { data: challengeData, error: challengeError } = await boundedAuth(supabase.auth.mfa.challenge({
         factorId: totpFactor.id,
-      });
+      }));
 
       if (challengeError) {
         throw challengeError;
       }
 
-      const { error: verifyError } = await supabase.auth.mfa.verify({
+      const { error: verifyError } = await boundedAuth(supabase.auth.mfa.verify({
         factorId: totpFactor.id,
         challengeId: challengeData.id,
         code,
-      });
+      }));
 
       if (verifyError) {
         throw verifyError;
@@ -57,10 +60,9 @@ export function MFAChallenge({ onSuccess }: Props) {
 
       onSuccess();
     } catch (err) {
-      console.error('MFA Error:', err);
       setError(err instanceof Error ? err.message : 'Invalid code. Please try again.');
     } finally {
-      setLoading(false);
+      busy.current = false; setLoading(false);
     }
   };
 
@@ -108,6 +110,11 @@ export function MFAChallenge({ onSuccess }: Props) {
             <input
               id="mfa-code"
               type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]{6}"
+              required
+              disabled={loading}
               maxLength={6}
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
@@ -135,6 +142,7 @@ export function MFAChallenge({ onSuccess }: Props) {
             )}
           </button>
         </form>
+        <button type="button" className="reference-outline w-full p-3 mt-4" disabled={loading} onClick={async () => { setLoading(true); try { await signOut(); } catch { setError('Could not sign out. Please try again.'); } finally { setLoading(false); } }}>Sign out</button>
       </div>
     </div>
   );
