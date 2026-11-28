@@ -1,4 +1,8 @@
-import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
+import { useState, useEffect, useMemo, useCallback, lazy, Suspense } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { requestAuth } from './auth/authFlow';
+import { trackingDestination } from './lib/resourceAccess';
+import { ResourceActions } from './components/ResourceAccess';
 import { motion, AnimatePresence } from 'motion/react';
 import { FilterBar } from './components/FilterBar';
 import { IntelCard } from './components/IntelCard';
@@ -18,16 +22,16 @@ import { useAuth } from './auth/useAuth';
 import { useAuthStore } from './auth/authStore';
 import type { Intel } from '@hailmary/types';
 import { staggerContainer, staggerItem, fadeUp } from './lib/motion';
-import { FONT_HEADING } from './lib/theme';
 import { useAppTheme } from './lib/ThemeProvider';
 
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 
 export default function App() {
   const { theme } = useAppTheme();
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedType, setSelectedType] = useState<string | null>(null);
-  const [selectedDepth, setSelectedDepth] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const [searchQuery, setSearchQuery] = useState(() => params.get('q') || '');
+  const [selectedType, setSelectedType] = useState<string | null>(() => params.get('type'));
+  const [selectedDepth, setSelectedDepth] = useState<string | null>(() => params.get('depth'));
   const [showProfile, setShowProfile] = useState(false);
   const [activeResource, setActiveResource] = useState<Intel | null>(null);
 
@@ -57,15 +61,19 @@ export default function App() {
     });
   }, [intel, searchQuery, selectedType, selectedDepth]);
 
-  if (!initialized) {
-    return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: theme.bgBase }}>
-        <div className="font-bold text-2xl animate-pulse" style={{ fontFamily: FONT_HEADING, color: theme.heading }}>
-          Hail<span style={{ color: theme.accentText }}>Mary</span>
-        </div>
-      </div>
-    );
-  }
+  const trackResource = useCallback((resource: Intel) => {
+    if (!initialized) return;
+    if (user) setActiveResource(resource);
+    else requestAuth('login', trackingDestination(resource.id, { search: searchQuery, type: selectedType, depth: selectedDepth }));
+  }, [initialized, user, searchQuery, selectedType, selectedDepth]);
+  const requestedStudy = params.get('study');
+  const requestedResource = requestedStudy ? intel.find(item => item.id === requestedStudy) : null;
+  useEffect(() => {
+    if (!user || !requestedResource || isLoading || error) return;
+    setActiveResource(requestedResource);
+    const next = new URLSearchParams(params); next.delete('study');
+    setParams(next, { replace: true });
+  }, [user, requestedResource, isLoading, error, params, setParams]);
 
   if (showProfile && isLoggedIn) {
     return (
@@ -98,12 +106,7 @@ export default function App() {
             <span className="reference-label">[ RESOURCE CATALOG ]</span>
             <span className="reference-label">{isLoading ? 'LOADING' : `${intel.length} AVAILABLE`}</span>
           </div>
-          <button
-            type="button"
-            className="resource-feature-card"
-            onClick={() => intel[0] && setActiveResource(intel[0])}
-            disabled={!intel[0]}
-          >
+          <article className="resource-feature-card">
             <div className="resource-orbit-art" aria-hidden="true">
               <i /><i /><i />
             </div>
@@ -113,7 +116,8 @@ export default function App() {
             <span className="resource-feature-foot reference-label">
               {intel[0] ? 'START STUDY SESSION ↗' : 'BROWSE RESOURCES'}
             </span>
-          </button>
+            {intel[0] && <ResourceActions resource={intel[0]} onTrack={() => trackResource(intel[0])} checkingAuth={!initialized} />}
+          </article>
           <div className="resource-feature-footnote reference-label">
             <span>CURATED LEARNING</span><span>REAL RESOURCES</span>
           </div>
@@ -152,8 +156,10 @@ export default function App() {
             action={<button type="button" className="reference-outline" onClick={() => void refreshProgress()}>Retry</button>}
           />
         )}
-        {isLoggedIn && <OnboardingCard completedCount={completed.size} />}
-        {isLoggedIn && <NextAction onStartResource={setActiveResource} />}
+        <OnboardingCard completedCount={completed.size} />
+        {requestedStudy && !isLoading && !error && !requestedResource && <StatusMessage tone="warning" message="The selected resource is no longer available in the catalog. Choose another resource." action={<button type="button" className="reference-outline p-2" onClick={() => { const next = new URLSearchParams(params); next.delete('study'); setParams(next, { replace: true }); }}>Clear selection</button>} />}
+        {requestedResource && !user && <StatusMessage message={`Selected for tracking: ${requestedResource.title}. You can open it freely; sign in only to track your study.`} action={<button type="button" disabled={!initialized} className="reference-outline p-2" onClick={() => trackResource(requestedResource)}>Sign in to track</button>} />}
+        {isLoggedIn && <NextAction onStartResource={trackResource} />}
 
         <header className="resource-section-head">
           <div>
@@ -216,7 +222,8 @@ export default function App() {
                 <motion.div key={item.id} variants={staggerItem}>
                   <IntelCard
                     intel={item}
-                    onStartSession={() => setActiveResource(item)}
+                    onStartSession={() => trackResource(item)}
+                    checkingAuth={!initialized}
                   />
                 </motion.div>
               ))}

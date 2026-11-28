@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { backdropVariants, modalVariants, modalTransition } from '../lib/motion';
+import { requestAuth } from '../auth/authFlow';
+import { trackingDestination } from '../lib/resourceAccess';
+import { ResourceLink } from './ResourceAccess';
 import { api } from '../lib/api';
 import type { Intel } from '@hailmary/types';
 import AITutorPanel from './AITutorPanel';
@@ -31,9 +34,6 @@ function SessionWorkspace({ resource, onClose, user, onVerified }: SessionManage
   const [showAITutor, setShowAITutor] = useState(false);
   const [showCheckpoint, setShowCheckpoint] = useState(false);
   const [sessionError, setSessionError] = useState<string | null>(null);
-  const [resourceLinkFallback, setResourceLinkFallback] = useState(false);
-  const [resourceLinkReady, setResourceLinkReady] = useState(false);
-  const resourceWindow = useRef<Window | null>(null);
   const modalRef = useModalFocusTrap<HTMLDivElement>();
 
   useEffect(() => {
@@ -118,16 +118,6 @@ function SessionWorkspace({ resource, onClose, user, onVerified }: SessionManage
   const handleStartSession = async () => {
     if (!user || recovering) return;
     setSessionError(null);
-    setResourceLinkReady(false);
-    let popup: Window | null = null;
-    try {
-      popup = window.open('', '_blank');
-      if (popup) popup.opener = null;
-    } catch {
-      popup = null;
-    }
-    resourceWindow.current = popup;
-    setResourceLinkFallback(!popup);
     setLoading(true);
     try {
       const storageKey = pendingStartKey(user.id, resource.id);
@@ -150,23 +140,8 @@ function SessionWorkspace({ resource, onClose, user, onVerified }: SessionManage
       writePendingStart(storageKey, null);
       startRequest.current = null;
       sessionChanged();
-      if (data.completion_result) { popup?.close(); return; }
-      if (popup) {
-        try {
-          popup.location.href = resource.link;
-        } catch {
-          popup.close();
-          resourceWindow.current = null;
-          setResourceLinkFallback(true);
-          setResourceLinkReady(true);
-        }
-      } else {
-        setResourceLinkReady(true);
-      }
     } catch (error) {
       console.error('Failed to start session', error);
-      popup?.close();
-      resourceWindow.current = null;
       setSessionError(error instanceof Error ? error.message : 'Could not start the study session.');
       setRecoveryVersion(value => value + 1);
     } finally {
@@ -261,14 +236,15 @@ function SessionWorkspace({ resource, onClose, user, onVerified }: SessionManage
           transition={modalTransition}
         >
           <button onClick={onClose} aria-label="Close modal" className="icon-btn absolute top-4 right-4">✕</button>
-          <h2 id="session-auth-title" className="text-xl font-bold mb-4" style={{ color: theme.heading }}>Authentication Required</h2>
-          <p className="text-sm mb-6" style={{ color: theme.muted }}>Please sign in to track study sessions.</p>
+          <h2 id="session-auth-title" className="text-xl font-bold mb-4" style={{ color: theme.heading }}>Track {resource.title}</h2>
+          <p className="text-sm mb-6" style={{ color: theme.muted }}>Open this resource without a HailMary account. Sign in only to track time and save learning records.</p>
           <button
-            onClick={onClose}
+            onClick={() => { onClose(); requestAuth('login', trackingDestination(resource.id, { search: '', type: null, depth: null })); }}
             className="reference-primary w-full font-bold py-3"
           >
-            Okay
+            Sign in to track
           </button>
+          <ResourceLink link={resource.link} title={resource.title} className="reference-outline block p-3 mt-4" />
         </motion.div>
       </motion.div>
     );
@@ -301,13 +277,6 @@ function SessionWorkspace({ resource, onClose, user, onVerified }: SessionManage
           <StatusMessage tone="error" message={sessionError} />
         )}
         {recovering && sessionError && <button type="button" className="reference-outline p-2" onClick={() => setRecoveryVersion(value => value + 1)}>Retry saved-session check</button>}
-        {resourceLinkFallback && resourceLinkReady && (
-          <StatusMessage
-            tone="info"
-            message="Your browser blocked the new tab. Open the resource to continue."
-            action={<a className="reference-outline" href={resource.link} target="_blank" rel="noopener noreferrer">Open resource</a>}
-          />
-        )}
         {step !== 'active' && (
           <button onClick={onClose} aria-label="Close modal" className="icon-btn absolute top-4 right-4">
             ✕
@@ -329,6 +298,8 @@ function SessionWorkspace({ resource, onClose, user, onVerified }: SessionManage
                   How long are you committing to <strong style={{ color: theme.heading }}>{resource.title}</strong> right now?
                 </p>
 
+                <ResourceLink link={resource.link} title={resource.title} className="reference-outline block p-3 mb-4" />
+                <p className="text-sm mb-4">Tracking is optional. It records time separately from any reflection or assessment.</p>
                 <div className="grid grid-cols-3 gap-3 mb-6">
                   {[30, 60, 120].map((mins) => (
                     <motion.button
@@ -352,7 +323,7 @@ function SessionWorkspace({ resource, onClose, user, onVerified }: SessionManage
                   className="reference-primary w-full font-bold py-3 disabled:opacity-60"
                   whileTap={{ scale: 0.98 }}
                 >
-                  {recovering ? 'Checking saved sessions...' : loading ? 'Launching...' : 'Launch Session'}
+                  {recovering ? 'Checking saved sessions...' : loading ? 'Launching...' : 'Start tracking'}
                 </motion.button>
               </div>
             )}
@@ -368,7 +339,7 @@ function SessionWorkspace({ resource, onClose, user, onVerified }: SessionManage
                 <p className="text-sm mb-4">Planned: {plannedMinutes} min. Saved tracked time: {Math.floor((session?.active_seconds ?? 0) / 60)} min.</p>
                 <p className="text-sm mb-4">Tracked open-session time is not proof of attention. Pause for breaks. Disconnected gaps over 90 seconds are excluded and require Resume.</p>
                 {session?.time_source === 'legacy_unverified' && <p className="text-sm mb-4">Recovered older session: earlier active study time is unknown. Only newly tracked intervals can receive credit.</p>}
-                <a className="reference-outline block p-3 mb-3" href={resource.link} target="_blank" rel="noopener noreferrer">Open resource</a>
+                <ResourceLink link={resource.link} title={resource.title} className="reference-outline block p-3 mb-3" />
                 <button type="button" disabled={loading} className="reference-outline w-full p-3 mb-3" onClick={() => changeState(session && pausedSession(session) ? 'resume' : 'pause')}>
                   {session && pausedSession(session) ? 'Resume tracking' : 'Pause tracking'}
                 </button>

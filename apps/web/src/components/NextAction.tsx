@@ -5,6 +5,7 @@ import type { Intel, NextAction as NextActionData } from '@hailmary/types';
 import { api } from '../lib/api';
 import { useBoundStore } from '../store/useBoundStore';
 import { useAppTheme } from '../lib/ThemeProvider';
+import { ResourceLink } from './ResourceAccess';
 import { RequestState } from './ui/RequestState';
 import { useAuth } from '../auth/useAuth';
 
@@ -36,16 +37,17 @@ export function NextAction({ onStartResource }: NextActionProps) {
 
   if (!action || action.kind === 'none') return null;
 
+  const match = intel.find(item => item.id === action.resourceId);
+  if (action.kind === 'weak-section' && !match) return <section className="reference-panel mx-auto mb-8 max-w-3xl p-5"><p className="text-sm mb-3">{action.message}</p><ResourceLink link={action.resourceLink} title={action.resourceTitle} /></section>;
+
   const handleClick = () => {
     if (action.kind === 'revisit') {
       navigate('/missions');
       return;
     }
-    const match = intel.find((i) => i.id === action.resourceId);
     if (match) {
       onStartResource(match);
-    } else if (action.resourceLink) {
-      window.open(action.resourceLink, '_blank', 'noopener');
+
     }
   };
 
