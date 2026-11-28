@@ -9,6 +9,12 @@ router.use(requireAuth);
 
 router.post('/start', SessionsController.start);
 router.post('/end', SessionsController.end);
+router.get('/active', SessionsController.active);
+router.get('/status/:id', SessionsController.status);
+router.post('/heartbeat', SessionsController.heartbeat);
+router.post('/pause', SessionsController.pause);
+router.post('/resume', SessionsController.resume);
+router.post('/abandon', SessionsController.abandon);
 router.post('/ai-tutor', aiRateLimit, SessionsController.aiTutor);
 
 export default router;

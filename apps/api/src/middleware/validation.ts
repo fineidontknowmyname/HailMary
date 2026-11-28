@@ -84,8 +84,12 @@ const schemas: Record<string, Schema> = {
   'POST /projects': { ...project, title: field(text(200, 1), true) }, 'PUT /projects/:id': project,
   'POST /education': education, 'POST /experience': experience,
   'POST /resources/contribute': { title: field(text(200, 1), true), description: field(text(10000, 1), true), link: field(httpUrl, true), type: field(choice('course', 'doc', 'video', 'practice', 'project', 'roadmap', 'interview', 'opensource'), true) },
-  'POST /sessions/start': { resource_id: field(uuid, true), planned_minutes: field(number(1, 1440), true) },
-  'POST /sessions/end': { session_id: field(uuid, true), resource_id: field(uuid, true), actual_minutes: field(number(0, 1440, false), true), feeling: field(choice('great', 'neutral', 'stuck'), true) },
+  'POST /sessions/start': { resource_id: field(uuid, true), planned_minutes: field(number(1, 1440), true), request_id: field(uuid, true) },
+  'POST /sessions/end': { session_id: field(uuid, true), resource_id: field(uuid), reported_minutes: field(number(0, 1440)), feeling: field(choice('great', 'neutral', 'stuck'), true) },
+  'POST /sessions/heartbeat': { session_id: field(uuid, true) },
+  'POST /sessions/pause': { session_id: field(uuid, true) },
+  'POST /sessions/resume': { session_id: field(uuid, true) },
+  'POST /sessions/abandon': { session_id: field(uuid, true) },
   'POST /sessions/ai-tutor': { resource_id: field(uuid, true), resource_title: field(text(200, 1), true), user_message: field(text(1000, 1), true) },
   'POST /assessments': assessment, 'POST /progress': { intelId: field(uuid, true) },
   'POST /paths': { ...path, domain: field(text(100, 1), true) }, 'PUT /paths/:id': path,
@@ -98,6 +102,8 @@ export const validateUpload = (body: unknown) => parseBody(body, { title: field(
 export const validateRequest: RequestHandler = (req, _res, next) => {
   try {
     const pathname = req.path.replace(/\/+$/, '') || '/';
+    const sessionStatus = pathname.match(/^\/sessions\/status\/([^/]+)$/);
+    if (sessionStatus) uuid(decodeURIComponent(sessionStatus[1]));
     const match = pathname.match(/^\/(projects|paths|education|experience|progress)\/([^/]+)$/);
     let route = pathname;
     if (match) {

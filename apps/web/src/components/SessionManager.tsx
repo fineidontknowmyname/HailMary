@@ -8,16 +8,7 @@ import { ChallengeModal } from './ChallengeModal';
 import { useAppTheme } from '../lib/ThemeProvider';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
 import { StatusMessage } from './ui/StatusMessage';
-
-interface SessionStartResponse {
-  sessionId: string;
-}
-
-interface SessionEndResponse {
-  isMilestone: boolean;
-  totalSessions: number;
-  needsAITutor: boolean;
-}
+import { sessionChanged, pendingStartKey, pausedSession, readPendingStart, writePendingStart, type StudySession, type SessionOutcome } from '../lib/studySessions';
 
 interface SessionManagerProps {
   resource: Intel;
@@ -26,11 +17,16 @@ interface SessionManagerProps {
   onVerified?: () => void;
 }
 
-export default function SessionManager({ resource, onClose, user, onVerified }: SessionManagerProps) {
+function SessionWorkspace({ resource, onClose, user, onVerified }: SessionManagerProps) {
   const { theme } = useAppTheme();
-  const [step, setStep] = useState<'launch' | 'active' | 'reflect'>('launch');
+  const [step, setStep] = useState<'launch' | 'active' | 'reflect' | 'finished'>('launch');
   const [plannedMinutes, setPlannedMinutes] = useState(60);
-  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [session, setSession] = useState<StudySession | null>(null);
+  const [outcome, setOutcome] = useState<SessionOutcome | null>(null);
+  const [reportedMinutes, setReportedMinutes] = useState('');
+  const [recovering, setRecovering] = useState(true);
+  const [recoveryVersion, setRecoveryVersion] = useState(0);
+  const startRequest = useRef<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showAITutor, setShowAITutor] = useState(false);
   const [showCheckpoint, setShowCheckpoint] = useState(false);
@@ -41,6 +37,77 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
   const modalRef = useModalFocusTrap<HTMLDivElement>();
 
   useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    setRecovering(true);
+    api.get<StudySession[]>('/api/sessions/active').then(sessions => {
+      if (cancelled) return;
+      const existing = sessions.find(item => item.resource_id === resource.id);
+      if (existing) {
+        setSession(existing);
+        setPlannedMinutes(existing.planned_minutes);
+        setStep('active');
+      }
+      setRecovering(false);
+      setSessionError(!existing && sessions.length ? 'Review your saved session for the other resource before starting a new one.' : null);
+    }).catch(error => {
+      if (!cancelled) setSessionError(error instanceof Error ? error.message : 'Could not recover saved sessions. Retry before starting.');
+    });
+    return () => { cancelled = true; };
+  }, [user, resource.id, recoveryVersion]);
+
+  useEffect(() => {
+    if (!session || session.status !== 'active' || pausedSession(session) || step === 'finished') return;
+    let cancelled = false;
+    let inFlight = false;
+    const heartbeat = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        const saved = await api.post<StudySession>('/api/sessions/heartbeat', { session_id: session.id });
+        if (!cancelled) { setSession(saved); setSessionError(null); }
+      } catch (error) {
+        if (!cancelled) {
+          try {
+            const saved = await api.get<StudySession>(`/api/sessions/status/${session.id}`);
+            if (!cancelled) {
+              setSession(saved);
+              if (saved.completion_result) { setOutcome(saved.completion_result); setStep('finished'); sessionChanged(); }
+            }
+          } catch { if (!cancelled) setSession(current => current ? { ...current, requires_resume: true } : current); }
+          if (!cancelled) setSessionError(error instanceof Error ? error.message : 'Connection lost. Resume to continue tracking.');
+        }
+      } finally { inFlight = false; }
+    };
+    const timer = window.setInterval(heartbeat, 25000);
+    window.addEventListener('focus', heartbeat);
+    window.addEventListener('online', heartbeat);
+    return () => { cancelled = true; window.clearInterval(timer); window.removeEventListener('focus', heartbeat); window.removeEventListener('online', heartbeat); };
+  }, [session, step]);
+
+  async function changeState(action: 'pause' | 'resume') {
+    if (!session) return;
+    setLoading(true);
+    setSessionError(null);
+    try {
+      const saved = await api.post<StudySession>(`/api/sessions/${action}`, { session_id: session.id });
+      setSession(saved);
+      sessionChanged();
+      return saved;
+    } catch (error) {
+      try {
+        const saved = await api.get<StudySession>(`/api/sessions/status/${session.id}`);
+        if (saved.completion_result) {
+          setSession(saved); setOutcome(saved.completion_result); setStep('finished'); sessionChanged();
+          return;
+        }
+      } catch { setRecoveryVersion(value => value + 1); }
+      setSessionError(error instanceof Error ? error.message : 'Session could not be updated. Retry safely.');
+    }
+    finally { setLoading(false); }
+  }
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && step !== 'active') onClose();
     };
@@ -49,6 +116,7 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
   }, [onClose, step]);
 
   const handleStartSession = async () => {
+    if (!user || recovering) return;
     setSessionError(null);
     setResourceLinkReady(false);
     let popup: Window | null = null;
@@ -62,12 +130,27 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
     setResourceLinkFallback(!popup);
     setLoading(true);
     try {
-      const data = await api.post<SessionStartResponse>('/api/sessions/start', {
+      const storageKey = pendingStartKey(user.id, resource.id);
+      if (!startRequest.current) {
+        try {
+          const pending = JSON.parse(readPendingStart(storageKey) || 'null');
+          if (pending?.planned === plannedMinutes && typeof pending.id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(pending.id)) startRequest.current = pending.id;
+        } catch { startRequest.current = crypto.randomUUID(); }
+        startRequest.current ??= crypto.randomUUID();
+      }
+      writePendingStart(storageKey, JSON.stringify({ id: startRequest.current, planned: plannedMinutes }));
+      const data = await api.post<StudySession>('/api/sessions/start', {
         resource_id: resource.id,
-        planned_minutes: plannedMinutes
+        planned_minutes: plannedMinutes,
+        request_id: startRequest.current,
       });
-      setSessionId(data.sessionId);
-      setStep('active');
+      setSession(data);
+      setStep(data.completion_result ? 'finished' : 'active');
+      setOutcome(data.completion_result);
+      writePendingStart(storageKey, null);
+      startRequest.current = null;
+      sessionChanged();
+      if (data.completion_result) { popup?.close(); return; }
       if (popup) {
         try {
           popup.location.href = resource.link;
@@ -85,18 +168,23 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
       popup?.close();
       resourceWindow.current = null;
       setSessionError(error instanceof Error ? error.message : 'Could not start the study session.');
+      setRecoveryVersion(value => value + 1);
     } finally {
       setLoading(false);
     }
   };
 
   const endSession = async (feeling: 'great' | 'neutral' | 'stuck') => {
-    const data = await api.post<SessionEndResponse>('/api/sessions/end', {
-      session_id: sessionId,
+    if (!session) throw new Error('Recover your saved session before ending it.');
+    const data = await api.post<SessionOutcome>('/api/sessions/end', {
+      session_id: session.id,
       resource_id: resource.id,
-      actual_minutes: plannedMinutes,
+      ...(reportedMinutes !== '' ? { reported_minutes: Number(reportedMinutes) } : {}),
       feeling
     });
+    setOutcome(data);
+    setStep('finished');
+    sessionChanged();
     return data;
   };
 
@@ -108,12 +196,12 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
 
       if (data.needsAITutor) {
         setShowAITutor(true);
-        setStep('launch');
+        setStep('finished');
       } else {
         if (data.isMilestone) {
           alert(`Milestone Reached! You've completed ${data.totalSessions} sessions.`);
         }
-        onClose();
+        setStep('finished');
       }
     } catch (error) {
       console.error('Failed to end session', error);
@@ -212,6 +300,7 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
         {sessionError && (
           <StatusMessage tone="error" message={sessionError} />
         )}
+        {recovering && sessionError && <button type="button" className="reference-outline p-2" onClick={() => setRecoveryVersion(value => value + 1)}>Retry saved-session check</button>}
         {resourceLinkFallback && resourceLinkReady && (
           <StatusMessage
             tone="info"
@@ -244,7 +333,7 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
                   {[30, 60, 120].map((mins) => (
                     <motion.button
                       key={mins}
-                      onClick={() => setPlannedMinutes(mins)}
+                      onClick={() => { setPlannedMinutes(mins); startRequest.current = null; }}
                       aria-pressed={plannedMinutes === mins}
                       className="reference-chip py-3 font-bold"
                       style={plannedMinutes === mins
@@ -259,11 +348,11 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
 
                 <motion.button
                   onClick={handleStartSession}
-                  disabled={loading}
+                  disabled={loading || recovering}
                   className="reference-primary w-full font-bold py-3 disabled:opacity-60"
                   whileTap={{ scale: 0.98 }}
                 >
-                  {loading ? 'Launching...' : 'Launch Session'}
+                  {recovering ? 'Checking saved sessions...' : loading ? 'Launching...' : 'Launch Session'}
                 </motion.button>
               </div>
             )}
@@ -274,14 +363,30 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
                   className="w-16 h-16 border-4 border-t-transparent rounded-full animate-spin mx-auto mb-4"
                   style={{ borderColor: theme.accentText, borderTopColor: 'transparent' }}
                 />
-                <h2 id="session-modal-title" className="text-xl font-bold mb-2" style={{ color: theme.heading }}>Session in Progress</h2>
+                <h2 id="session-modal-title" className="text-xl font-bold mb-2" style={{ color: theme.heading }}>{session && pausedSession(session) ? 'Session paused' : 'Session in progress'}</h2>
                 <p className="text-sm mb-6" style={{ color: theme.muted }}>You are currently studying {resource.title}.</p>
+                <p className="text-sm mb-4">Planned: {plannedMinutes} min. Saved tracked time: {Math.floor((session?.active_seconds ?? 0) / 60)} min.</p>
+                <p className="text-sm mb-4">Tracked open-session time is not proof of attention. Pause for breaks. Disconnected gaps over 90 seconds are excluded and require Resume.</p>
+                {session?.time_source === 'legacy_unverified' && <p className="text-sm mb-4">Recovered older session: earlier active study time is unknown. Only newly tracked intervals can receive credit.</p>}
+                <a className="reference-outline block p-3 mb-3" href={resource.link} target="_blank" rel="noopener noreferrer">Open resource</a>
+                <button type="button" disabled={loading} className="reference-outline w-full p-3 mb-3" onClick={() => changeState(session && pausedSession(session) ? 'resume' : 'pause')}>
+                  {session && pausedSession(session) ? 'Resume tracking' : 'Pause tracking'}
+                </button>
                 <button
-                  onClick={() => setStep('reflect')}
+                  disabled={loading}
+                  onClick={async () => { if (await changeState('pause')) setStep('reflect'); }}
                   className="reference-outline w-full font-bold py-3"
                 >
                   I'm back. End Session.
                 </button>
+                <button type="button" disabled={loading} className="reference-outline w-full p-3 mt-3" onClick={async () => { if (await changeState('pause')) onClose(); }}>Pause and close for later</button>
+                <button type="button" disabled={loading} className="reference-outline w-full p-3 mt-3" onClick={async () => {
+                  if (!session) return;
+                  setLoading(true);
+                  try { setOutcome(await api.post<SessionOutcome>('/api/sessions/abandon', { session_id: session.id })); setStep('finished'); sessionChanged(); }
+                  catch (error) { setSessionError(error instanceof Error ? error.message : 'Could not abandon this session.'); }
+                  finally { setLoading(false); }
+                }}>Discard session without credit</button>
               </div>
             )}
 
@@ -289,6 +394,9 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
               <div className="text-center">
                 <h2 id="session-modal-title" className="text-2xl font-bold mb-2" style={{ color: theme.heading }}>Welcome back.</h2>
                 <p className="text-sm mb-6" style={{ color: theme.muted }}>How did that session go?</p>
+                <label className="block text-sm mb-4">Optional self-reported active minutes (separate from tracked time)
+                  <input className="reference-input mt-2" type="number" min="0" max="1440" step="1" value={reportedMinutes} onChange={event => setReportedMinutes(event.target.value)} />
+                </label>
 
                 <div className="flex flex-col gap-3">
                   <motion.button
@@ -338,6 +446,15 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
                 </div>
               </div>
             )}
+            {step === 'finished' && (
+              <div className="space-y-4 text-center">
+                <h2 id="session-modal-title" className="text-xl font-bold">{outcome?.status === 'abandoned' ? 'Session discarded' : 'Session saved'}</h2>
+                <p>Credited tracked time: {outcome?.actualMinutes ?? 0} min. Elapsed: {outcome?.elapsedMinutes ?? 0} min.</p>
+                {outcome?.reportedMinutes != null && <p>Self-reported active time: {outcome.reportedMinutes} min.</p>}
+                <p className="text-sm">Your planned duration was not used as completed time.</p>
+                <button type="button" className="reference-primary p-3" onClick={onClose}>Done</button>
+              </div>
+            )}
           </motion.div>
         </AnimatePresence>
 
@@ -352,4 +469,8 @@ export default function SessionManager({ resource, onClose, user, onVerified }: 
       )}
     </motion.div>
   );
+}
+
+export default function SessionManager(props: SessionManagerProps) {
+  return <SessionWorkspace key={`${props.user?.id ?? 'guest'}:${props.resource.id}`} {...props} />;
 }

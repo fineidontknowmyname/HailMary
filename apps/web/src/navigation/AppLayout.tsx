@@ -9,6 +9,7 @@ import { SignInModal } from '../components/SignInModal';
 import { supabase } from '../lib/supabase';
 import { FONT_DISPLAY } from '../lib/theme';
 import { useAppTheme } from '../lib/ThemeProvider';
+import { SessionRecovery } from '../components/SessionRecovery';
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -144,6 +145,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
       </header>
 
       <main id="main-content" tabIndex={-1} className="app-main">
+        {user && !needsMFA && <SessionRecovery key={user.id} user={user} />}
         {needsMFA ? (
           <div className="mfa-waiting">
             <p className="reference-label">Awaiting two-factor authentication</p>
