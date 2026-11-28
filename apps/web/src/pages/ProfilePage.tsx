@@ -6,6 +6,7 @@ import { fetchProfile, upsertProfile } from '../lib/profile'
 import type { UserProfile } from '../types/profile'
 import { useAppTheme } from '../lib/ThemeProvider'
 import type { AppTheme } from '../lib/theme'
+import { ApiErrorMessage } from '../components/ui/ApiErrorMessage'
 import { StatusMessage } from '../components/ui/StatusMessage'
 
 const SOCIAL_DRAFT_KEY = 'socialLinksDraft'
@@ -116,6 +117,8 @@ export default function ProfilePage({ onBack }: { onBack: () => void }) {
   const { user, loading: authLoading, signOut } = useAuth()
   const navigate = useNavigate()
   const [profile, setProfile] = useState<Partial<UserProfile>>({})
+  const [loadError, setLoadError] = useState<unknown>(null)
+  const [loadAttempt, setLoadAttempt] = useState(0)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving]   = useState<Record<string, boolean>>({})
   const [saved,  setSaved]    = useState<Record<string, boolean>>({})
@@ -135,10 +138,14 @@ export default function ProfilePage({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     if (authLoading) return;
     if (!user) {
+      setLoadError(null); setProfile({});
       setLoading(false);
       return;
     }
-    fetchProfile().then(p => {
+    const controller = new AbortController();
+    setLoading(true); setLoadError(null);
+    fetchProfile({ signal: controller.signal }).then(p => {
+      if (controller.signal.aborted) return;
       if (p) {
         const storedRaw = typeof window !== 'undefined' ? getStoredDraft() : null
         if (!storedRaw) {
@@ -152,9 +159,11 @@ export default function ProfilePage({ onBack }: { onBack: () => void }) {
         }
       }
       setProfile(p ?? { user_id: user.id })
-      setLoading(false)
-    })
-  }, [user, authLoading])
+    }).catch(error => {
+      if (!controller.signal.aborted) setLoadError(error)
+    }).finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [user, authLoading, loadAttempt])
 
   function set(field: keyof UserProfile) {
     return (value: string | number) =>
@@ -191,6 +200,8 @@ export default function ProfilePage({ onBack }: { onBack: () => void }) {
       setSaving(s => ({ ...s, [section]: false }))
     }
   }
+
+  if (loadError) return <ApiErrorMessage error={loadError} onRetry={() => setLoadAttempt(value => value + 1)} />
 
   if (loading || authLoading) {
     return (

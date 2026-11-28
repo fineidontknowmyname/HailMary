@@ -8,6 +8,8 @@ import { NextAction } from './components/NextAction';
 import { OnboardingCard } from './components/OnboardingCard';
 import SessionManager from './components/SessionManager';
 import { KineticHeading } from './components/ui/KineticHeading';
+import { RequestState } from './components/ui/RequestState';
+import { ApiErrorMessage } from './components/ui/ApiErrorMessage';
 import { StatusMessage } from './components/ui/StatusMessage';
 
 import { useBoundStore } from './store/useBoundStore';
@@ -183,12 +185,7 @@ export default function App() {
               className="resource-grid-state"
               variants={fadeUp} initial="initial" animate="animate"
             >
-              <StatusMessage
-                tone="error"
-                title="Resource catalog unavailable"
-                message={error}
-                action={<button type="button" className="reference-outline" onClick={() => void fetchIntel()}>Retry</button>}
-              />
+              <ApiErrorMessage error={error} onRetry={() => void fetchIntel()} />
             </motion.div>
           ) : isLoading ? (
             <motion.div
@@ -210,7 +207,7 @@ export default function App() {
               className="resource-grid-state"
               variants={fadeUp} initial="initial" animate="animate"
             >
-              <StatusMessage tone="info" message="No intel matches your current parameters." />
+              <RequestState empty emptyMessage="No intel matches your current parameters." />
             </motion.div>
           ) : (
             <motion.div

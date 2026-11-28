@@ -1,8 +1,10 @@
 import { useState, useRef, useEffect, useCallback, type ReactNode } from 'react';
 import type { Intel } from '@hailmary/types';
-import { api } from '../lib/api';
+import { ApiError, api } from '../lib/api';
 import { useAppTheme } from '../lib/ThemeProvider';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
+
+import { ApiErrorMessage } from './ui/ApiErrorMessage';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -59,6 +61,9 @@ export default function AITutorPanel({ resource, user, onClose }: AITutorPanelPr
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const requestRef = useRef<AbortController | null>(null);
+  useEffect(() => () => requestRef.current?.abort(), []);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const modalRef = useModalFocusTrap<HTMLDivElement>();
 
@@ -70,7 +75,7 @@ export default function AITutorPanel({ resource, user, onClose }: AITutorPanelPr
     scrollToBottom();
   }, [messages]);
 
-  const handleClose = useCallback(() => onClose(), [onClose]);
+  const handleClose = useCallback(() => { requestRef.current?.abort(); onClose(); }, [onClose]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -85,23 +90,23 @@ export default function AITutorPanel({ resource, user, onClose }: AITutorPanelPr
     if (!input.trim() || loading || !user) return;
 
     const userMessage = input.trim();
-    setInput('');
-    setMessages(prev => [...prev, { role: 'user', content: userMessage }]);
-    setLoading(true);
+    const controller = new AbortController();
+    requestRef.current = controller;
+    setError(null); setLoading(true);
 
     try {
       const data = await api.post<AiTutorResponse>('/api/sessions/ai-tutor', {
         resource_id: resource.id,
         resource_title: resource.title,
         user_message: userMessage
-      });
-
-      setMessages(prev => [...prev, { role: 'assistant', content: data.ai_response }]);
+      }, { signal: controller.signal });
+      if (controller.signal.aborted) return;
+      setInput('');
+      setMessages(prev => [...prev, { role: 'user', content: userMessage }, { role: 'assistant', content: data.ai_response }]);
     } catch (error) {
-      console.error('AI Tutor Error:', error);
-      setMessages(prev => [...prev, { role: 'assistant', content: 'An error occurred. Please try again.' }]);
+      if (!(error instanceof ApiError && error.code === 'CANCELLED')) setError(error);
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
   };
 
@@ -165,6 +170,7 @@ export default function AITutorPanel({ resource, user, onClose }: AITutorPanelPr
         <div ref={messagesEndRef} />
       </div>
 
+      {error != null && <ApiErrorMessage error={error} />}
       <form onSubmit={handleSendMessage} className="border-t pt-4" style={{ borderColor: theme.cardBorder }}>
         <div className="relative">
           <label htmlFor="ai-tutor-message" className="reference-label">[ MESSAGE ]</label>

@@ -1,14 +1,8 @@
-import { api } from './api'
+import { api, type ApiRequestOptions } from './api'
 import type { UserProfile, ProfileUpdate } from '../types/profile'
 
-export async function fetchProfile(): Promise<UserProfile | null> {
-  try {
-    const data = await api.get<UserProfile>('/api/profile')
-    return data
-  } catch (error) {
-    console.error('Error fetching profile:', error)
-    return null
-  }
+export async function fetchProfile(options?: ApiRequestOptions): Promise<UserProfile | null> {
+  return api.get<UserProfile | null>('/api/profile', options)
 }
 
 export async function upsertProfile(

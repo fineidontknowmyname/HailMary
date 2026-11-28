@@ -9,6 +9,7 @@ import { SignInModal } from '../components/SignInModal';
 import { supabase } from '../lib/supabase';
 import { FONT_DISPLAY } from '../lib/theme';
 import { useAppTheme } from '../lib/ThemeProvider';
+import { ApiConnectionNotice } from '../components/ApiConnectionNotice';
 import { SessionRecovery } from '../components/SessionRecovery';
 
 interface AppLayoutProps {
@@ -145,6 +146,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
       </header>
 
       <main id="main-content" tabIndex={-1} className="app-main">
+        <ApiConnectionNotice key={user?.id ?? 'guest'} ownerId={user?.id ?? null} />
         {user && !needsMFA && <SessionRecovery key={user.id} user={user} />}
         {needsMFA ? (
           <div className="mfa-waiting">

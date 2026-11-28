@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Loader2, UserX, AlertCircle } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
+import { ApiErrorMessage } from '../components/ui/ApiErrorMessage';
 import { resolveThemeId } from '../components/portfolio-templates/types';
 import type { PublicProfile, PublicProject } from '../components/portfolio-templates/types';
 
@@ -34,8 +35,9 @@ export default function PublicProfileView() {
   const [data, setData] = useState<PortfolioResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<unknown>(null);
 
+  const [loadAttempt, setLoadAttempt] = useState(0);
   useEffect(() => {
     if (!username) {
       setLoading(false);
@@ -44,23 +46,28 @@ export default function PublicProfileView() {
     }
 
     let cancelled = false;
+    let controller: AbortController | null = null;
+    setData(null);
 
     async function loadPortfolio() {
+      controller?.abort();
+      const request = new AbortController();
+      controller = request;
       setLoading(true);
       setNotFound(false);
       setLoadError(null);
       try {
-        const result = await api.get<PortfolioResponse>(`/api/portfolio/${username}`);
-        if (!cancelled) setData(result);
+        const result = await api.get<PortfolioResponse>(`/api/portfolio/${encodeURIComponent(username!)}`, { signal: request.signal });
+        if (!cancelled && !request.signal.aborted) setData(result);
       } catch (err) {
-        if (cancelled) return;
+        if (cancelled || request.signal.aborted) return;
         if (err instanceof ApiError && err.status === 404) {
           setNotFound(true);
         } else {
-          setLoadError(err instanceof Error ? err.message : 'Failed to load portfolio');
+          setLoadError(err);
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled && !request.signal.aborted) setLoading(false);
       }
     }
 
@@ -72,13 +79,14 @@ export default function PublicProfileView() {
     document.addEventListener('visibilitychange', refreshVisiblePortfolio);
     return () => {
       cancelled = true;
+      controller?.abort();
       window.removeEventListener('focus', refreshVisiblePortfolio);
       document.removeEventListener('visibilitychange', refreshVisiblePortfolio);
     };
-  }, [username]);
+  }, [username, loadAttempt]);
 
   if (loading) return <StatusScreen tone="loading" title="Loading portfolio…" message="" />;
-  if (loadError) return <StatusScreen tone="error" title="Couldn't load this portfolio" message={loadError} />;
+  if (loadError) return <div className="max-w-xl mx-auto p-8"><ApiErrorMessage error={loadError} onRetry={() => setLoadAttempt(value => value + 1)} /><Link to="/">Back to HailMary</Link></div>;
   if (notFound || !data) {
     return (
       <StatusScreen

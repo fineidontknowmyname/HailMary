@@ -2,24 +2,25 @@ import { useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { sessionChanged, type StudySession } from '../lib/studySessions';
 import SessionManager from './SessionManager';
-import { StatusMessage } from './ui/StatusMessage';
+import { ApiErrorMessage } from './ui/ApiErrorMessage';
 
 export function SessionRecovery({ user }: { user: { id: string } }) {
   const [sessions, setSessions] = useState<StudySession[]>([]);
   const [selected, setSelected] = useState<StudySession | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const [version, setVersion] = useState(0);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     let cancelled = false;
+    const controller = new AbortController();
     let inFlight = false;
     const refresh = async () => {
       if (inFlight) return;
       inFlight = true;
       try {
-        const data = await api.get<StudySession[]>('/api/sessions/active');
+        const data = await api.get<StudySession[]>('/api/sessions/active', { signal: controller.signal });
         if (!cancelled) { setSessions(data); setError(null); }
-      } catch (failure) { if (!cancelled) setError(failure instanceof Error ? failure.message : 'Could not check saved study sessions.'); }
+      } catch (failure) { if (!cancelled) setError(failure); }
       finally { inFlight = false; }
     };
     void refresh();
@@ -28,14 +29,14 @@ export function SessionRecovery({ user }: { user: { id: string } }) {
     window.addEventListener('online', refresh);
     window.addEventListener('hailmary-session-changed', refresh);
     return () => {
-      cancelled = true; window.clearInterval(timer);
+      cancelled = true; controller.abort(); window.clearInterval(timer);
       window.removeEventListener('focus', refresh); window.removeEventListener('online', refresh);
       window.removeEventListener('hailmary-session-changed', refresh);
     };
   }, [user.id, version]);
   return (
     <section aria-label="Saved study sessions" className="reference-shell px-4 py-3">
-      {error && <StatusMessage tone="error" message={error} action={<button type="button" onClick={() => setVersion(value => value + 1)}>Retry</button>} />}
+      {error != null && <ApiErrorMessage error={error} onRetry={() => setVersion(value => value + 1)} onCheck={() => setVersion(value => value + 1)} />}
       {sessions.map(session => (
         <div key={session.id} className="reference-panel p-3 mb-2 flex flex-wrap items-center gap-3">
           <p className="text-sm flex-1">Saved session: {session.resources?.title || 'Resource unavailable'}. Resume, end, or discard it before starting another.</p>
@@ -43,7 +44,7 @@ export function SessionRecovery({ user }: { user: { id: string } }) {
           <button type="button" className="reference-outline p-2" disabled={busy} onClick={async () => {
             setBusy(true);
             try { await api.post('/api/sessions/abandon', { session_id: session.id }); sessionChanged(); }
-            catch (failure) { setError(failure instanceof Error ? failure.message : 'Could not discard the session.'); }
+            catch (failure) { setError(failure); }
             finally { setBusy(false); }
           }}>Discard without credit</button>
         </div>

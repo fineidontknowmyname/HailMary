@@ -3,14 +3,16 @@ import {
   Plus, Search, FolderOpen, AlertCircle, Loader2, Pencil, Trash2,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { api } from '../lib/api';
+import { ApiError, api } from '../lib/api';
 import { useAuth } from '../auth/useAuth';
 import type { HailMaryProject, ProjectStatus } from '../types/project';
 import { ProjectModal } from '../components/ProjectModal';
 import { staggerContainer, staggerItem } from '../lib/motion';
 import { useAppTheme } from '../lib/ThemeProvider';
 import type { AppTheme } from '../lib/theme';
-import { StatusMessage } from '../components/ui/StatusMessage';
+
+import { ConfirmationDialog } from '../components/ui/ConfirmationDialog';
+import { ApiErrorMessage } from '../components/ui/ApiErrorMessage';
 
 type FilterTab = 'All' | ProjectStatus;
 const FILTER_TABS: FilterTab[] = ['All', 'Ongoing', 'Finished', 'Not Started'];
@@ -53,25 +55,29 @@ function ProjectCard({
   project,
   onEdit,
   onDelete,
+  onCheck,
   theme,
 }: {
   project: HailMaryProject;
   onEdit: () => void;
   onDelete: () => void;
+  onCheck: () => void;
   theme: AppTheme;
 }) {
   const cfg = statusConfig(project.status, theme);
   const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<unknown>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
 
   async function handleDelete() {
-    if (!confirm(`Delete "${project.title}"? This cannot be undone.`)) return;
+    if (deleting || (deleteError instanceof ApiError && deleteError.outcomeUnknown)) return;
+    setDeleteError(null);
     setDeleting(true);
     try {
       await api.delete(`/api/projects/${project.id}`);
       onDelete();
     } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : 'Failed to delete project.');
+      setDeleteError(err);
       setDeleting(false);
     }
   }
@@ -108,7 +114,7 @@ function ProjectCard({
             <Pencil className="h-3.5 w-3.5" />
           </button>
           <button
-            onClick={handleDelete}
+            onClick={() => { setDeleteError(null); setConfirmOpen(true); }}
             disabled={deleting}
             aria-label={`Delete ${project.title}`}
             className="p-1.5 hover:text-red-400 transition-colors disabled:opacity-50"
@@ -121,7 +127,8 @@ function ProjectCard({
           </button>
         </div>
       </div>
-      {deleteError && <div className="px-5 pb-3"><StatusMessage tone="error" message={deleteError} onDismiss={() => setDeleteError(null)} /></div>}
+      {deleteError != null && !confirmOpen && <div className="px-5 pb-3"><ApiErrorMessage error={deleteError} onCheck={onCheck} /></div>}
+      {confirmOpen && <ConfirmationDialog title={`Delete "${project.title}"?`} description="This cannot be undone." busy={deleting} error={deleteError} onConfirm={handleDelete} onCancel={() => setConfirmOpen(false)} onCheck={() => { setConfirmOpen(false); onCheck(); }} />}
 
       {project.raw_notes && (
         <p className="px-5 pb-3 text-xs line-clamp-2 leading-relaxed font-mono" style={{ color: theme.muted }}>
@@ -259,22 +266,24 @@ export default function IncubatorPage() {
 
   useEffect(() => {
     if (!isLoggedIn || !user) {
-      setLoading(false);
+      setProjects([]); setLoading(false);
       return;
     }
+    const request = new AbortController();
     async function fetchProjects() {
       setLoading(true);
       setFetchError(null);
       try {
-        const data = await api.get<HailMaryProject[]>('/api/projects');
-        setProjects(data ?? []);
+        const data = await api.get<HailMaryProject[]>('/api/projects', { signal: request.signal });
+        if (!request.signal.aborted) setProjects(data ?? []);
       } catch (err) {
-        setFetchError(err instanceof Error ? err.message : 'Failed to load projects.');
+        if (!request.signal.aborted) setFetchError(err instanceof Error ? err.message : 'Failed to load projects.');
       } finally {
-        setLoading(false);
+        if (!request.signal.aborted) setLoading(false);
       }
     }
     fetchProjects();
+    return () => request.abort();
   }, [user, isLoggedIn, loadAttempt]);
 
   const visibleProjects = useMemo(() => {
@@ -466,6 +475,7 @@ export default function IncubatorPage() {
                       project={project}
                       onEdit={() => openEdit(project)}
                       onDelete={() => handleDeleted(project.id)}
+                      onCheck={() => setLoadAttempt(value => value + 1)}
                       theme={theme}
                     />
                   </motion.div>
