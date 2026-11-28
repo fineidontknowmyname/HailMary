@@ -76,7 +76,7 @@ export const AIController = {
           verified_by: evaluation.verifiedBy,
         }, { onConflict: 'user_id,resource_id' });
 
-      if (error) throw new Error(error.message);
+      if (error) throw error;
 
       await knowledgeState.recordFeynman(user.id, topics, evaluation.verifiedBy);
     } else {

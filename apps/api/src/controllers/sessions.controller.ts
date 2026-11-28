@@ -3,6 +3,7 @@ import { catchAsync } from '../middleware/errorHandler';
 import { aiService } from '../services/aiService';
 import { knowledgeState } from '../services/knowledgeState.service';
 import type { AuthenticatedRequest } from '../types/express';
+import { requireApprovedResources } from '../lib/resourceReferences';
 
 const MAX_MESSAGE_LENGTH = 1000;
 
@@ -10,6 +11,7 @@ export const SessionsController = {
   start: catchAsync<AuthenticatedRequest>(async (req, res) => {
     const user_id = req.user.id;
     const { resource_id, planned_minutes } = req.body;
+    await requireApprovedResources([resource_id]);
 
     const { error: trackError } = await supabase
       .from('user_resources')
@@ -19,7 +21,7 @@ export const SessionsController = {
         last_accessed: new Date().toISOString()
       }, { onConflict: 'user_id, resource_id' });
 
-    if (trackError) throw new Error(trackError.message);
+    if (trackError) throw trackError;
 
     const { data: session, error: sessionError } = await supabase
       .from('study_sessions')
@@ -32,7 +34,7 @@ export const SessionsController = {
       .select()
       .single();
 
-    if (sessionError) throw new Error(sessionError.message);
+    if (sessionError) throw sessionError;
 
     res.status(200).json({ success: true, data: { sessionId: session.id } });
   }),
@@ -52,7 +54,7 @@ export const SessionsController = {
       .eq('id', session_id)
       .eq('user_id', user_id);
 
-    if (updateError) throw new Error(updateError.message);
+    if (updateError) throw updateError;
 
     const { data: tracker } = await supabase
       .from('user_resources')
@@ -113,7 +115,7 @@ export const SessionsController = {
         ai_response
       }]);
 
-    if (insertError) throw new Error(insertError.message);
+    if (insertError) throw insertError;
 
     res.status(200).json({ success: true, data: { ai_response } });
   }),

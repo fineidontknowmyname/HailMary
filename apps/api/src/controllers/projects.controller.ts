@@ -34,7 +34,7 @@ export const ProjectsController = {
       .eq('user_id', user.id)
       .order('created_at', { ascending: false });
 
-    if (error) throw new Error(error.message);
+    if (error) throw error;
     res.status(200).json({ success: true, data: data ?? [] });
   }),
 
@@ -59,7 +59,7 @@ export const ProjectsController = {
       .select()
       .single();
 
-    if (error) throw new Error(error.message);
+    if (error) throw error;
     res.status(201).json({ success: true, data });
   }),
 
@@ -83,7 +83,7 @@ export const ProjectsController = {
       .select()
       .single();
 
-    if (error) throw new Error(error.message);
+    if (error) throw error;
     if (!data) return res.status(404).json({ success: false, error: 'Project not found' });
     res.status(200).json({ success: true, data });
   }),
@@ -99,7 +99,7 @@ export const ProjectsController = {
       .eq('user_id', user.id)
       .select('id');
 
-    if (error) throw new Error(error.message);
+    if (error) throw error;
     if (!data || data.length === 0) {
       return res.status(404).json({ success: false, error: 'Project not found' });
     }

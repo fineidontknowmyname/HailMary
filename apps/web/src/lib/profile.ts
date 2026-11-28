@@ -16,7 +16,10 @@ export async function upsertProfile(
   updates: ProfileUpdate
 ): Promise<{ error: string | null }> {
   try {
-    await api.put('/api/profile', { user_id: userId, ...updates })
+    if (!userId) return { error: 'Sign in before updating your profile.' }
+    const editable = ['username', 'name', 'location', 'bio', 'github_url', 'linkedin_url', 'twitter_url', 'reddit_url', 'website_url', 'leetcode_username', 'hackerrank_username', 'weekly_goal_hours', 'portfolio_theme', 'portfolio_published']
+    const payload = Object.fromEntries(Object.entries(updates).filter(([key]) => editable.includes(key)))
+    await api.put('/api/profile', payload)
     return { error: null }
   } catch (error) {
     return { error: error instanceof Error ? error.message : 'Unknown error' }

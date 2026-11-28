@@ -16,8 +16,6 @@ const UPDATABLE_PROFILE_FIELDS = [
   'leetcode_username',
   'hackerrank_username',
   'weekly_goal_hours',
-  'comfort_zone_score',
-  'explored_languages',
   'portfolio_theme',
   'portfolio_published',
 ] as const;
@@ -44,7 +42,7 @@ export const ProfileController = {
       .single();
 
     if (error && error.code !== 'PGRST116') {
-      throw new Error(error.message);
+      throw error;
     }
 
     res.status(200).json({ success: true, data: data ? dbRowToApiProfile(data) : null });
@@ -65,7 +63,7 @@ export const ProfileController = {
         ...updates
       });
 
-    if (error) throw new Error(error.message);
+    if (error) throw error;
     res.status(200).json({ success: true });
   })
 };

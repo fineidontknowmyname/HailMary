@@ -49,7 +49,7 @@ export const AssessmentsController = {
       .select('id')
       .single();
 
-    if (error) throw new Error(error.message);
+    if (error) throw error;
 
     await knowledgeState.recordAssessmentSections(
       user.id,
@@ -69,7 +69,7 @@ export const AssessmentsController = {
       .order('created_at', { ascending: false })
       .limit(20);
 
-    if (error) throw new Error(error.message);
+    if (error) throw error;
 
     const mapped = (data ?? []).map((r) => ({
       id: r.id,

@@ -22,7 +22,7 @@ export const ExperienceController = {
       .eq('user_id', user.id)
       .order('start_year', { ascending: false });
 
-    if (error) throw new Error(error.message);
+    if (error) throw error;
     res.status(200).json({ success: true, data: data ?? [] });
   }),
 
@@ -40,7 +40,7 @@ export const ExperienceController = {
       .select()
       .single();
 
-    if (error) throw new Error(error.message);
+    if (error) throw error;
     res.status(201).json({ success: true, data });
   }),
 
@@ -55,7 +55,7 @@ export const ExperienceController = {
       .eq('user_id', user.id)
       .select('id');
 
-    if (error) throw new Error(error.message);
+    if (error) throw error;
     if (!data || data.length === 0) {
       return res.status(404).json({ success: false, error: 'Experience entry not found' });
     }

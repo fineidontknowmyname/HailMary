@@ -11,7 +11,7 @@ export const ProgressController = {
       .select('resource_id, completed_at, challenge_completed, feynman_response, verified_by')
       .eq('user_id', user.id);
 
-    if (error) throw new Error(error.message);
+    if (error) throw error;
 
     const mappedData = (data || []).map(row => ({
       userId: user.id,
@@ -41,7 +41,7 @@ export const ProgressController = {
         completed_at: new Date().toISOString()
       });
 
-    if (error) throw new Error(error.message);
+    if (error) throw error;
     res.status(200).json({ success: true });
   }),
 
@@ -56,7 +56,7 @@ export const ProgressController = {
       .eq('resource_id', intelId)
       .select('resource_id');
 
-    if (error) throw new Error(error.message);
+    if (error) throw error;
     if (!data || data.length === 0) {
       return res.status(404).json({ success: false, error: 'Progress entry not found' });
     }

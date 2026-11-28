@@ -18,6 +18,9 @@ CREATE TABLE resources (
   playlist_id    text,
   channel_name   text,
   thumbnail_url  text,
+  file_url       text,
+  file_path      text,
+  content_type   text,
   status         text DEFAULT 'pending',
   submitted_by   uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   created_at     timestamptz NOT NULL DEFAULT timezone('utc', now())
@@ -44,6 +47,8 @@ CREATE TABLE user_profiles (
   portfolio_theme     text DEFAULT 'editorial',
   portfolio_published boolean NOT NULL DEFAULT false
 );
+
+CREATE UNIQUE INDEX user_profiles_username_case_insensitive ON user_profiles (lower(username)) WHERE username IS NOT NULL;
 
 CREATE TABLE user_social_links (
   id            serial PRIMARY KEY,

@@ -43,7 +43,7 @@ export const knowledgeState = {
       .from('learner_knowledge_state')
       .upsert(rows, { onConflict: 'user_id,topic' });
 
-    if (error) throw new Error(error.message);
+    if (error) throw error;
   },
 
   recordAssessmentSections: async (
@@ -69,7 +69,7 @@ export const knowledgeState = {
       .from('learner_knowledge_state')
       .upsert(rows, { onConflict: 'user_id,topic' });
 
-    if (error) throw new Error(error.message);
+    if (error) throw error;
   },
 
   recordStruggle: async (
@@ -109,7 +109,7 @@ export const knowledgeState = {
       .from('learner_knowledge_state')
       .upsert(rows, { onConflict: 'user_id,topic' });
 
-    if (error) throw new Error(error.message);
+    if (error) throw error;
   },
 
   listForUser: async (userId: string) => {
@@ -118,7 +118,7 @@ export const knowledgeState = {
       .select('topic, status, source, confidence, last_verified_at, last_tested_at, last_struggled_at, struggle_count, last_misconception, difficulty, solved_streak, hard_skips, updated_at')
       .eq('user_id', userId);
 
-    if (error) throw new Error(error.message);
+    if (error) throw error;
 
     return (data ?? []).map((row) => ({
       topic: row.topic,
