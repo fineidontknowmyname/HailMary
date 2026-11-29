@@ -739,8 +739,8 @@ textarea:focus-visible,
 }
 html { scroll-padding-block: 5rem; }
 body { font-size: var(--text-body); line-height: 1.6; }
-.app-shell { height: 100dvh; min-height: 100dvh; }
-.app-content-scroll { flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; display: flex; flex-direction: column; scroll-padding-block: 1rem var(--host-badge-clearance); }
+.app-shell { height: calc(100dvh - var(--host-badge-clearance) - env(safe-area-inset-bottom, 0px)); min-height: calc(100dvh - var(--host-badge-clearance) - env(safe-area-inset-bottom, 0px)); }
+.app-content-scroll { flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; display: flex; flex-direction: column; scroll-padding-block: 1rem; }
 .app-main { flex: 1 0 auto; min-width: 0; overflow: visible; }
 .app-main :where(p,h1,h2,h3,a,button,label,legend) { overflow-wrap: anywhere; }
 .app-topbar { height: auto; flex: 0 0 auto; padding-top: env(safe-area-inset-top, 0px); container-type: inline-size; }
@@ -756,7 +756,7 @@ body { font-size: var(--text-body); line-height: 1.6; }
 .icon-btn { min-width: 44px; width: 44px; height: 44px; flex-basis: 44px; }
 .app-avatar { width: 44px; height: 44px; flex-basis: 44px; font-size: var(--text-small); }
 .app-signin { white-space: normal; }
-.app-footer { flex: 0 0 auto; flex-wrap: wrap; min-width: 0; font-size: var(--text-caption); line-height: 1.6; padding: 16px max(20px, env(safe-area-inset-left, 0px)) calc(16px + var(--host-badge-clearance) + env(safe-area-inset-bottom, 0px)); }
+.app-footer { flex: 0 0 auto; flex-wrap: wrap; min-width: 0; font-size: var(--text-caption); line-height: 1.6; padding: 16px max(20px, env(safe-area-inset-left, 0px)) 16px; }
 .app-footer nav { display: flex; flex-wrap: wrap; gap: 8px; }
 .app-footer a { min-height: 44px; display: inline-flex; align-items: center; }
 .reference-label, .resource-card-meta, .resource-feature-meta, .resource-feature-foot, .resource-feature-footnote, .resource-card-foot .reference-label { font-size: var(--text-caption); line-height: 1.5; }
@@ -778,17 +778,19 @@ a.reference-primary, a.reference-outline { display: inline-block; }
 .kinetic-line, .kinetic-accent { white-space: normal; }
 .kinetic-word { display: inline-block; white-space: nowrap; }
 .kinetic-space { display: inline; white-space: pre; }
-.reference-modal-drawer, .reference-menu-drawer { max-height: 100dvh; min-width: 0; overscroll-behavior: contain; padding-bottom: calc(24px + var(--host-badge-clearance) + env(safe-area-inset-bottom, 0px)); padding-top: max(24px, env(safe-area-inset-top, 0px)); }
+.reference-modal-drawer, .reference-menu-drawer { inset-block-end: calc(var(--host-badge-clearance) + env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - var(--host-badge-clearance) - env(safe-area-inset-bottom, 0px)); min-width: 0; overscroll-behavior: contain; padding-bottom: 24px; padding-top: max(24px, env(safe-area-inset-top, 0px)); }
 .reference-project-drawer { padding: 0; }
-.project-modal-actions { flex-wrap: wrap; padding-bottom: calc(24px + var(--host-badge-clearance) + env(safe-area-inset-bottom, 0px)); }
+.project-modal-actions { flex-wrap: wrap; padding-bottom: 24px; }
 .reference-menu-nav a { min-height: 44px; font-size: var(--text-body); }
 .reference-menu-footer { padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
 .reference-toast { max-width: calc(100vw - 32px); bottom: calc(var(--host-badge-clearance) + env(safe-area-inset-bottom, 0px)); font-size: var(--text-small); }
 @media (max-width: 1400px) { .topnav-links { display: none; } }
 @container (max-width: 1400px) { .topnav-links { display: none; } }
-@media (max-width: 1100px) { .app-brand small { display: none; } }
+@media (max-width: 1600px) { .app-brand small { display: none; } }
 @media (max-width: 480px) { .menu-label { display: none; } .app-topbar-actions { gap: 6px; } .app-topbar-inner { gap: 8px; } .menu-pill { padding-inline: 10px; } }
 @media (prefers-reduced-motion: reduce) {
   html, .app-content-scroll, .app-main { scroll-behavior: auto; }
   .kinetic-heading:hover .kinetic-character, .icon-btn:hover, .reference-primary:hover { transform: none; }
 }
+
+.resource-feature-card .resource-feature-foot { color: #dddddd; }
