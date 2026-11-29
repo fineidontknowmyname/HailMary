@@ -1,3 +1,4 @@
+import { RESERVED_HANDLES } from '@hailmary/types/pageCatalog.cjs';
 import { RESOURCE_TYPES } from '@hailmary/types/resourceTaxonomy.cjs';
 import type { RequestHandler } from 'express';
 import { ApiError } from './errorHandler';
@@ -31,7 +32,7 @@ export const httpUrl: Rule = value => {
   if (!['http:', 'https:'].includes(url.protocol) || !url.hostname || url.username || url.password) return invalid('Use an HTTP or HTTPS URL without credentials.');
   return url.toString();
 };
-const reserved = new Set(['api', 'health', 'profile', 'missions', 'path', 'incubator', 'portfolio', 'resume', 'dashboard', 'tutorials', 'contribute', 'aptitude', 'mock-tests', 'update-password', 'login', 'signup', 'admin', 'auth', 'settings', 'assets', 'favicon.ico']);
+const reserved = new Set(RESERVED_HANDLES);
 export const username: Rule = value => {
   const name = (text(30, 3)(value) as string).toLowerCase();
   if (!/^[a-z0-9][a-z0-9_-]*$/.test(name) || reserved.has(name)) return invalid('Use 3–30 letters, numbers, underscores or hyphens; this name may be reserved.');

@@ -5,6 +5,9 @@ import { AppLayout } from './navigation/AppLayout';
 import { useAuthStore } from './auth/authStore';
 import { AuthGate } from './components/ui/AuthGate';
 import { RequestState } from './components/ui/RequestState';
+import { RouteMetadata } from './components/PageMetadata';
+import NotFoundPage from './pages/NotFoundPage';
+import { portfolioHandle } from '@hailmary/types/pageCatalog.cjs';
 import { StatusMessage } from './components/ui/StatusMessage';
 import { useAuth } from './auth/useAuth';
 import App from './App';
@@ -38,30 +41,9 @@ function RouteFallback() {
 function PageWrapper({ children }: { children: React.ReactNode }) {
   return <div className="route-page">{children}</div>;
 }
-// ─── Placeholder pages for routes not yet built ────────────────────────────
-// Replace each with the real page component once built.
-
-function PlaceholderPage({ title }: { title: string }) {
-  const { theme } = useAppTheme();
-  return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center">
-      <div
-        className="flex h-16 w-16 items-center justify-center rounded-2xl border"
-        style={{ background: theme.cardBg, borderColor: theme.cardBorder }}
-      >
-        <span className="text-2xl">🚧</span>
-      </div>
-      <h1 className="text-2xl font-black" style={{ color: theme.heading }}>{title}</h1>
-      <p className="font-mono text-sm" style={{ color: theme.muted }}>This module is coming soon.</p>
-      <span
-        className="inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-mono"
-        style={{ borderColor: theme.accentBorder, background: theme.accentSoftBg, color: theme.accentText }}
-      >
-        <span className="h-1.5 w-1.5 rounded-full animate-pulse" style={{ background: theme.accentText }} />
-        Under active development
-      </span>
-    </div>
-  );
+function PortfolioRoute() {
+  const { pathname } = useLocation();
+  return portfolioHandle(pathname) ? <PublicProfileView /> : <AppLayout><NotFoundPage /></AppLayout>;
 }
 
 function RequireAuth({ children, title }: { children: React.ReactNode; title: string }) {
@@ -90,6 +72,7 @@ export function AppRouter() {
 
   return (
     <MotionConfig reducedMotion="user">
+      <RouteMetadata />
       {initializationError && <StatusMessage tone="error" message={initializationError} action={<button type="button" className="reference-outline p-2" onClick={() => void initialize()}>Retry sign-in check</button>} />}
 
       <Suspense fallback={<RouteFallback />}>
@@ -141,7 +124,7 @@ export function AppRouter() {
 
             {/* ── Practice section ───────────────────────────────── */}
             <Route
-              path="/mock-tests/*"
+              path="/mock-tests"
               element={
                 <PageWrapper>
                   <RequireAuth title="Mock Tests">
@@ -167,7 +150,7 @@ export function AppRouter() {
 
             {/* ── Learn section ──────────────────────────────────── */}
             <Route
-              path="/tutorials/*"
+              path="/tutorials"
               element={<PageWrapper><TutorialsAndLabs /></PageWrapper>}
             />
             <Route path="/auth/sign-in" element={<AuthFlowPage kind="login" />} />
@@ -181,10 +164,11 @@ export function AppRouter() {
           </Route>
 
           {/* ── Public Dynamic Route ────────────────────────────── */}
-          <Route path="/:username" element={<PageWrapper><PublicProfileView /></PageWrapper>} />
+          <Route path="/u/:username" element={<PageWrapper><PortfolioRoute /></PageWrapper>} />
+          <Route path="/:username" element={<PageWrapper><PortfolioRoute /></PageWrapper>} />
 
           {/* ── Global 404 fallback ─────────────────────────────── */}
-          <Route path="*" element={<PageWrapper><PlaceholderPage title="404 — Page Not Found" /></PageWrapper>} />
+          <Route path="*" element={<PageWrapper><AppLayout><NotFoundPage /></AppLayout></PageWrapper>} />
         </Routes>
       </Suspense>
     </MotionConfig>

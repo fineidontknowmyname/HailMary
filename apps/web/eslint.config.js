@@ -24,6 +24,11 @@ export default defineConfig([
     },
   },
   {
+    files: ['scripts/*.mjs'],
+    extends: [js.configs.recommended],
+    languageOptions: { ecmaVersion: 2022, globals: globals.node },
+  },
+  {
     files: ['public/tutorials/hailmary-guide.js'],
     extends: [js.configs.recommended],
     languageOptions: { ecmaVersion: 2022, globals: globals.browser },

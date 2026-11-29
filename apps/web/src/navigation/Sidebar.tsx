@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { X, Sun, Moon } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { NAV_GROUPS, ALL_NAV_ITEMS } from './navConfig';
+import { NAV_GROUPS } from './navConfig';
 import { useAppTheme } from '../lib/ThemeProvider';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
 
@@ -30,9 +30,6 @@ export const Sidebar = ({ isOpen, setIsOpen }: SidebarProps) => {
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [isOpen, setIsOpen]);
-
-  const numberOf = (key: string) =>
-    String(ALL_NAV_ITEMS.findIndex(item => item.key === key) + 1).padStart(2, '0');
 
   return (
     <AnimatePresence>
@@ -94,7 +91,6 @@ export const Sidebar = ({ isOpen, setIsOpen }: SidebarProps) => {
                         aria-current={active ? 'page' : undefined}
                         className={`reference-menu-link${active ? ' active' : ''}`}
                       >
-                        <span className="reference-menu-number">{numberOf(item.key)}</span>
                         <Icon size={17} aria-hidden="true" />
                         <span>{item.label}</span>
                       </NavLink>

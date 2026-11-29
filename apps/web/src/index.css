@@ -334,7 +334,7 @@ textarea:focus-visible,
 .reference-menu-link {
   display: grid;
   min-height: 52px;
-  grid-template-columns: 30px 22px 1fr;
+  grid-template-columns: 22px minmax(0, 1fr);
   align-items: center;
   gap: 12px;
   border-bottom: 1px solid var(--line);

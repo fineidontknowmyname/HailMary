@@ -18,7 +18,7 @@ interface AppLayoutProps {
   children: React.ReactNode;
 }
 
-const primaryNavigation = ['dashboard', 'path', 'missions', 'incubator', 'tutorials'];
+const primaryNavigation = ['library', 'tutorials', 'mock-tests', 'incubator', 'profile'];
 
 export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const { session, user } = useAuth();
@@ -86,7 +86,6 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
 
           <nav className="topnav-links" aria-label="Primary navigation">
             {ALL_NAV_ITEMS.filter(item => primaryNavigation.includes(item.key)).map(item => {
-              const number = String(ALL_NAV_ITEMS.findIndex(navItem => navItem.key === item.key) + 1).padStart(2, '0');
               const active = item.path === '/'
                 ? location.pathname === '/'
                 : location.pathname === item.path || location.pathname.startsWith(`${item.path}/`);
@@ -98,7 +97,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
                   aria-current={active ? 'page' : undefined}
                   className={({ isActive }) => `topnav-link${isActive ? ' active' : ''}`}
                 >
-                  {number} / {item.label}
+                  {item.label}
                 </NavLink>
               );
             })}

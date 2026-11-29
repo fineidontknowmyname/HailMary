@@ -1,3 +1,4 @@
+import { portfolioPath } from '@hailmary/types/pageCatalog.cjs';
 import { requestAuth } from '../auth/authFlow';
 import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Copy, ExternalLink, Loader2, User, Briefcase, Folder } from 'lucide-react';
@@ -104,7 +105,7 @@ export default function PortfolioPage() {
     );
   }, [profile?.username]);
 
-  const shareableLink = username ? `${window.location.origin}/${username}` : '';
+  const shareableLink = username ? `${window.location.origin}${portfolioPath(username)}` : '';
 
   async function copyShareableLink() {
     try {
