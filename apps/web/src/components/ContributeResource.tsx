@@ -1,3 +1,4 @@
+import { RESOURCE_TYPES } from '@hailmary/types/resourceTaxonomy.cjs';
 import { useState } from 'react';
 import { ApiError, api } from '../lib/api';
 import { useAppTheme } from '../lib/ThemeProvider';
@@ -100,11 +101,7 @@ export default function ContributeResource() {
             className="reference-input"
             style={fieldStyle}
           >
-            <option value="course">Course</option>
-            <option value="video">Video</option>
-            <option value="doc">Documentation</option>
-            <option value="practice">Practice / Interactive</option>
-            <option value="project">Project Tutorial</option>
+            {RESOURCE_TYPES.map(type => <option key={type} value={type}>{type === 'doc' ? 'Documentation' : type === 'opensource' ? 'Open source' : type.charAt(0).toUpperCase() + type.slice(1)}</option>)}
           </select>
         </FormField>
 

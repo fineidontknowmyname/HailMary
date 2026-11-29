@@ -1,3 +1,4 @@
+import { normalizeResourceType, normalizeDepth } from '../../../packages/types/resourceTaxonomy.cjs';
 // Resource transformer - normalizes raw data from various sources
 export function normalizeResource(rawData: any, source: string) {
   const baseResource = {
@@ -5,6 +6,8 @@ export function normalizeResource(rawData: any, source: string) {
     description: rawData.description || rawData.summary || '',
     url: rawData.url || rawData.link || '',
     source,
+    type: normalizeResourceType(rawData.type),
+    depth: normalizeDepth(rawData.depth),
     difficulty: normalizeDifficulty(rawData.difficulty || rawData.level),
     category: normalizeCategory(rawData.category || rawData.domain),
     tags: normalizeTags(rawData.tags || []),
@@ -13,14 +16,16 @@ export function normalizeResource(rawData: any, source: string) {
   return baseResource;
 }
 
-function normalizeDifficulty(level: string): 'beginner' | 'intermediate' | 'advanced' {
-  const normalized = level.toLowerCase();
+function normalizeDifficulty(level: string): 'beginner' | 'intermediate' | 'advanced' | null {
+  const normalized = typeof level === 'string' ? level.toLowerCase() : '';
+  if (!normalized) return null;
   if (normalized.includes('beginner') || normalized.includes('basic')) return 'beginner';
   if (normalized.includes('advanced') || normalized.includes('expert')) return 'advanced';
-  return 'intermediate';
+  if (normalized.includes('intermediate') || normalized === 'medium') return 'intermediate';
+  return null;
 }
 
-function normalizeCategory(category: string): string {
+function normalizeCategory(category: string): string | null {
   const categoryMap: Record<string, string> = {
     web: 'Web Development',
     frontend: 'Web Development',
@@ -31,7 +36,7 @@ function normalizeCategory(category: string): string {
     devops: 'DevOps',
   };
 
-  return categoryMap[category.toLowerCase()] || category;
+  return categoryMap[typeof category === 'string' ? category.toLowerCase() : ''] || category || null;
 }
 
 function normalizeTags(tags: any): string[] {

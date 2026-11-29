@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo, useCallback, lazy, Suspense } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { requestAuth } from './auth/authFlow';
+import { filterResources, featuredResource, type DiscoveryFilters } from './lib/discovery';
+import { ResourceMetadata } from './components/ResourceMetadata';
 import { trackingDestination } from './lib/resourceAccess';
 import { ResourceActions } from './components/ResourceAccess';
 import { motion, AnimatePresence } from 'motion/react';
@@ -32,6 +34,9 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState(() => params.get('q') || '');
   const [selectedType, setSelectedType] = useState<string | null>(() => params.get('type'));
   const [selectedDepth, setSelectedDepth] = useState<string | null>(() => params.get('depth'));
+  const [selectedDomain, setSelectedDomain] = useState<string | null>(() => params.get('domain'));
+  const [selectedLanguage, setSelectedLanguage] = useState<string | null>(() => params.get('language'));
+  const [selectedLevel, setSelectedLevel] = useState<string | null>(() => params.get('level'));
   const [showProfile, setShowProfile] = useState(false);
   const [activeResource, setActiveResource] = useState<Intel | null>(null);
 
@@ -46,26 +51,28 @@ export default function App() {
     fetchIntel();
   }, [fetchIntel]);
 
-  const filteredIntel = useMemo(() => {
-    return intel.filter((item: Intel) => {
-      const matchesSearch =
-        searchQuery === '' ||
-        item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        item.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        (item.tags || []).some((tag: string) => tag.toLowerCase().includes(searchQuery.toLowerCase()));
-
-      const matchesType = !selectedType || item.type === selectedType;
-      const matchesDepth = !selectedDepth || item.depth === selectedDepth;
-
-      return matchesSearch && matchesType && matchesDepth;
-    });
-  }, [intel, searchQuery, selectedType, selectedDepth]);
+  const filters = useMemo<DiscoveryFilters>(() => ({ search: searchQuery, type: selectedType, depth: selectedDepth, domain: selectedDomain, language: selectedLanguage, level: selectedLevel }), [searchQuery, selectedType, selectedDepth, selectedDomain, selectedLanguage, selectedLevel]);
+  const filteredIntel = useMemo(() => filterResources(intel,filters), [intel,filters]);
+  const spotlight = useMemo(() => featuredResource(intel), [intel]);
+  const featured = spotlight.resource;
+  const changeFilter = (key: keyof DiscoveryFilters, value: string | null) => {
+    if (key === 'search') setSearchQuery(value || '');
+    else if (key === 'type') setSelectedType(value);
+    else if (key === 'depth') setSelectedDepth(value);
+    else if (key === 'domain') setSelectedDomain(value);
+    else if (key === 'language') setSelectedLanguage(value);
+    else setSelectedLevel(value);
+  };
+  const resetFilters = () => {
+    setSearchQuery(''); setSelectedType(null); setSelectedDepth(null); setSelectedDomain(null); setSelectedLanguage(null); setSelectedLevel(null);
+    const next = new URLSearchParams(params); for (const key of ['q','type','depth','domain','language','level']) next.delete(key); setParams(next,{ replace: true });
+  };
 
   const trackResource = useCallback((resource: Intel) => {
     if (!initialized) return;
     if (user) setActiveResource(resource);
-    else requestAuth('login', trackingDestination(resource.id, { search: searchQuery, type: selectedType, depth: selectedDepth }));
-  }, [initialized, user, searchQuery, selectedType, selectedDepth]);
+    else requestAuth('login', trackingDestination(resource.id, filters));
+  }, [initialized, user, filters]);
   const requestedStudy = params.get('study');
   const requestedResource = requestedStudy ? intel.find(item => item.id === requestedStudy) : null;
   useEffect(() => {
@@ -94,7 +101,7 @@ export default function App() {
               <span className="resource-red-dot" aria-hidden="true" />
               {isLoggedIn ? `WELCOME BACK / ${user?.email?.split('@')[0] ?? ''}` : 'FREE DEVELOPER RESOURCES / OPEN ACCESS'}
             </div>
-            <KineticHeading before="Every free dev resource." accent="One place." />
+            <KineticHeading before="Developer resources." accent="One place." />
           </div>
           <div className="resource-hero-bottom">
             <p>Courses, docs, YouTube tutorials, coding problems, and open source — curated for developers who want to learn deeply.</p>
@@ -110,13 +117,15 @@ export default function App() {
             <div className="resource-orbit-art" aria-hidden="true">
               <i /><i /><i />
             </div>
-            <span className="resource-feature-meta reference-label">{intel[0]?.type ?? 'HAILMARY LIBRARY'}</span>
-            <h2>{intel[0]?.title ?? 'Explore the library'}</h2>
-            <p>{intel[0]?.description ?? 'Browse learning resources and find your next topic to study.'}</p>
+            <span className="resource-feature-meta reference-label">{featured?.type ?? 'HAILMARY LIBRARY'}</span>
+            <h2>{featured?.title ?? 'Explore the library'}</h2>
+            <p>{featured?.description ?? 'Browse learning resources and find your next topic to study.'}</p>
             <span className="resource-feature-foot reference-label">
-              {intel[0] ? 'START STUDY SESSION ↗' : 'BROWSE RESOURCES'}
+              {featured ? 'OPEN ACCESS / OPTIONAL TRACKING' : 'BROWSE RESOURCES'}
             </span>
-            {intel[0] && <ResourceActions resource={intel[0]} onTrack={() => trackResource(intel[0])} checkingAuth={!initialized} />}
+            <p className="text-xs">{spotlight.reason}</p>
+            {featured && <ResourceMetadata resource={featured} />}
+            {featured && <ResourceActions resource={featured} onTrack={() => trackResource(featured)} checkingAuth={!initialized} />}
           </article>
           <div className="resource-feature-footnote reference-label">
             <span>CURATED LEARNING</span><span>REAL RESOURCES</span>
@@ -168,14 +177,8 @@ export default function App() {
           </div>
           <p>Filter by resource format or depth to find a useful next step.</p>
         </header>
-        <FilterBar
-          searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
-          selectedType={selectedType}
-          setSelectedType={setSelectedType}
-          selectedDepth={selectedDepth}
-          setSelectedDepth={setSelectedDepth}
-        />
+        <FilterBar resources={intel} filters={filters} onChange={changeFilter} onReset={resetFilters} />
+        {!isLoading && !error && <p role="status" aria-live="polite" className="text-sm py-4">{filteredIntel.length} matching {filteredIntel.length === 1 ? 'resource' : 'resources'} · {intel.length} total in catalog</p>}
       </section>
 
       <section className="resource-grid reference-shell" aria-label="Learning resources">
@@ -208,7 +211,8 @@ export default function App() {
               className="resource-grid-state"
               variants={fadeUp} initial="initial" animate="animate"
             >
-              <RequestState empty emptyMessage="No intel matches your current parameters." />
+              <RequestState empty emptyMessage="No resources match these filters. Try fewer filters or clear the search." />
+              <button type="button" className="reference-outline p-3 mt-4" onClick={resetFilters}>Clear filters and search</button>
             </motion.div>
           ) : (
             <motion.div

@@ -1,5 +1,6 @@
 import type { Intel } from '@hailmary/types';
 import { PlayCircle, FileText, Code, ExternalLink } from 'lucide-react';
+import { ResourceMetadata } from './ResourceMetadata';
 import { ResourceActions } from './ResourceAccess';
 import { useAppTheme } from '../lib/ThemeProvider';
 
@@ -37,6 +38,7 @@ export function IntelCard({ intel, onStartSession, checkingAuth }: IntelCardProp
           <p>{intel.understanding || 'Core concepts'}</p>
         </div>
       </div>
+      <ResourceMetadata resource={intel} />
       <div className="resource-card-foot">
         <span className="reference-label">RESOURCE / {intel.type}</span>
         <ResourceActions resource={intel} onTrack={onStartSession} checkingAuth={checkingAuth} />

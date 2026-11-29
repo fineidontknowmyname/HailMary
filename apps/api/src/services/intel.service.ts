@@ -1,3 +1,4 @@
+import { normalizeResourceType, normalizeDepth } from '@hailmary/types/resourceTaxonomy.cjs';
 import { supabase } from '../lib/supabase';
 import { Intel } from '@hailmary/types'; // Using our shared monorepo types
 
@@ -9,7 +10,7 @@ export const IntelService = {
   async getCuratedIntel(): Promise<Intel[]> {
     const { data, error } = await supabase
       .from('resources') // Keeping the actual DB table name as 'resources' per the schema
-      .select('id, title, description, understanding, depth, type, source, link, icon, color, tags, domains, difficulty, format, badge, video_id, playlist_id, channel_name, thumbnail_url, status, created_at')
+      .select('id, title, description, understanding, depth, type, source, link, icon, color, tags, domains, difficulty, format, badge, video_id, playlist_id, channel_name, thumbnail_url, status, created_at, curation, legacy_type, legacy_depth')
       .eq('status', 'approved')
       .order('title', { ascending: true });
 
@@ -17,7 +18,7 @@ export const IntelService = {
       throw new Error(`Database error: ${error.message}`);
     }
 
-    return data as Intel[];
+    return (data || []).map(row => ({ ...row, type: normalizeResourceType(row.type) ?? row.type, depth: normalizeDepth(row.depth) ?? row.depth })) as Intel[];
   },
 
   /**

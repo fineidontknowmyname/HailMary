@@ -114,7 +114,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
               aria-label="Open navigation menu"
             >
               <Menu size={14} aria-hidden="true" />
-              MENU
+              <span className="menu-label">Menu</span>
             </button>
             <button
               type="button"
@@ -137,6 +137,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         </div>
       </header>
 
+      <div className="app-content-scroll">
       <main id="main-content" tabIndex={-1} className="app-main">
         <ApiConnectionNotice key={user?.id ?? 'guest'} ownerId={user?.id ?? null} />
         {user && !blockForMFA && <SessionRecovery key={user.id} user={user} />}
@@ -148,9 +149,10 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         ) : children}
       </main>
       <footer className="app-footer">
-        <span>PROJECT HAIL MARY · ALL INTEL IS FREE</span>
+        <span>PROJECT HAIL MARY · PUBLIC RESOURCE CATALOG</span>
         <nav aria-label="Legal"><Link to="/legal/terms" className="underline mr-4">Terms of Service</Link><Link to="/legal/privacy" className="underline">Privacy Notice</Link></nav>
       </footer>
+      </div>
     </div>
   );
 };

@@ -11,6 +11,7 @@ import App from './App';
 import { useAppTheme } from './lib/ThemeProvider';
 import './AppRouter.css';
 
+const ResourceReportPage = lazy(() => import('./pages/ResourceReportPage'));
 const AuthFlowPage = lazy(() => import('./pages/AuthFlowPage'));
 const PolicyPage = lazy(() => import('./pages/PolicyPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
@@ -174,6 +175,7 @@ export function AppRouter() {
             <Route path="/auth/recovery" element={<AuthFlowPage kind="recovery" />} />
             <Route path="/legal/terms" element={<PageWrapper><PolicyPage kind="terms" /></PageWrapper>} />
             <Route path="/legal/privacy" element={<PageWrapper><PolicyPage kind="privacy" /></PageWrapper>} />
+            <Route path="/resources/report" element={<ResourceReportPage />} />
             <Route path="/contribute" element={<PageWrapper><ContributeResource /></PageWrapper>} />
 
           </Route>

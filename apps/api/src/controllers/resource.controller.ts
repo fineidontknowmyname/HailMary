@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { supabase } from '../lib/supabase';
-import { catchAsync } from '../middleware/errorHandler';
+import { requireApprovedResources } from '../lib/resourceReferences';
+import { ApiError, catchAsync } from '../middleware/errorHandler';
 import { validateUpload } from '../middleware/validation';
 import { validateUploadFile } from '../lib/uploadValidation';
 import type { AuthenticatedRequest } from '../types/express';
@@ -33,4 +34,23 @@ export const contributeResource = catchAsync<AuthenticatedRequest>(async (req, r
   const { error } = await supabase.from('resources').insert({ title, link, type, description, status: 'pending', submitted_by: req.user.id });
   if (error) throw error;
   res.status(201).json({ success: true, data: null });
+});
+
+export const reportResource = catchAsync<AuthenticatedRequest>(async (req, res) => {
+  const { resource_id, request_id, reason, details = '' } = req.body;
+  const reports = () => supabase.from('resource_link_reports');
+  const saved = await reports().select('id, resource_id, reason, details').eq('reporter_id', req.user.id).eq('request_id', request_id).maybeSingle();
+  if (saved.error) throw saved.error;
+  const replay = (row: { id: string; resource_id: string; reason: string; details: string }) => {
+    if (row.resource_id.toLowerCase() !== resource_id.toLowerCase() || row.reason !== reason || row.details !== details) throw new ApiError(409, 'REPORT_CONFLICT', 'This report request was already used. Start a new report for different details.');
+    res.json({ success: true, data: { id: row.id, status: 'received' } });
+  };
+  if (saved.data) { replay(saved.data); return; }
+  await requireApprovedResources([resource_id]);
+  const result = await reports().upsert({ resource_id, request_id, reason, details, reporter_id: req.user.id }, { onConflict: 'reporter_id,request_id', ignoreDuplicates: true }).select('id, resource_id, reason, details').maybeSingle();
+  if (result.error) throw result.error;
+  if (result.data) { replay(result.data); return; }
+  const existing = await reports().select('id, resource_id, reason, details').eq('reporter_id', req.user.id).eq('request_id', request_id).single();
+  if (existing.error) throw existing.error;
+  replay(existing.data);
 });

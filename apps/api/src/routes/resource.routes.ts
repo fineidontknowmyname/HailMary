@@ -1,7 +1,7 @@
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import multer from 'multer';
 import path from 'path';
-import { uploadResource, contributeResource } from '../controllers/resource.controller';
+import { uploadResource, contributeResource, reportResource } from '../controllers/resource.controller';
 import { requireAuth } from '../middleware/auth';
 import { createUserRateLimit } from '../middleware/aiRateLimit';
 import { ApiError } from '../middleware/errorHandler';
@@ -41,6 +41,7 @@ function handleUpload(req: Request, res: Response, next: NextFunction) {
 }
 
 router.post('/upload', requireAuth, handleUpload, uploadResource);
+router.post('/report', requireAuth, createUserRateLimit('resource-report-rate', 10, 60 * 60), reportResource);
 router.post('/contribute', requireAuth, contributeRateLimit, contributeResource);
 
 export default router;

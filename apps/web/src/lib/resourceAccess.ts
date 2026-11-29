@@ -7,11 +7,12 @@ export function resourceDestination(value: unknown, origin = window.location.ori
     return { href: url.href, external: url.origin !== origin, host: url.host };
   } catch { return null; }
 }
-export function trackingDestination(resourceId: string, filters: { search: string; type: string | null; depth: string | null }) {
+export function trackingDestination(resourceId: string, filters: { search: string; type: string | null; depth: string | null; domain?: string | null; language?: string | null; level?: string | null }) {
   const params = new URLSearchParams();
   params.set('study', resourceId);
   if (filters.search) params.set('q', filters.search);
   if (filters.type) params.set('type', filters.type);
   if (filters.depth) params.set('depth', filters.depth);
+  for (const key of ['domain','language','level'] as const) if (filters[key]) params.set(key, filters[key]!);
   return `/?${params.toString()}`;
 }

@@ -1,3 +1,4 @@
+import { RESOURCE_TYPES } from '@hailmary/types/resourceTaxonomy.cjs';
 import type { RequestHandler } from 'express';
 import { ApiError } from './errorHandler';
 
@@ -77,7 +78,8 @@ const schemas: Record<string, Schema> = {
   'PUT /profile': profile,
   'POST /projects': { ...project, title: field(text(200, 1), true) }, 'PUT /projects/:id': project,
   'POST /education': education, 'POST /experience': experience,
-  'POST /resources/contribute': { title: field(text(200, 1), true), description: field(text(10000, 1), true), link: field(httpUrl, true), type: field(choice('course', 'doc', 'video', 'practice', 'project', 'roadmap', 'interview', 'opensource'), true) },
+  'POST /resources/contribute': { title: field(text(200, 1), true), description: field(text(10000, 1), true), link: field(httpUrl, true), type: field(choice(...RESOURCE_TYPES), true) },
+  'POST /resources/report': { resource_id: field(uuid, true), request_id: field(uuid, true), reason: field(choice('unavailable', 'wrong_destination', 'outdated', 'other'), true), details: field(text(1000)) },
   'POST /sessions/start': { resource_id: field(uuid, true), planned_minutes: field(number(1, 1440), true), request_id: field(uuid, true) },
   'POST /sessions/end': { session_id: field(uuid, true), resource_id: field(uuid), reported_minutes: field(number(0, 1440)), feeling: field(choice('great', 'neutral', 'stuck'), true) },
   'POST /sessions/heartbeat': { session_id: field(uuid, true) },
