@@ -806,3 +806,21 @@ GRANT SELECT ON public.resource_link_reports TO authenticated;
 GRANT ALL ON public.resource_link_reports TO service_role;
 CREATE POLICY resource_reports_owner_read ON public.resource_link_reports FOR SELECT TO authenticated USING (reporter_id=auth.uid());
 CREATE INDEX resource_reports_review_queue ON public.resource_link_reports(status,created_at);
+
+CREATE TABLE public.schema_migrations (
+  version text PRIMARY KEY,
+  applied_at timestamptz NOT NULL DEFAULT now()
+);
+REVOKE ALL ON public.schema_migrations FROM PUBLIC, anon, authenticated;
+INSERT INTO public.schema_migrations(version) VALUES
+  ('003_user_progress_verified_by.sql'),
+  ('004_learner_knowledge_state.sql'),
+  ('005_knowledge_state_struggle.sql'),
+  ('006_knowledge_state_misconception.sql'),
+  ('007_rls_policies.sql'),
+  ('008_portfolio_theme.sql'),
+  ('009_publication_privacy.sql'),
+  ('010_request_contract_support.sql'),
+  ('011_atomic_study_sessions.sql'),
+  ('012_assessment_evidence.sql'),
+  ('013_resource_discovery_curation.sql');

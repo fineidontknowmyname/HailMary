@@ -22,6 +22,10 @@ if (!source) {
 }
 
 const MIGRATIONS_DIR = join(__dirname, 'migrations');
+if (process.argv.slice(2).some(argument => argument !== '--status')) {
+  console.error('Unknown argument. Use --status for a read-only check, or no arguments to apply migrations.');
+  process.exit(1);
+}
 const statusOnly = process.argv.includes('--status');
 
 const connectionString = process.env.DATABASE_URL;
@@ -35,13 +39,10 @@ if (!connectionString) {
 function reportSource() {
   try {
     const u = new URL(connectionString);
-    const pw = decodeURIComponent(u.password || '');
-    const masked = pw.length <= 2 ? '*'.repeat(pw.length) : `${pw[0]}${'*'.repeat(pw.length - 2)}${pw.at(-1)}`;
     console.log(`DATABASE_URL from: ${source}`);
     console.log(`  host: ${u.hostname}:${u.port || 5432}`);
     console.log(`  user: ${u.username}`);
     console.log(`  db:   ${u.pathname.replace('/', '')}`);
-    console.log(`  password: ${masked} (${pw.length} chars)`);
   } catch {
     console.log('DATABASE_URL is not a valid URL — check for unencoded special characters in the password.');
   }
@@ -52,7 +53,7 @@ const migrationFiles = readdirSync(MIGRATIONS_DIR)
   .filter((f) => f.endsWith('.sql'))
   .sort();
 
-const client = new pg.Client({ connectionString });
+const client = new pg.Client({ connectionString, connectionTimeoutMillis: 10000 });
 
 async function main() {
   try {
@@ -71,18 +72,14 @@ async function main() {
     throw err;
   }
 
-  await client.query(`
-    CREATE TABLE IF NOT EXISTS schema_migrations (
-      version     text PRIMARY KEY,
-      applied_at  timestamptz NOT NULL DEFAULT now()
-    )
-  `);
-
-  const { rows } = await client.query('SELECT version FROM schema_migrations');
-  const applied = new Set(rows.map((r) => r.version));
-  const pending = migrationFiles.filter((f) => !applied.has(f));
-
   if (statusOnly) {
+    const ledger = await client.query("SELECT to_regclass('public.schema_migrations') AS ledger");
+    const { rows } = ledger.rows[0].ledger
+      ? await client.query('SELECT version FROM public.schema_migrations')
+      : { rows: [] };
+    const applied = new Set(rows.map((r) => r.version));
+    const pending = migrationFiles.filter((f) => !applied.has(f));
+    if (!ledger.rows[0].ledger) console.log('No migration ledger exists. Verify the baseline before applying migrations.');
     console.log('Applied:');
     migrationFiles.filter((f) => applied.has(f)).forEach((f) => console.log(`  ok  ${f}`));
     console.log('Pending:');
@@ -90,6 +87,23 @@ async function main() {
     if (pending.length === 0) console.log('  (none)');
     return;
   }
+
+  await client.query("SET lock_timeout = '10s'");
+  await client.query('SELECT pg_advisory_lock(113013)');
+  const baseline = await client.query("SELECT to_regclass('public.schema_migrations') AS ledger, to_regclass('public.assessment_attempts') AS assessment");
+  if (!baseline.rows[0].ledger && baseline.rows[0].assessment) {
+    throw new Error('This schema already contains assessment migrations but has no migration ledger. Reconcile its history before applying migrations; do not replay the schema snapshot.');
+  }
+  await client.query(`
+    CREATE TABLE IF NOT EXISTS public.schema_migrations (
+      version     text PRIMARY KEY,
+      applied_at  timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await client.query('REVOKE ALL ON public.schema_migrations FROM PUBLIC, anon, authenticated');
+  const { rows } = await client.query('SELECT version FROM public.schema_migrations');
+  const applied = new Set(rows.map((r) => r.version));
+  const pending = migrationFiles.filter((f) => !applied.has(f));
 
   if (pending.length === 0) {
     console.log('No pending migrations.');
@@ -102,14 +116,14 @@ async function main() {
     try {
       await client.query('BEGIN');
       await client.query(sql);
-      await client.query('INSERT INTO schema_migrations (version) VALUES ($1)', [file]);
+      await client.query('INSERT INTO public.schema_migrations (version) VALUES ($1)', [file]);
       await client.query('COMMIT');
       console.log('ok');
     } catch (err) {
       await client.query('ROLLBACK');
       console.log('FAILED');
       console.error(err.message);
-      process.exit(1);
+      throw err;
     }
   }
 
@@ -119,6 +133,6 @@ async function main() {
 main()
   .catch((err) => {
     console.error(err);
-    process.exit(1);
+    process.exitCode = 1;
   })
   .finally(() => client.end());
