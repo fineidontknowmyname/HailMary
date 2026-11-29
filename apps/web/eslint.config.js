@@ -24,6 +24,11 @@ export default defineConfig([
     },
   },
   {
+    files: ['public/tutorials/hailmary-guide.js'],
+    extends: [js.configs.recommended],
+    languageOptions: { ecmaVersion: 2022, globals: globals.browser },
+  },
+  {
     files: ['src/lib/ThemeProvider.tsx'],
     rules: {
       'react-refresh/only-export-components': 'off',
