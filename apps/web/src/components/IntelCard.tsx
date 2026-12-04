@@ -1,13 +1,16 @@
 import type { Intel } from '@hailmary/types';
 import { PlayCircle, FileText, Code, ExternalLink } from 'lucide-react';
+import { ResourceMetadata } from './ResourceMetadata';
+import { ResourceActions } from './ResourceAccess';
 import { useAppTheme } from '../lib/ThemeProvider';
 
 interface IntelCardProps {
   intel: Intel;
   onStartSession?: () => void;
+  checkingAuth?: boolean;
 }
 
-export function IntelCard({ intel, onStartSession }: IntelCardProps) {
+export function IntelCard({ intel, onStartSession, checkingAuth }: IntelCardProps) {
   const { theme } = useAppTheme();
   const icon = () => {
     switch (intel.type) {
@@ -35,11 +38,10 @@ export function IntelCard({ intel, onStartSession }: IntelCardProps) {
           <p>{intel.understanding || 'Core concepts'}</p>
         </div>
       </div>
+      <ResourceMetadata resource={intel} />
       <div className="resource-card-foot">
         <span className="reference-label">RESOURCE / {intel.type}</span>
-        <button type="button" className="reference-primary" onClick={onStartSession}>
-          Start study session ↗
-        </button>
+        <ResourceActions resource={intel} onTrack={onStartSession} checkingAuth={checkingAuth} />
       </div>
     </article>
   );

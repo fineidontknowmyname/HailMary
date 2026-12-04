@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { X, Send, Bot, Loader2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { api } from '../lib/api';
@@ -6,7 +6,7 @@ import type { Intel } from '@hailmary/types';
 import { backdropVariants, modalVariants, modalTransition } from '../lib/motion';
 import { useAppTheme } from '../lib/ThemeProvider';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
-import { StatusMessage } from './ui/StatusMessage';
+import { ApiErrorMessage } from './ui/ApiErrorMessage';
 
 interface DoubtSolverModalProps {
   intel: Intel;
@@ -18,7 +18,9 @@ export function DoubtSolverModal({ intel, onClose }: DoubtSolverModalProps) {
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const requestRef = useRef<AbortController | null>(null);
+  useEffect(() => () => requestRef.current?.abort(), []);
   const modalRef = useModalFocusTrap<HTMLDivElement>();
 
   useEffect(() => {
@@ -31,7 +33,9 @@ export function DoubtSolverModal({ intel, onClose }: DoubtSolverModalProps) {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!question.trim()) return;
+    if (!question.trim() || isLoading) return;
+    const controller = new AbortController();
+    requestRef.current = controller;
 
     setIsLoading(true);
     setError(null);
@@ -46,13 +50,13 @@ export function DoubtSolverModal({ intel, onClose }: DoubtSolverModalProps) {
           description: intel.description,
           tags: intel.tags
         }
-      });
+      }, { signal: controller.signal });
 
-      setAnswer(response);
+      if (!controller.signal.aborted) setAnswer(response);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to connect to AI core.');
+      if (!controller.signal.aborted) setError(err);
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) setIsLoading(false);
     }
   };
 
@@ -115,8 +119,8 @@ export function DoubtSolverModal({ intel, onClose }: DoubtSolverModalProps) {
             </div>
           )}
 
-          {error && (
-            <StatusMessage tone="error" message={error} />
+          {error != null && (
+            <ApiErrorMessage error={error} />
           )}
 
           {answer && (

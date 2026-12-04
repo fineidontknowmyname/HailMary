@@ -1,0 +1,753 @@
+{
+  "format": "hailmary-independent-engineer-integration-v1",
+  "phase": "P2.1",
+  "scope": "Preservation and integration contract; runtime not implemented",
+  "programmeId": "independent-engineer",
+  "sequencing": {
+    "authorization": "User requested skipping remaining Part 1 checks and starting Part 2 with the revised requirements.",
+    "part1Verification": "deferred-unverified",
+    "part1Passed": false,
+    "productionReleaseAuthorized": false
+  },
+  "routes": {
+    "root": "/learn/independent-engineer",
+    "orientation": "/learn/independent-engineer/orientation",
+    "lesson": "/learn/independent-engineer/lessons/:lessonId",
+    "task": "/learn/independent-engineer/lessons/:lessonId/tasks/:taskId",
+    "assessment": "/learn/independent-engineer/assessments/:assessmentId",
+    "revision": "/learn/independent-engineer/revision",
+    "records": "/learn/independent-engineer/records",
+    "journal": "/learn/independent-engineer/journal",
+    "bookmarks": "/learn/independent-engineer/bookmarks",
+    "references": "/learn/independent-engineer/references",
+    "arena": "/learn/independent-engineer/arena",
+    "cases": "/learn/independent-engineer/cases",
+    "settings": "/learn/independent-engineer/settings",
+    "registrationPhase": "P2.4",
+    "legacyMapping": "Use preservation-manifest.json legacyRoute/legacyKey mappings; do not mount old hash-router scripts.",
+    "existingHandleCompatibility": "Do not reserve or replace the root /learn portfolio handle; only register the exact programme namespace."
+  },
+  "navigation": {
+    "entry": "Learn > Independent Engineer; discovery links from Learning Path and Tutorials & Labs",
+    "resourcePaths": "Keep /path resource-ID paths intact; programme prerequisites/lesson tasks are separate.",
+    "practice": "Programme arena and assessments remain distinct from placement Mock Tests and Competitive Aptitude.",
+    "projects": "Explicit learner action links a programme case/capstone to Project Incubator.",
+    "profile": "Private programme records may be summarized in existing learning views; publication remains explicit."
+  },
+  "modes": {
+    "practice": {
+      "instructions": "Always visible",
+      "workedExample": "Separate problem; available before submission",
+      "activeTaskHelp": "After a submitted attempt under the declared assistance policy",
+      "protectedAssessment": false
+    },
+    "controlledAssessment": {
+      "answerRelease": "Server-owned state and release policy; never public manifest, browser hiding or import flags",
+      "externalHelp": "Cannot guarantee that external help was absent",
+      "offline": "Do not claim controlled evidence offline"
+    },
+    "reconstruction": {
+      "referencePanel": "Hidden in reconstruction workspace; original exposure remains recorded",
+      "task": "Meaningful changed input, constraints, explanation or new application; do not make text re-entry the rubric"
+    },
+    "diagnostic": {
+      "orientation": "Optional short low-stakes starting guidance; does not gate programme access or imply job readiness",
+      "originalDay1": "All four original diagnostic tasks retained"
+    }
+  },
+  "lessonStructure": [
+    "problem",
+    "objectives-and-prerequisites",
+    "concept-brief",
+    "distinct-worked-example",
+    "independent-task",
+    "criterion-feedback",
+    "reconstruction-or-transfer",
+    "revision"
+  ],
+  "taskContract": [
+    "problem",
+    "given-inputs-or-data",
+    "desired-result-or-deliverable",
+    "constraints-and-assumptions",
+    "prerequisites-and-setup",
+    "submission-format",
+    "required-answer-sections",
+    "illustration",
+    "visible-rubric",
+    "assistance-policy",
+    "evaluation-method-and-limits"
+  ],
+  "submissionFormats": [
+    "pseudocode",
+    "reasoning",
+    "trace-or-table",
+    "diagram-with-text-description",
+    "query",
+    "shell-or-configuration",
+    "executable-implementation",
+    "project-artifact"
+  ],
+  "languagePolicy": "Pseudocode for algorithmic reasoning; actual commands, queries, configurations and executable artifacts when these are the assessed competency.",
+  "evidence": {
+    "reading": "Record separately from task participation",
+    "submissionStates": [
+      "draft",
+      "submitted"
+    ],
+    "evaluationStates": [
+      "unassessed",
+      "self-assessed",
+      "rubric-reviewed",
+      "evaluator-verified"
+    ],
+    "evaluationOutcomes": [
+      "not-yet-correct",
+      "partially-correct",
+      "meets-criteria"
+    ],
+    "contexts": [
+      "first-attempt",
+      "assisted-practice",
+      "reconstruction",
+      "transfer",
+      "revision",
+      "diagnostic",
+      "controlled-assessment"
+    ],
+    "assistance": [
+      "hint-level",
+      "full-solution-exposure",
+      "AI-help",
+      "declared-external-assistance"
+    ],
+    "requiredProvenance": [
+      "task-id",
+      "content-version",
+      "rubric-version",
+      "attempt-id",
+      "evaluation-method",
+      "reviewer-or-evaluator",
+      "criterion-results",
+      "current-assistance",
+      "prior-exposure",
+      "recorded-at"
+    ],
+    "forbiddenInferences": [
+      "read equals attempted",
+      "submitted equals correct",
+      "evaluated equals passed",
+      "solution viewed equals reconstructed",
+      "revision completed equals mastery",
+      "self-report equals verified",
+      "AI feedback equals executed tests",
+      "offline/imported equals controlled",
+      "readiness percentage equals hiring prediction"
+    ]
+  },
+  "revision": {
+    "intervalsCalendarDays": [
+      1,
+      3,
+      7,
+      14,
+      30
+    ],
+    "anchor": "First submitted learning attempt for the source task, regardless of correctness",
+    "timeZone": "Store learner zone and schedule version; zone changes require an explicit future-date reschedule event.",
+    "workload": "Learner pacing caps the suggested daily queue by tasks or effort; retain full due/overdue totals, explicit deferrals and estimated-effort uncertainty.",
+    "recovery": "Incorrect/assisted review offers next-day remediation; restart is explicit and retains the old sequence.",
+    "evidence": "Separate review occurrence and revision attempt, immutable history and idempotent completion; no silent overdue deletion."
+  },
+  "draftRecovery": {
+    "deliveryPhases": [
+      "P2.3",
+      "P2.5"
+    ],
+    "requirements": [
+      "automatic bounded draft saving",
+      "visible saving/saved/failed status",
+      "last acknowledged server save distinct from local draft",
+      "reload/navigation recovery",
+      "owner-and-guest separation",
+      "conflict visibility",
+      "safe account-switch/logout behavior",
+      "manual retry after uncertain writes"
+    ],
+    "fullOfflineSyncPhase": "P2.13"
+  },
+  "earlyPilot": {
+    "afterPhase": "P2.6",
+    "additionalPhase": false,
+    "scope": "Day 0, a foundation lesson and a checkpoint loop; review comprehension, answer format, hint eligibility and changed-problem reconstruction before building the remaining support features.",
+    "evidence": "Observed learner feedback where available; simulated handler/browser checks are separately labelled.",
+    "fullPilot": "P2.9 remains Day 0 plus Days 1-7 including revision and recovery."
+  },
+  "portability": {
+    "legacyVersion": "ie-community-v3",
+    "identity": "Retain canonical IDs and legacy mappings; source version changes do not rename existing tasks.",
+    "import": "Preview/validate legacy IDs, content versions, dates, history, bookmarks and ownership before merge; preserve original import and unresolved rows.",
+    "trust": "Imported local work remains local/self-reported; never fabricate independence, historical dates, server scores or evaluation tokens."
+  },
+  "privacy": {
+    "public": [
+      "released lesson material",
+      "distinct worked examples",
+      "references",
+      "rubrics"
+    ],
+    "private": [
+      "drafts",
+      "submitted attempts",
+      "journals",
+      "diagnostic results",
+      "assistance history",
+      "evaluations"
+    ],
+    "protected": [
+      "unreleased assessment answers",
+      "grading keys",
+      "evaluation tokens"
+    ],
+    "publication": "Explicit saved preview/publish/revoke through existing HailMary boundaries; private learning text is not a public portfolio default.",
+    "hosting": "No arbitrary learner-code execution in the main API; any hosted runner is separate scope."
+  },
+  "regressionProtection": [
+    "Library and discovery",
+    "public resource access",
+    "auth and recovery",
+    "resource tracking/session timing",
+    "placement assessments",
+    "Learning Path resource lists",
+    "project CRUD",
+    "portfolio visibility",
+    "resume export",
+    "API contracts",
+    "owner isolation",
+    "shared theme/navigation",
+    "standalone tutorial URLs"
+  ],
+  "features": [
+    {
+      "id": "F01",
+      "title": "Three curriculum parts",
+      "source": "app.js part(n), lessons.js",
+      "destination": "Programme overview and ordered parts",
+      "disposition": "adapted",
+      "phases": [
+        "P2.4",
+        "P2.10"
+      ],
+      "acceptance": "All three 30-lesson parts remain available; order is not a promise of 90 calendar days.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F02",
+      "title": "Original lessons and module grouping",
+      "source": "lessons.js final patched records",
+      "destination": "Native lesson reader",
+      "disposition": "expanded",
+      "phases": [
+        "P2.2",
+        "P2.4",
+        "P2.10"
+      ],
+      "acceptance": "All 90 preservation lesson IDs have calibrated delivered records.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F03",
+      "title": "Goals and concept briefs",
+      "source": "lessons.js goal/concept",
+      "destination": "Lesson objectives, prerequisites and problem context",
+      "disposition": "expanded",
+      "phases": [
+        "P2.2",
+        "P2.10"
+      ],
+      "acceptance": "Competencies and required prior knowledge are explicit.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F04",
+      "title": "Original worked-example fields",
+      "source": "lessons.js example",
+      "destination": "Separate problem walkthroughs",
+      "disposition": "expanded",
+      "phases": [
+        "P2.2",
+        "P2.4",
+        "P2.10"
+      ],
+      "acceptance": "Examples cannot be copied as answers to the active practice task; 27 qualifying pseudocode walkthroughs are reviewed.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F05",
+      "title": "Course tasks, illustrations, hints and solutions",
+      "source": "lessons.js tasks",
+      "destination": "Task workspace and policy-controlled help",
+      "disposition": "adapted",
+      "phases": [
+        "P2.2",
+        "P2.5",
+        "P2.6"
+      ],
+      "acceptance": "All 272 task identities and source fields retain explicit mappings.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F06",
+      "title": "Primary and extra references",
+      "source": "lessons.js ref/extraRefs",
+      "destination": "Lesson references and handbook",
+      "disposition": "adapted",
+      "phases": [
+        "P2.4",
+        "P2.10"
+      ],
+      "acceptance": "All 97 reference occurrences retain their lesson relationship; link health is separately reviewed.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F07",
+      "title": "External practice links",
+      "source": "lessons.js practice",
+      "destination": "Lesson external practice",
+      "disposition": "adapted",
+      "phases": [
+        "P2.4",
+        "P2.10"
+      ],
+      "acceptance": "All 32 occurrences retain original destination and guidance; opening is not completion.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F08",
+      "title": "Original Day 1 diagnostic",
+      "source": "lessons.js day 1; app.js exam array",
+      "destination": "Optional starting assessment with declared policy",
+      "disposition": "corrected",
+      "phases": [
+        "P2.2",
+        "P2.6"
+      ],
+      "acceptance": "Retain all four original tasks; reconcile the patched 60-minute instructions and old 45-minute example.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F09",
+      "title": "Checkpoints, monthly and final assessments",
+      "source": "app.js exam array; lessons.js days 7/14/21/30/60/89/90",
+      "destination": "Programme assessments",
+      "disposition": "corrected",
+      "phases": [
+        "P2.2",
+        "P2.6"
+      ],
+      "acceptance": "Protected answer release and actual instructions agree; assessment roles remain separate from placement mock tests.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F10",
+      "title": "Day 84 timed contest",
+      "source": "lessons.js day 84; app.js task help rules",
+      "destination": "Timed practice mode",
+      "disposition": "corrected",
+      "phases": [
+        "P2.2",
+        "P2.6"
+      ],
+      "acceptance": "Reconcile no-AI/editorial instructions with actual help release; preserve its tasks.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F11",
+      "title": "Guest access without an account",
+      "source": "app.js state and home",
+      "destination": "Public reader and recoverable guest practice",
+      "disposition": "adapted",
+      "phases": [
+        "P2.3",
+        "P2.4",
+        "P2.5"
+      ],
+      "acceptance": "Reading and permitted local work need no account; no controlled/verified result is fabricated.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F12",
+      "title": "Independent and partial attempts",
+      "source": "app.js submit handler",
+      "destination": "Draft/submission workspace",
+      "disposition": "expanded",
+      "phases": [
+        "P2.3",
+        "P2.5"
+      ],
+      "acceptance": "Save partial reasoning or an explicit stuck report without treating length as correctness.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F13",
+      "title": "Attempt-first help eligibility",
+      "source": "app.js task/mtask help and handlers",
+      "destination": "Shared programme release policy",
+      "disposition": "corrected",
+      "phases": [
+        "P2.5",
+        "P2.6",
+        "P2.12"
+      ],
+      "acceptance": "Instructions and examples remain visible; submitted work unlocks only policy-permitted active-task assistance.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F14",
+      "title": "Graduated hint and solution exposure",
+      "source": "app.js hint/solution; mastery.js mtask",
+      "destination": "Assistance event history",
+      "disposition": "expanded",
+      "phases": [
+        "P2.3",
+        "P2.5"
+      ],
+      "acceptance": "Retain hint levels, full-solution access, content version and exposure time.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F15",
+      "title": "Reconstruction after exposure",
+      "source": "app.js solution message and retry",
+      "destination": "Changed-problem reconstruction workspace",
+      "disposition": "expanded",
+      "phases": [
+        "P2.2",
+        "P2.5",
+        "P2.6"
+      ],
+      "acceptance": "Explain, derive, redraw or solve a meaningful variation; record previous exposure and rubric feedback.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F16",
+      "title": "Self-evaluation choices",
+      "source": "app.js outcome selector",
+      "destination": "Separate self-assessment and evaluation fields",
+      "disposition": "corrected",
+      "phases": [
+        "P2.3",
+        "P2.6",
+        "P2.8"
+      ],
+      "acceptance": "Self-rating never becomes evaluator-verified correctness.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F17",
+      "title": "Retry and retained history",
+      "source": "app.js retry/state.history",
+      "destination": "Immutable submitted attempts and linked retries",
+      "disposition": "expanded",
+      "phases": [
+        "P2.3",
+        "P2.5",
+        "P2.7"
+      ],
+      "acceptance": "A retry does not replace or erase the original attempt/exposure.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F18",
+      "title": "Local persistence and save failures",
+      "source": "app.js save()",
+      "destination": "Autosaved drafts and explicit save/recovery status",
+      "disposition": "expanded",
+      "phases": [
+        "P2.3",
+        "P2.5"
+      ],
+      "acceptance": "Refresh/navigation/failure recovery is implemented before journals or full offline sync.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F19",
+      "title": "Progress export",
+      "source": "app.js export",
+      "destination": "Versioned learning-record export",
+      "disposition": "expanded",
+      "phases": [
+        "P2.7"
+      ],
+      "acceptance": "Preserve original identities, local provenance, attempts/history and assistance.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F20",
+      "title": "Progress import and replacement confirmation",
+      "source": "app.js import; community.js validProgress",
+      "destination": "Validated preview/merge/recovery import",
+      "disposition": "corrected",
+      "phases": [
+        "P2.7"
+      ],
+      "acceptance": "Unknown IDs, invalid dates, duplicate entries and forged evidence cannot silently overwrite stronger records.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F21",
+      "title": "Learning preferences",
+      "source": "community.js profile",
+      "destination": "Programme-scoped preferences",
+      "disposition": "adapted",
+      "phases": [
+        "P2.3",
+        "P2.7"
+      ],
+      "acceptance": "Retain four levels, eight interests and four daily-hour choices as legacy mappings; no automatic curriculum-change claim.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F22",
+      "title": "Learning journal",
+      "source": "community.js journal",
+      "destination": "Private programme journal/Mission Log detail",
+      "disposition": "adapted",
+      "phases": [
+        "P2.7"
+      ],
+      "acceptance": "Keep dated reflections private, recoverable and portable.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F23",
+      "title": "Lesson bookmarks",
+      "source": "app.js bookmark; community.js journal",
+      "destination": "Native lesson/reference bookmarks",
+      "disposition": "expanded",
+      "phases": [
+        "P2.7"
+      ],
+      "acceptance": "Map original day IDs and keep account/guest ownership distinct.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F24",
+      "title": "Glossary",
+      "source": "community.js glossary",
+      "destination": "Programme glossary",
+      "disposition": "adapted",
+      "phases": [
+        "P2.4",
+        "P2.10"
+      ],
+      "acceptance": "Preserve all 14 terms and definitions with calibrated lesson links.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F25",
+      "title": "Fixed algorithm traces",
+      "source": "community.js visualData/visualPage/bindVisual",
+      "destination": "Accessible worked traces",
+      "disposition": "corrected",
+      "phases": [
+        "P2.4",
+        "P2.10"
+      ],
+      "acceptance": "Retain binary search, bubble sort and prefix sums with all 13 steps; do not label them an arbitrary-code simulator.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F26",
+      "title": "Mastery-centre entry and navigation",
+      "source": "mastery.js masteryPage",
+      "destination": "Programme learning-record/reference navigation",
+      "disposition": "adapted",
+      "phases": [
+        "P2.4",
+        "P2.8"
+      ],
+      "acceptance": "Use one HailMary shell; do not create a competing account/dashboard.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F27",
+      "title": "Competency buckets",
+      "source": "mastery.js masteryTopics/radar",
+      "destination": "Task-to-skill evidence summaries",
+      "disposition": "corrected",
+      "phases": [
+        "P2.2",
+        "P2.8"
+      ],
+      "acceptance": "Replace broad day ranges with observed task-level evidence; retain source topic provenance.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F28",
+      "title": "Self-rated independent percentage",
+      "source": "mastery.js mscore/radar",
+      "destination": "Evidence counts with outcome, conditions, assistance and recency",
+      "disposition": "corrected",
+      "phases": [
+        "P2.6",
+        "P2.8"
+      ],
+      "acceptance": "No unsupported mastery percentage or job-readiness certification; do not reintroduce a global tracker.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F29",
+      "title": "Original one/seven-day revision policy",
+      "source": "mastery.js mdue/revision",
+      "destination": "Versioned 1/3/7/14/30-day review queue",
+      "disposition": "expanded",
+      "phases": [
+        "P2.3",
+        "P2.8"
+      ],
+      "acceptance": "Anchor on first submitted task attempt; preserve overdue/deferred/recovery occurrences and revision evidence.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F30",
+      "title": "Engineering arena",
+      "source": "mastery.js arena/mtask",
+      "destination": "Programme engineering arena under Practice",
+      "disposition": "expanded",
+      "phases": [
+        "P2.11"
+      ],
+      "acceptance": "Retain all seven prompt IDs, reasoning, illustrations, hints and solutions; add appropriate artifact/trade-off rubrics.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F31",
+      "title": "Engineering case studies",
+      "source": "mastery.js projects/mtask",
+      "destination": "Optional Project Incubator briefs",
+      "disposition": "expanded",
+      "phases": [
+        "P2.11"
+      ],
+      "acceptance": "Retain all six case IDs and source fields; project creation requires learner action.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F32",
+      "title": "Capstone sequence",
+      "source": "lessons.js days 72-75",
+      "destination": "Programme-linked learner project milestones",
+      "disposition": "expanded",
+      "phases": [
+        "P2.10",
+        "P2.11"
+      ],
+      "acceptance": "Preserve four original lessons and their 12 tasks inside the 272 count.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F33",
+      "title": "Engineering handbook",
+      "source": "mastery.js handbook",
+      "destination": "Topic-indexed programme references",
+      "disposition": "expanded",
+      "phases": [
+        "P2.10"
+      ],
+      "acceptance": "Retain original groupings and references, and account for all lessons omitted by old day ranges.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F34",
+      "title": "Career evidence",
+      "source": "mastery.js career",
+      "destination": "Evidence bundles linked to portfolio/resume choices",
+      "disposition": "corrected",
+      "phases": [
+        "P2.8",
+        "P2.11"
+      ],
+      "acceptance": "Retain six role bundles; require real artifacts and transparent gaps, without hiring predictions.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F35",
+      "title": "Competency/evidence report export",
+      "source": "mastery.js report",
+      "destination": "Versioned evidence export",
+      "disposition": "expanded",
+      "phases": [
+        "P2.7",
+        "P2.11"
+      ],
+      "acceptance": "Include conditions/provenance and keep self-report distinct from objective outcomes.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F36",
+      "title": "Theme preference",
+      "source": "app.js theme; style.css",
+      "destination": "Shared HailMary theme",
+      "disposition": "adapted",
+      "phases": [
+        "P2.4",
+        "P2.7"
+      ],
+      "acceptance": "One theme preference; legacy preference import cannot corrupt account settings.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F37",
+      "title": "Skip link, focus and reduced motion",
+      "source": "index.html; style.css",
+      "destination": "Native accessible programme shell",
+      "disposition": "expanded",
+      "phases": [
+        "P2.4",
+        "P2.14"
+      ],
+      "acceptance": "Keyboard/touch/focus/reflow and screen-reader evidence; no global style collisions.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F38",
+      "title": "Home, parts and previous/next lesson navigation",
+      "source": "app.js hash routing",
+      "destination": "Canonical programme routes with legacy mapping",
+      "disposition": "adapted",
+      "phases": [
+        "P2.4"
+      ],
+      "acceptance": "Direct links, reload and Back retain context; validate unknown lesson/task IDs.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F39",
+      "title": "Service-worker offline shell",
+      "source": "sw.js; app.js registration",
+      "destination": "Programme-scoped public content and draft recovery",
+      "disposition": "corrected",
+      "phases": [
+        "P2.13"
+      ],
+      "acceptance": "No legacy service worker registration; exclude protected answers/private API responses and define update/logout/conflict recovery.",
+      "delivery": "not-implemented"
+    },
+    {
+      "id": "F40",
+      "title": "No-certification / honest evidence framing",
+      "source": "app.js home; mastery.js notices",
+      "destination": "All learning/evidence surfaces",
+      "disposition": "unchanged-behavior",
+      "phases": [
+        "P2.4",
+        "P2.6",
+        "P2.8",
+        "P2.11"
+      ],
+      "acceptance": "Time, attendance, self-rating and AI feedback do not establish correctness or job readiness.",
+      "delivery": "not-implemented"
+    }
+  ]
+}

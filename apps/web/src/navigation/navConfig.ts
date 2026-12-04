@@ -36,95 +36,25 @@ export interface NavGroup {
  *  Order here matches the render order in the Sidebar.
  * ----------------------------------------------------------------------- */
 export const NAV_GROUPS: NavGroup[] = [
-  {
-    items: [
-      {
-        key: 'dashboard',
-        label: 'Dashboard',
-        path: '/',
-        icon: LayoutDashboard,
-        description: 'Home & progress overview',
-      },
-      {
-        key: 'profile',
-        label: 'Profile',
-        path: '/profile',
-        icon: UserCircle2,
-        description: 'User settings and stats',
-      },
-      {
-        key: 'missions',
-        label: 'Mission Log',
-        path: '/missions',
-        icon: Target,
-        description: 'Completed resources and verification status',
-      },
-    ],
-  },
-  {
-    heading: 'Build',
-    items: [
-      {
-        key: 'incubator',
-        label: 'Project Incubator',
-        path: '/incubator',
-        icon: FolderKanban,
-        description: 'Track projects, log metrics, build your resume',
-      },
-      {
-        key: 'portfolio',
-        label: 'Portfolio Builder',
-        path: '/portfolio',
-        icon: Layers,
-        description: 'Project showcase builder',
-      },
-      {
-        key: 'resume',
-        label: 'Resume Generator',
-        path: '/resume',
-        icon: FileText,
-        description: 'ATS-friendly resume builder',
-      },
-    ],
-  },
-  {
-    heading: 'Practice',
-    items: [
-      {
-        key: 'mock-tests',
-        label: 'Mock Tests',
-        path: '/mock-tests',
-        icon: ClipboardList,
-        description: 'Corporate MCQ assessments',
-      },
-      {
-        key: 'aptitude',
-        label: 'Competitive Aptitude',
-        path: '/aptitude',
-        icon: Code2,
-        description: 'Coding & algorithmic prep',
-      },
-    ],
-  },
-  {
-    heading: 'Learn',
-    items: [
-      {
-        key: 'path',
-        label: 'Learning Path',
-        path: '/path',
-        icon: Route,
-        description: 'Your ordered route through the catalog',
-      },
-      {
-        key: 'tutorials',
-        label: 'Tutorials & Labs',
-        path: '/tutorials',
-        icon: BookOpen,
-        description: 'Interactive learning modules',
-      },
-    ],
-  },
+  { heading: 'Learn', items: [
+    { key: 'library', label: 'Library', path: '/', icon: LayoutDashboard, description: 'Public developer resources' },
+    { key: 'learn', label: 'Learning Studio', path: '/learn', icon: BookOpen, description: 'Learn, practise and build independent skills' },
+    { key: 'path', label: 'Learning Path', path: '/path', icon: Route, description: 'Your ordered route through the catalog' },
+    { key: 'tutorials', label: 'Tutorials & Labs', path: '/tutorials', icon: BookOpen, description: 'Practical developer guides' },
+  ] },
+  { heading: 'Practice', items: [
+    { key: 'mock-tests', label: 'Mock Tests', path: '/mock-tests', icon: ClipboardList, description: 'Multiple-choice assessments' },
+    { key: 'aptitude', label: 'Competitive Aptitude', path: '/aptitude', icon: Code2, description: 'Competitive aptitude assessments' },
+  ] },
+  { heading: 'Build', items: [
+    { key: 'incubator', label: 'Project Incubator', path: '/incubator', icon: FolderKanban, description: 'Develop and record your projects' },
+    { key: 'portfolio', label: 'Portfolio Builder', path: '/portfolio', icon: Layers, description: 'Choose your public project showcase' },
+    { key: 'resume', label: 'Resume Generator', path: '/resume', icon: FileText, description: 'Prepare a resume from saved work' },
+  ] },
+  { heading: 'Profile', items: [
+    { key: 'profile', label: 'Profile', path: '/profile', icon: UserCircle2, description: 'Account and profile settings' },
+    { key: 'missions', label: 'Mission Log', path: '/missions', icon: Target, description: 'Saved study and evidence history' },
+  ] },
 ];
 
 /** Flat list of all nav items — useful for route registration or search. */

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, PlayCircle, BrainCircuit, ShieldCheck } from 'lucide-react';
+import { X, Compass, ExternalLink, Clock, BrainCircuit, ArrowRight } from 'lucide-react';
 import { useAppTheme } from '../lib/ThemeProvider';
 
 const STORAGE_KEY = 'hailmary_onboarding_dismissed';
@@ -32,9 +32,11 @@ export function OnboardingCard({ completedCount }: OnboardingCardProps) {
   };
 
   const steps = [
-    [PlayCircle, 'Start a study session', 'Pick any resource below and commit to a block of time.'],
-    [BrainCircuit, 'Prove you understood it', 'When you finish, choose "I can explain this" and pass the Feynman checkpoint.'],
-    [ShieldCheck, 'It becomes a verified completion', 'Verified work shows in your Mission Log and resurfaces when it goes stale.'],
+    [Compass, 'Choose a topic', 'Use the search and filters to find a resource for your goal.'],
+    [ExternalLink, 'Open the resource', 'Use Open resource without signing in to HailMary. External sites may have their own requirements.'],
+    [Clock, 'Track if useful', 'Sign in and choose Track study session to save time and learning records.'],
+    [BrainCircuit, 'Reflect or assess', 'Explain what you learned or take an assessment. AI review, self-report, and server-graded results stay distinct.'],
+    [ArrowRight, 'Choose a next step', 'Review saved feedback and use your Mission Log or recommendations to decide what to practice next.'],
   ] as const;
 
   return (
@@ -46,7 +48,7 @@ export function OnboardingCard({ completedCount }: OnboardingCardProps) {
         <div>
           <h2 className="text-base font-bold" style={{ color: theme.heading }}>How HailMary works</h2>
           <p className="text-sm" style={{ color: theme.muted }}>
-            Completion here means you can explain it — not that you clicked a box.
+            Public resource access needs no HailMary account. Opening a link or tracking time does not demonstrate correctness.
           </p>
         </div>
         <button onClick={dismiss} aria-label="Dismiss" className="p-1" style={{ color: theme.muted }}>
@@ -54,7 +56,7 @@ export function OnboardingCard({ completedCount }: OnboardingCardProps) {
         </button>
       </div>
 
-      <ol className="flex flex-col gap-3 sm:flex-row">
+      <ol className="grid gap-4 sm:grid-cols-2">
         {steps.map(([Icon, title, desc], i) => (
           <li key={title} className="flex-1">
             <div className="flex items-center gap-2">

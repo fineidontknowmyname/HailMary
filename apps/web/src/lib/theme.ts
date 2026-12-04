@@ -38,7 +38,7 @@ const tokens = {
   accentSoftBg: 'var(--surface2)',
   electricText: 'var(--red)',
   inputBg: 'var(--surface)',
-  inputBorder: 'var(--line)',
+  inputBorder: 'var(--control-border)',
   shadowCard: 'var(--shadow)',
   shadowPanel: 'var(--shadow)',
 };

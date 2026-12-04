@@ -33,6 +33,9 @@ jobs:
       - name: Run type check
         run: pnpm run type-check
 
+      - name: Check curriculum preservation
+        run: pnpm run check:curriculum
+
       - name: Build
         env:
           VITE_SUPABASE_URL: https://placeholder.supabase.co

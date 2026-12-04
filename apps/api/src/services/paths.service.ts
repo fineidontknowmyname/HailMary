@@ -35,7 +35,7 @@ export const pathsService = {
       .overlaps('domains', [key])
       .limit(80);
 
-    if (error) throw new Error(error.message);
+    if (error) throw error;
 
     return ((data ?? []) as Intel[])
       .sort((a, b) => rank(a) - rank(b) || a.title.localeCompare(b.title))

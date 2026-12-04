@@ -31,7 +31,7 @@ export default function TutorialsAndLabs() {
     <div className="mx-auto max-w-5xl py-8 px-4 sm:px-6 lg:px-8">
       <div className="mb-10 flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
         <div>
-          <p className="reference-label">[ STUDY / 04 ]</p>
+          <p className="reference-label">[ LEARN ]</p>
           <h1 className="flex items-center gap-3 text-3xl font-bold" style={{ color: theme.heading }}>
             Tutorials & Labs
           </h1>

@@ -1,14 +1,15 @@
 import { Request, Response } from 'express';
-import { aiService } from '../services/aiService';
+import { aiService, FEYNMAN_EVALUATOR } from '../services/aiService';
 import type { AiMode } from '../services/aiService';
-import { catchAsync } from '../middleware/errorHandler';
+import { ApiError, catchAsync } from '../middleware/errorHandler';
 import { supabase } from '../lib/supabase';
-import { knowledgeState } from '../services/knowledgeState.service';
+import { evidenceRpc } from '../services/evidenceRpc';
+import { createHash } from 'node:crypto';
 import type { AuthenticatedRequest } from '../types/express';
 
 const VALID_MODES: AiMode[] = ['tutor', 'debugger'];
 const MAX_QUESTION_LENGTH = 1000;
-const MAX_RESPONSE_LENGTH = 2000;
+
 
 export const AIController = {
   askDoubt: catchAsync(async (req: Request, res: Response) => {
@@ -35,54 +36,27 @@ export const AIController = {
 
     res.status(200).json({ success: true, data: answer });
   }),
-  getChallenge: catchAsync(async (req: Request, res: Response) => {
-    const { intelId, context } = req.body;
-
-    if (!intelId || !context) {
-      return res.status(400).json({ success: false, error: 'intelId and context are required' });
-    }
-
-    const challenge = await aiService.generateChallenge(intelId, context);
-    res.status(200).json({ success: true, data: challenge });
+  getChallenge: catchAsync<AuthenticatedRequest>(async (req, res) => {
+    const { data: resource, error } = await supabase.from('resources').select('id,title,description,tags').eq('id', req.body.intelId).eq('status','approved').maybeSingle();
+    if (error) throw error;
+    if (!resource) throw new ApiError(400, 'INVALID_REFERENCE', 'Resource not available.');
+    const context = { title: resource.title, description: resource.description ?? '', tags: resource.tags ?? [] };
+    const challenge = await aiService.generateChallenge(resource.id, context);
+    const data = await evidenceRpc('begin_assessment', {
+      p_user: req.user.id, p_request: req.body.request_id, p_kind: 'reflection', p_variant: null, p_resource: resource.id,
+      p_version: createHash('sha256').update(JSON.stringify({ context, challenge })).digest('hex'),
+      p_questions: [{ id: resource.id, question_text: challenge }], p_secret: { context }, p_duration: 86400,
+    });
+    res.set('Cache-Control','no-store');
+    res.json({ success: true, data: { attemptId: data.attemptId, challenge: data.questions[0].question_text, result: data.result, submittedResponse: data.submittedResponse } });
   }),
-
   submitFeynman: catchAsync<AuthenticatedRequest>(async (req, res) => {
-    const { intelId, challenge, response, context } = req.body;
-
-    if (!intelId || !challenge || !response || !context) {
-      return res.status(400).json({ success: false, error: 'Missing required evaluation parameters' });
-    }
-
-    if (typeof response !== 'string' || response.length > MAX_RESPONSE_LENGTH) {
-      return res.status(400).json({
-        success: false,
-        error: `response must be ${MAX_RESPONSE_LENGTH} characters or fewer`,
-      });
-    }
-
-    const evaluation = await aiService.evaluateFeynman(context, challenge, response);
-    const user = req.user;
-    const topics = await knowledgeState.resourceTopics(intelId);
-
-    if (evaluation.passed) {
-      const { error } = await supabase
-        .from('user_progress')
-        .upsert({
-          user_id: user.id,
-          resource_id: intelId,
-          completed_at: new Date().toISOString(),
-          challenge_completed: true,
-          feynman_response: response,
-          verified_by: evaluation.verifiedBy,
-        }, { onConflict: 'user_id,resource_id' });
-
-      if (error) throw new Error(error.message);
-
-      await knowledgeState.recordFeynman(user.id, topics, evaluation.verifiedBy);
-    } else {
-      await knowledgeState.recordStruggle(user.id, topics, evaluation.misconception);
-    }
-
-    res.status(200).json({ success: true, data: evaluation });
-  })
+    const claim = await evidenceRpc('claim_reflection', { p_user: req.user.id, p_attempt: req.body.attempt_id, p_response: req.body.response });
+    if (claim.result) { res.json({ success: true, data: claim.result }); return; }
+    const evaluation = await aiService.evaluateFeynman(claim.context, claim.challenge, claim.response);
+    const data = await evidenceRpc('finish_reflection', { p_user: req.user.id, p_attempt: req.body.attempt_id, p_token: claim.token,
+      p_evaluation: { ...evaluation, evaluator: evaluation.verifiedBy === 'ai' ? FEYNMAN_EVALUATOR : 'none' } });
+    res.set('Cache-Control','no-store');
+    res.json({ success: true, data });
+  }),
 };

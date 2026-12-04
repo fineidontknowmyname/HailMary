@@ -6,6 +6,7 @@ import { useAppTheme } from '../lib/ThemeProvider';
 import { api } from '../lib/api';
 import type { AssessmentAttempt, SectionRecommendation } from '@hailmary/types';
 import { StatusMessage } from './ui/StatusMessage';
+import { useAuthStore } from '../auth/authStore';
 
 function attemptAge(iso: string): string {
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
@@ -27,7 +28,7 @@ export interface AssessmentEngineProps {
 }
 
 function StartScreen({ variant }: { variant: 'mock' | 'codevita' }) {
-  const { startAssessment, error } = useAssessmentStore();
+  const { startAssessment, error, busy } = useAssessmentStore();
   const isMock = variant === 'mock';
   const [history, setHistory] = useState<AssessmentAttempt[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
@@ -75,7 +76,7 @@ function StartScreen({ variant }: { variant: 'mock' | 'codevita' }) {
             ['🕐', 'Timed', 'The timer starts immediately. No pausing.'],
             ['📋', 'Curated', 'Carefully selected questions for your track.'],
             ['⚡', 'Auto-submit', 'When time runs out, your answers are submitted automatically.'],
-            ['🔒', 'No going back', 'You can skip and return, but cannot re-open the test.'],
+            ['🔒', 'Resume', 'Refresh can resume the same attempt. The server timer continues.'],
           ].map(([icon, title, desc]) => (
             <div key={title} className="assessment-rule-item">
               <span className="assessment-rule-icon">{icon}</span>
@@ -104,9 +105,9 @@ function StartScreen({ variant }: { variant: 'mock' | 'codevita' }) {
               const pct = h.totalQuestions > 0 ? Math.round((h.score / h.totalQuestions) * 100) : 0;
               return (
                 <div key={h.id} className="assessment-start-history-row">
-                  <span className="assessment-start-history-score">{pct}%</span>
+                  <span className="assessment-start-history-score">{h.evidenceType === 'ungraded_expired' ? 'Not graded' : `${pct}%`}</span>
                   <span className="assessment-start-history-detail">
-                    {h.score}/{h.totalQuestions} · {attemptAge(h.createdAt)}
+                    {h.score}/{h.totalQuestions} · {h.evidenceType === 'server_graded' ? 'Server graded' : h.evidenceType === 'ungraded_expired' ? 'Expired; not graded' : 'Legacy; unverified'} · {attemptAge(h.createdAt)}
                   </span>
                 </div>
               );
@@ -123,14 +124,16 @@ function StartScreen({ variant }: { variant: 'mock' | 'codevita' }) {
           {isMock ? (
             <button
               className="assessment-btn-primary"
-              onClick={() => startAssessment('mock')}
+              disabled={busy}
+              onClick={() => void startAssessment('mock')}
             >
               Start Mock (30m) →
             </button>
           ) : (
             <button
               className="assessment-btn-primary"
-              onClick={() => startAssessment('codevita')}
+              disabled={busy}
+              onClick={() => void startAssessment('codevita')}
             >
               Start CodeVita (45m) →
             </button>
@@ -145,7 +148,7 @@ function QuizInterface() {
   const {
     assessmentType, questions, answers, currentQuestionIndex, timeLeftSeconds,
     selectAnswer, nextQuestion, prevQuestion, jumpToQuestion,
-    skipQuestion, submitAssessment,
+    skipQuestion, submitAssessment, busy, error,
   } = useAssessmentStore();
 
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -246,13 +249,15 @@ function QuizInterface() {
 
           <button
             className="assessment-btn-submit"
-            onClick={submitAssessment}
+            disabled={busy}
+            onClick={() => void submitAssessment()}
           >
-            Submit Test
+            {busy ? 'Submitting...' : 'Submit Test'}
           </button>
         </aside>
 
         <main className="assessment-question-panel">
+          {error && <StatusMessage tone="error" message={error} />}
           <div className="assessment-question-meta">
             <span className={`assessment-difficulty assessment-difficulty--${q.difficulty}`}>
               {q.difficulty}
@@ -355,7 +360,7 @@ function ResultScreen() {
   const { percentageScore, totalCorrect, totalQuestions, timeTakenSeconds,
           sectionBreakdowns, gradedAnswers } = result;
 
-  const grade = percentageScore >= 85 ? 'Excellent' :
+  const grade = result.evidenceType !== 'server_graded' ? 'Not graded' : percentageScore >= 85 ? 'Excellent' :
                 percentageScore >= 70 ? 'Good' :
                 percentageScore >= 50 ? 'Average' : 'Needs Work';
 
@@ -365,9 +370,12 @@ function ResultScreen() {
 
   return (
     <div className="assessment-result-screen">
+      <StatusMessage tone="info" message={result.evidenceType === 'server_graded'
+        ? 'Server graded against the saved question snapshot. This is self-study evidence, not a proctored certification.'
+        : 'The server received this submission after the permitted window. Answers were not graded and no competency credit was awarded.'} />
       <div className="assessment-result-hero">
         <div className={`assessment-result-score ${gradeColor}`}>
-          {percentageScore}%
+          {result.evidenceType === 'server_graded' ? `${percentageScore}%` : 'Not graded'}
         </div>
         <h1 className="assessment-result-grade">{grade}</h1>
         <p className="assessment-result-summary">
@@ -482,9 +490,13 @@ function ResultScreen() {
   );
 }
 
-export function AssessmentEngine({ variant }: AssessmentEngineProps) {
+function AssessmentWorkspace({ variant }: AssessmentEngineProps) {
   const status = useAssessmentStore((s) => s.status);
   const { mode } = useAppTheme();
+  useEffect(() => {
+    const current = useAssessmentStore.getState();
+    if (current.assessmentType && current.assessmentType !== variant) current.resetAssessment();
+  }, [variant]);
 
   return (
     <div className="assessment-engine" data-theme={mode}>
@@ -493,6 +505,11 @@ export function AssessmentEngine({ variant }: AssessmentEngineProps) {
       {status === 'completed' && <ResultScreen />}
     </div>
   );
+}
+
+export function AssessmentEngine(props: AssessmentEngineProps) {
+  const owner = useAuthStore(state => state.user?.id);
+  return <AssessmentWorkspace key={`${owner ?? 'guest'}:${props.variant}`} {...props} />;
 }
 
 export default AssessmentEngine;

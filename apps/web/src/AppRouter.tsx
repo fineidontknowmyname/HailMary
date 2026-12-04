@@ -1,13 +1,22 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { Routes, Route, Outlet, useLocation } from 'react-router-dom';
+import { Routes, Route, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { MotionConfig } from 'motion/react';
 import { AppLayout } from './navigation/AppLayout';
+import { useAuthStore } from './auth/authStore';
+import { AuthGate } from './components/ui/AuthGate';
+import { RequestState } from './components/ui/RequestState';
+import { RouteMetadata } from './components/PageMetadata';
+import NotFoundPage from './pages/NotFoundPage';
+import { portfolioHandle } from '@hailmary/types/pageCatalog.cjs';
+import { StatusMessage } from './components/ui/StatusMessage';
 import { useAuth } from './auth/useAuth';
 import App from './App';
-import UpdatePasswordModal from './components/UpdatePasswordModal';
 import { useAppTheme } from './lib/ThemeProvider';
 import './AppRouter.css';
 
+const ResourceReportPage = lazy(() => import('./pages/ResourceReportPage'));
+const AuthFlowPage = lazy(() => import('./pages/AuthFlowPage'));
+const PolicyPage = lazy(() => import('./pages/PolicyPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const MissionLog = lazy(() => import('./pages/MissionLog'));
 const PathPage = lazy(() => import('./pages/PathPage'));
@@ -18,6 +27,7 @@ const IncubatorPage = lazy(() => import('./pages/IncubatorPage'));
 const PortfolioPage = lazy(() => import('./pages/PortfolioPage'));
 const PublicProfileView = lazy(() => import('./pages/PublicProfileView'));
 const ResumeBuilder = lazy(() => import('./pages/ResumeBuilder'));
+const LearningStudio = lazy(() => import('./pages/LearningStudio'));
 
 function RouteFallback() {
   const { theme } = useAppTheme();
@@ -32,63 +42,16 @@ function RouteFallback() {
 function PageWrapper({ children }: { children: React.ReactNode }) {
   return <div className="route-page">{children}</div>;
 }
-// ─── Placeholder pages for routes not yet built ────────────────────────────
-// Replace each with the real page component once built.
-
-function PlaceholderPage({ title }: { title: string }) {
-  const { theme } = useAppTheme();
-  return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center">
-      <div
-        className="flex h-16 w-16 items-center justify-center rounded-2xl border"
-        style={{ background: theme.cardBg, borderColor: theme.cardBorder }}
-      >
-        <span className="text-2xl">🚧</span>
-      </div>
-      <h1 className="text-2xl font-black" style={{ color: theme.heading }}>{title}</h1>
-      <p className="font-mono text-sm" style={{ color: theme.muted }}>This module is coming soon.</p>
-      <span
-        className="inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-mono"
-        style={{ borderColor: theme.accentBorder, background: theme.accentSoftBg, color: theme.accentText }}
-      >
-        <span className="h-1.5 w-1.5 rounded-full animate-pulse" style={{ background: theme.accentText }} />
-        Under active development
-      </span>
-    </div>
-  );
+function PortfolioRoute() {
+  const { pathname } = useLocation();
+  return portfolioHandle(pathname) ? <PublicProfileView /> : <AppLayout><NotFoundPage /></AppLayout>;
 }
 
 function RequireAuth({ children, title }: { children: React.ReactNode; title: string }) {
   const { isLoggedIn } = useAuth();
-  const { theme } = useAppTheme();
-
-  useEffect(() => {
-    if (!isLoggedIn) window.dispatchEvent(new Event('open-auth-modal'));
-  }, [isLoggedIn]);
-
-  if (isLoggedIn) return <>{children}</>;
-
-  return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 text-center">
-      <div
-        className="flex h-16 w-16 items-center justify-center rounded-2xl border"
-        style={{ background: theme.cardBg, borderColor: theme.cardBorder }}
-      >
-        <span className="text-2xl">🔒</span>
-      </div>
-      <h1 className="text-2xl font-black" style={{ color: theme.heading }}>{title}</h1>
-      <p className="font-mono text-sm" style={{ color: theme.muted }}>
-        Sign in or sign up to access this module.
-      </p>
-      <button
-        onClick={() => window.dispatchEvent(new Event('open-auth-modal'))}
-        className="inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-mono"
-        style={{ borderColor: theme.accentBorder, background: theme.accentSoftBg, color: theme.accentText }}
-      >
-        Sign in / Sign up →
-      </button>
-    </div>
-  );
+  const initialized = useAuthStore(state => state.initialized);
+  if (!initialized) return <RequestState loading />;
+  return isLoggedIn ? <>{children}</> : <AuthGate title={title} description="Sign in to save your progress and use this module. You can create an account from the sign-in dialog." />;
 }
 
 function DashboardLayout() {
@@ -99,26 +62,25 @@ function DashboardLayout() {
   );
 }
 
-/**
- * AppRouter — defines all client-side routes and wraps each page
- * inside the global <AppLayout> (Sidebar + main area).
- *
- * The <UpdatePasswordModal> is rendered **outside** <Routes> so it
- * intercepts any landing route when Supabase fires PASSWORD_RECOVERY.
- */
 export function AppRouter() {
   const { passwordRecoveryPending } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
+  const initialize = useAuthStore(state => state.initialize);
+  const initializationError = useAuthStore(state => state.initializationError);
+  useEffect(() => { void initialize(); }, [initialize]);
+  useEffect(() => { if (passwordRecoveryPending) navigate('/auth/recovery', { replace: true }); }, [passwordRecoveryPending, navigate]);
 
   return (
     <MotionConfig reducedMotion="user">
-      {/* ── Global password-recovery overlay ─────────────────────────── */}
-      {passwordRecoveryPending && <UpdatePasswordModal />}
+      <RouteMetadata />
+      {initializationError && <StatusMessage tone="error" message={initializationError} action={<button type="button" className="reference-outline p-2" onClick={() => void initialize()}>Retry sign-in check</button>} />}
 
       <Suspense fallback={<RouteFallback />}>
         <Routes location={location} key={location.pathname}>
 
           <Route element={<DashboardLayout />}>
+            <Route path="/learn" element={<PageWrapper><LearningStudio /></PageWrapper>} />
             {/* ── Dashboard (existing App component) ─────────────── */}
             <Route path="/" element={<PageWrapper><App /></PageWrapper>} />
 
@@ -153,7 +115,7 @@ export function AppRouter() {
             {/* ── Dedicated password-reset landing route ──────────── */}
             <Route
               path="/update-password"
-              element={<UpdatePasswordModal />}
+              element={<AuthFlowPage kind="recovery" />}
             />
 
             {/* ── Build section ──────────────────────────────────── */}
@@ -164,7 +126,7 @@ export function AppRouter() {
 
             {/* ── Practice section ───────────────────────────────── */}
             <Route
-              path="/mock-tests/*"
+              path="/mock-tests"
               element={
                 <PageWrapper>
                   <RequireAuth title="Mock Tests">
@@ -190,18 +152,25 @@ export function AppRouter() {
 
             {/* ── Learn section ──────────────────────────────────── */}
             <Route
-              path="/tutorials/*"
+              path="/tutorials"
               element={<PageWrapper><TutorialsAndLabs /></PageWrapper>}
             />
+            <Route path="/auth/sign-in" element={<AuthFlowPage kind="login" />} />
+            <Route path="/auth/callback" element={<AuthFlowPage kind="callback" />} />
+            <Route path="/auth/recovery" element={<AuthFlowPage kind="recovery" />} />
+            <Route path="/legal/terms" element={<PageWrapper><PolicyPage kind="terms" /></PageWrapper>} />
+            <Route path="/legal/privacy" element={<PageWrapper><PolicyPage kind="privacy" /></PageWrapper>} />
+            <Route path="/resources/report" element={<ResourceReportPage />} />
             <Route path="/contribute" element={<PageWrapper><ContributeResource /></PageWrapper>} />
 
           </Route>
 
           {/* ── Public Dynamic Route ────────────────────────────── */}
-          <Route path="/:username" element={<PageWrapper><PublicProfileView /></PageWrapper>} />
+          <Route path="/u/:username" element={<PageWrapper><PortfolioRoute /></PageWrapper>} />
+          <Route path="/:username" element={<PageWrapper><PortfolioRoute /></PageWrapper>} />
 
           {/* ── Global 404 fallback ─────────────────────────────── */}
-          <Route path="*" element={<PageWrapper><PlaceholderPage title="404 — Page Not Found" /></PageWrapper>} />
+          <Route path="*" element={<PageWrapper><AppLayout><NotFoundPage /></AppLayout></PageWrapper>} />
         </Routes>
       </Suspense>
     </MotionConfig>

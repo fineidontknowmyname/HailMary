@@ -1,3 +1,4 @@
+import { requestAuth } from '../auth/authFlow';
 import { useState, useEffect } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { api } from '../lib/api';
@@ -121,10 +122,10 @@ export default function ResumeBuilder() {
           Sign in to access the Anti-Slop Resume Engine.
         </p>
         <button
-          onClick={() => window.dispatchEvent(new Event('open-auth-modal'))}
+          onClick={() => requestAuth()}
           className="reference-primary px-6 py-3 text-sm font-bold"
         >
-          Initialize Session →
+          Sign in →
         </button>
       </div>
     );

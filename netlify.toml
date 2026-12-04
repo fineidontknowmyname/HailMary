@@ -9,9 +9,19 @@
   PNPM_VERSION = "10.28.1"
 
 [[redirects]]
-  from = "/*"
-  to = "/index.html"
+  from = "/u/:username"
+  to = "/portfolio-entry.html"
   status = 200
+
+[[redirects]]
+  from = "/:username"
+  to = "/portfolio-entry.html"
+  status = 200
+
+[[redirects]]
+  from = "/*"
+  to = "/404.html"
+  status = 404
 
 [[headers]]
   for = "/assets/*"

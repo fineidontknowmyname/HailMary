@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-guide="pstman">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Postman — Complete Developer Guide & Sandbox</title>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,700;1,300&family=Clash+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -797,8 +797,37 @@ footer span { color: var(--orange); }
   .var-grid { grid-template-columns: 1fr; }
 }
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="stylesheet" href="/tutorials/hailmary-guide.css">
+<script src="/tutorials/hailmary-guide.js"></script>
 </head>
 <body>
+<a class="guide-skip" href="#guide-reading">Skip to guide content</a>
+<header class="guide-platform-header">
+  <a class="guide-brand" href="/" aria-label="HailMary home">HailMary.</a>
+  <span class="guide-name">Postman guide</span>
+  <nav aria-label="HailMary guide navigation"><a href="/tutorials">Back to tutorials</a><a href="/">Home</a></nav>
+  <div class="guide-controls"><button id="guide-topics-toggle" type="button" aria-expanded="false" aria-controls="guide-topic-menu" aria-haspopup="dialog">Guide topics</button><button id="guide-theme-toggle" type="button" aria-label="Switch to dark mode">Dark theme</button></div>
+</header>
+<nav class="sidenav" id="guide-topic-menu"><button type="button" data-guide-menu-close aria-label="Close guide topics">Close topics</button>
+  <div class="nav-logo">
+    <div class="nav-logo-text">Postman Guide</div>
+    <div class="nav-logo-sub">Interactive Handbook</div>
+  </div>
+  <div class="nav-section-label">Getting Started</div>
+  <a href="#setup" class="nav-link active"><span class="nav-dot"></span>Setup & UI</a>
+  <a href="#requests" class="nav-link"><span class="nav-dot"></span>HTTP Requests</a>
+  <a href="#params" class="nav-link"><span class="nav-dot"></span>Parameters & Body</a>
+  <a href="#variables" class="nav-link"><span class="nav-dot"></span>Variables</a>
+  <div class="nav-section-label">Intermediate</div>
+  <a href="#auth" class="nav-link"><span class="nav-dot"></span>Authentication</a>
+  <a href="#scripting" class="nav-link"><span class="nav-dot"></span>Scripting</a>
+  <a href="#testing" class="nav-link"><span class="nav-dot"></span>Testing</a>
+  <div class="nav-section-label">Advanced</div>
+  <a href="#automation" class="nav-link"><span class="nav-dot"></span>Automation & CI/CD</a>
+</nav>
+<button type="button" class="guide-backdrop" aria-label="Close guide topics" tabindex="-1" hidden></button>
+<main class="guide-scrollport" id="guide-reading" tabindex="-1">
 
 <!-- HAMBURGER MENU & OVERLAY -->
 <button id="menu-btn" class="menu-btn">
@@ -830,23 +859,7 @@ footer span { color: var(--orange); }
 <!-- SIDE NAV + MAIN -->
 <div class="layout">
 
-<nav class="sidenav">
-  <div class="nav-logo">
-    <div class="nav-logo-text">Postman Guide</div>
-    <div class="nav-logo-sub">Interactive Handbook</div>
-  </div>
-  <div class="nav-section-label">Getting Started</div>
-  <a href="#setup" class="nav-link active"><span class="nav-dot"></span>Setup & UI</a>
-  <a href="#requests" class="nav-link"><span class="nav-dot"></span>HTTP Requests</a>
-  <a href="#params" class="nav-link"><span class="nav-dot"></span>Parameters & Body</a>
-  <a href="#variables" class="nav-link"><span class="nav-dot"></span>Variables</a>
-  <div class="nav-section-label">Intermediate</div>
-  <a href="#auth" class="nav-link"><span class="nav-dot"></span>Authentication</a>
-  <a href="#scripting" class="nav-link"><span class="nav-dot"></span>Scripting</a>
-  <a href="#testing" class="nav-link"><span class="nav-dot"></span>Testing</a>
-  <div class="nav-section-label">Advanced</div>
-  <a href="#automation" class="nav-link"><span class="nav-dot"></span>Automation & CI/CD</a>
-</nav>
+
 
 <div class="main-content">
 
@@ -1001,6 +1014,7 @@ footer span { color: var(--orange); }
 </section>
 
 <!-- ── SECTION 5 & 6: AUTH & SCRIPTING (Static Theory) ── -->
+<span id="scripting" data-guide-anchor-for="auth" aria-hidden="true"></span>
 <section class="doc-section sec-yellow" id="auth">
   <div class="section-eyebrow">Section 05</div>
   <h2>Authentication & Scripting</h2>
@@ -1052,6 +1066,11 @@ pm.test("Response contains an email address", function () {
   </div>
 </section>
 
+<div class="guide-topic-note" id="automation">
+  <h2>Automation &amp; CI/CD</h2>
+  <p>This guide includes request sandboxes and sample API tests. A full automation and CI/CD lesson is not included.</p>
+</div>
+
 </div><!-- end main-content -->
 </div><!-- end layout -->
 
@@ -1061,42 +1080,6 @@ pm.test("Response contains an email address", function () {
 </footer>
 
 <script>
-// --- UI Layout Scripts ---
-const menuBtn = document.getElementById('menu-btn');
-const sidenav = document.querySelector('.sidenav');
-const overlay = document.getElementById('nav-overlay');
-
-function toggleMenu() {
-  menuBtn.classList.toggle('open');
-  sidenav.classList.toggle('open');
-  overlay.classList.toggle('open');
-}
-
-menuBtn.addEventListener('click', toggleMenu);
-overlay.addEventListener('click', toggleMenu);
-
-const sections = document.querySelectorAll('.doc-section');
-const io = new IntersectionObserver(entries => {
-  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
-}, { threshold: 0.06 });
-sections.forEach(s => io.observe(s));
-
-const navLinks = document.querySelectorAll('.nav-link');
-window.addEventListener('scroll', () => {
-  let cur = '';
-  sections.forEach(s => { if (window.scrollY >= s.offsetTop - 120) cur = s.id; });
-  navLinks.forEach(l => {
-    l.classList.toggle('active', l.getAttribute('href') === `#${cur}`);
-  });
-});
-
-// Close menu when clicking a link
-navLinks.forEach(link => {
-  link.addEventListener('click', () => {
-    if (sidenav.classList.contains('open')) toggleMenu();
-  });
-});
-
 // --- Sandbox Logic ---
 
 // 1. Mock Environment Variables
@@ -1211,9 +1194,13 @@ document.querySelectorAll('.sandbox').forEach(sandbox => {
 
       // Render Response UI
       const statusClass = res.ok ? 's2xx' : 's4xx';
-      statusText.innerHTML = `<span class="status-code ${statusClass}">${res.status} ${res.statusText}</span>`;
+      const statusLabel = document.createElement('span');
+      statusLabel.className = `status-code ${statusClass}`;
+      statusLabel.textContent = `${res.status} ${res.statusText}`;
+      statusText.replaceChildren(statusLabel);
       timeText.textContent = `${timeMs} ms`;
-      responseBody.innerHTML = parsedJson ? syntaxHighlight(formattedJson) : formattedJson;
+      if (parsedJson) responseBody.innerHTML = syntaxHighlight(formattedJson);
+      else responseBody.textContent = formattedJson;
 
       // Run Mock Tests if this sandbox requires it
       if (hasTests && parsedJson) {
@@ -1247,5 +1234,6 @@ document.querySelectorAll('.sandbox').forEach(sandbox => {
   });
 });
 </script>
+</main>
 </body>
 </html>

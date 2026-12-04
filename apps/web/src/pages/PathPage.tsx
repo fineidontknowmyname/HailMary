@@ -53,8 +53,8 @@ export default function PathPage() {
   }, [intel]);
 
   const verifiedById = useMemo(() => {
-    const m = new Map<string, 'ai' | 'fallback' | null | undefined>();
-    entries.forEach((e) => m.set(e.intelId, e.verifiedBy));
+    const m = new Map<string, string | undefined>();
+    entries.forEach((e) => m.set(e.intelId, e.evidenceType));
     return m;
   }, [entries]);
 
@@ -133,8 +133,9 @@ export default function PathPage() {
 
   const nodeStatus = (id: string): { label: string; color: string } => {
     if (!completed.has(id)) return { label: 'Not started', color: theme.muted };
-    if (verifiedById.get(id) === 'fallback') return { label: 'Unverified', color: 'var(--warning)' };
-    return { label: 'Verified', color: 'var(--green)' };
+    if (verifiedById.get(id) === 'ai_reviewed') return { label: 'AI reviewed', color: 'var(--green)' };
+    if (verifiedById.get(id) === 'self_reported') return { label: 'Self-reported', color: theme.muted };
+    return { label: 'Unverified history', color: 'var(--warning)' };
   };
 
   return (
@@ -145,7 +146,7 @@ export default function PathPage() {
           Learning Path
         </h1>
         <p className="mt-2" style={{ color: theme.muted }}>
-          An ordered route through the catalog for one domain. Verify each step to advance.
+          An ordered route through the catalog. Save your progress and add feedback as you learn.
         </p>
       </div>
 

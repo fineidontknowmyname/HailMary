@@ -1,0 +1,84 @@
+{
+  "format": "hailmary-independent-engineer-source-lock-v1",
+  "edition": "V3.0 Community",
+  "representation": "Complete source-reader text, not a binary materialization. Each read is one byte shorter than source metadata; original terminal-byte identity is not asserted.",
+  "files": [
+    {
+      "name": "lessons.js",
+      "library_file_id": "libfile_98b584f62a54819199d3aa0965e16ba5",
+      "file_id": "file_00000000c4a482079b2f757c1f3be9ef",
+      "version_id": null,
+      "modified_at": "2026-11-27T18:41:05.399812Z",
+      "reportedSizeBytes": 123408,
+      "readUtf8Bytes": 123407,
+      "reportedMinusReadBytes": 1,
+      "readTextSha256": "ce5fb4d1946cbdf1a5802f948c128d1d5977ece0df7861bf5a3a1eefc1492328"
+    },
+    {
+      "name": "mastery.js",
+      "library_file_id": "libfile_5ca9bf81d0e48191b0dad4fc6dda75a1",
+      "file_id": "file_00000000065082119922c1538cb885e3",
+      "version_id": null,
+      "modified_at": "2026-11-27T18:41:05.067204Z",
+      "reportedSizeBytes": 8685,
+      "readUtf8Bytes": 8684,
+      "reportedMinusReadBytes": 1,
+      "readTextSha256": "e88b610cccb1394668b737eb7979b051f6eaa9db5104a4f99f0e886a063aeea5"
+    },
+    {
+      "name": "app.js",
+      "library_file_id": "libfile_ce76086b87c48191a111e07b8b0927c3",
+      "file_id": "file_00000000058c82078e52b25ab6833980",
+      "version_id": null,
+      "modified_at": "2026-11-27T18:41:12.353751Z",
+      "reportedSizeBytes": 7890,
+      "readUtf8Bytes": 7889,
+      "reportedMinusReadBytes": 1,
+      "readTextSha256": "4ac7aa3fda9a5dc02278b964b08970492dd8ea613c3b576d5a7bfc65387ebd47"
+    },
+    {
+      "name": "community.js",
+      "library_file_id": "libfile_ab2872800d9481919f09ed4ad0d1cb62",
+      "file_id": "file_00000000595c8211abeb8b73a52b7804",
+      "version_id": null,
+      "modified_at": "2026-11-27T18:41:04.720450Z",
+      "reportedSizeBytes": 5396,
+      "readUtf8Bytes": 5395,
+      "reportedMinusReadBytes": 1,
+      "readTextSha256": "4852172f9b3e2a2cd2e90811877715faf9630414969ceba4c27f07cdcdd5116a"
+    },
+    {
+      "name": "index.html",
+      "library_file_id": "libfile_54a1576094e08191854af6b0557b3466",
+      "file_id": "file_00000000fd948211b37f3167d13bb58e",
+      "version_id": null,
+      "modified_at": "2026-11-27T18:41:12.574801Z",
+      "reportedSizeBytes": 1603,
+      "readUtf8Bytes": 1602,
+      "reportedMinusReadBytes": 1,
+      "readTextSha256": "31cb0d5af28103b3a6034ea46dc705673928517553daf1db9623a034e478f0ec"
+    },
+    {
+      "name": "style.css",
+      "library_file_id": "libfile_94011e39d6708191b640bed15b9030c9",
+      "file_id": "file_0000000060448211a6e239eb449a65f3",
+      "version_id": null,
+      "modified_at": "2026-11-27T18:41:04.935367Z",
+      "reportedSizeBytes": 11069,
+      "readUtf8Bytes": 11068,
+      "reportedMinusReadBytes": 1,
+      "readTextSha256": "f137bf3b3038e7f850e1de254265a8d5800627d33b99b1ac15ce5ff10ddb2814"
+    },
+    {
+      "name": "sw.js",
+      "library_file_id": "libfile_86a7496a030c819189d1070feb1896a2",
+      "file_id": "file_0000000027948211a6c82e966c9a7fea",
+      "version_id": null,
+      "modified_at": "2026-11-27T18:41:04.972283Z",
+      "reportedSizeBytes": 668,
+      "readUtf8Bytes": 667,
+      "reportedMinusReadBytes": 1,
+      "readTextSha256": "8c602ff87af2e9892d2b11641d7dd5089295219552d1b78cad1cc9c8061f4c9c"
+    }
+  ]
+}

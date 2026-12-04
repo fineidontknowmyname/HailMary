@@ -5,7 +5,9 @@ import type { Intel, NextAction as NextActionData } from '@hailmary/types';
 import { api } from '../lib/api';
 import { useBoundStore } from '../store/useBoundStore';
 import { useAppTheme } from '../lib/ThemeProvider';
-import { StatusMessage } from './ui/StatusMessage';
+import { ResourceLink } from './ResourceAccess';
+import { RequestState } from './ui/RequestState';
+import { useAuth } from '../auth/useAuth';
 
 interface NextActionProps {
   onStartResource: (resource: Intel) => void;
@@ -16,41 +18,36 @@ export function NextAction({ onStartResource }: NextActionProps) {
   const navigate = useNavigate();
   const intel = useBoundStore((s) => s.intel);
   const [action, setAction] = useState<NextActionData | null>(null);
-  const [loadError, setLoadError] = useState(false);
+  const { user } = useAuth();
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const [loading, setLoading] = useState(true);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
-    let active = true;
-    api.get<NextActionData>('/api/recommendations/next-action')
-      .then((data) => { if (active) setAction(data); })
-      .catch(() => { if (active) setLoadError(true); });
-    return () => { active = false; };
-  }, [loadAttempt]);
+    const controller = new AbortController();
+    setAction(null); setLoading(true); setLoadError(null);
+    api.get<NextActionData>('/api/recommendations/next-action', { signal: controller.signal })
+      .then(data => { if (!controller.signal.aborted) setAction(data); })
+      .catch(error => { if (!controller.signal.aborted) setLoadError(error); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [loadAttempt, user?.id]);
 
-  if (loadError) {
-    return (
-      <div className="mx-auto mb-8 w-full max-w-3xl">
-        <StatusMessage
-          tone="error"
-          message="Your next recommended action could not be loaded."
-          action={<button type="button" className="reference-outline" onClick={() => { setLoadError(false); setLoadAttempt(attempt => attempt + 1); }}>Retry</button>}
-        />
-      </div>
-    );
-  }
+  if (loading || loadError) return <div className="mx-auto mb-8 w-full max-w-3xl"><RequestState loading={loading} error={loadError} onRetry={() => setLoadAttempt(value => value + 1)} /></div>;
 
   if (!action || action.kind === 'none') return null;
+
+  const match = intel.find(item => item.id === action.resourceId);
+  if (action.kind === 'weak-section' && !match) return <section className="reference-panel mx-auto mb-8 max-w-3xl p-5"><p className="text-sm mb-3">{action.message}</p><ResourceLink link={action.resourceLink} title={action.resourceTitle} /></section>;
 
   const handleClick = () => {
     if (action.kind === 'revisit') {
       navigate('/missions');
       return;
     }
-    const match = intel.find((i) => i.id === action.resourceId);
     if (match) {
       onStartResource(match);
-    } else if (action.resourceLink) {
-      window.open(action.resourceLink, '_blank', 'noopener');
+
     }
   };
 

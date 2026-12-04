@@ -4,13 +4,20 @@ export interface Intel {
   id: string;
   title: string;
   description: string;
-  type: 'course' | 'doc' | 'video' | 'practice' | 'project' | 'roadmap' | 'interview' | 'opensource';
+  type: 'course' | 'doc' | 'video' | 'practice' | 'project' | 'roadmap' | 'interview' | 'opensource' | (string & {});
   source: string;
   link: string;
-  depth: DepthLevel;
+  depth: DepthLevel | (string & {});
   understanding: string | null;
   tags: string[];
   domains: string[];
+  curation?: {
+    languages?: string[]; prerequisites?: string[]; estimated_minutes?: number; access_model?: 'free' | 'freemium' | 'paid' | 'unknown';
+    pricing_source_url?: string; certificate?: 'included' | 'paid' | 'none' | 'unknown'; certificate_source_url?: string;
+    reviewed_at?: string; review_source_url?: string; featured_rank?: number;
+  } | null;
+  legacy_type?: string | null;
+  legacy_depth?: string | null;
   difficulty?: string | null;
   video_id?: string;
   playlist_id?: string;
@@ -23,6 +30,8 @@ export interface UserProgress {
   challengeCompleted: boolean;
   feynmanResponse?: string;
   verifiedBy?: 'ai' | 'fallback' | null;
+  evidenceType?: string;
+  evidenceId?: string | null;
 }
 
 export interface AssessmentSectionBreakdown {
@@ -40,11 +49,15 @@ export interface AssessmentAttempt {
   timeTakenSeconds: number;
   sectionBreakdown: AssessmentSectionBreakdown[] | null;
   createdAt: string;
+  evidenceType: string;
+  attemptId: string | null;
 }
 
 export interface KnowledgeStateEntry {
   topic: string;
-  status: 'verified' | 'weak' | 'decaying' | 'untested' | null;
+  status: 'practiced' | 'ai_reviewed' | 'legacy_unverified' | 'weak' | 'decaying' | 'untested' | null;
+  evidenceType: string;
+  evidenceId: string | null;
   source: 'feynman' | 'assessment' | 'struggle' | null;
   confidence: number | null;
   lastVerifiedAt: string | null;

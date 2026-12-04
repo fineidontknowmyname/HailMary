@@ -1,7 +1,9 @@
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import { globalErrorHandler } from './middleware/errorHandler';
+import { ApiError, globalErrorHandler } from './middleware/errorHandler';
+import { responseContract } from './middleware/responseContract';
+import { validateRequest } from './middleware/validation';
 import { rateLimit } from './middleware/rateLimit';
 
 import intelRoutes from './routes/intel.routes';
@@ -18,6 +20,7 @@ import assessmentsRoutes from './routes/assessments.routes';
 import knowledgeRoutes from './routes/knowledge.routes';
 import recommendationsRoutes from './routes/recommendations.routes';
 import pathsRoutes from './routes/paths.routes';
+import learningRoutes from './routes/learning.routes';
 
 
 const app = express();
@@ -28,18 +31,20 @@ const allowedOrigins = [
   process.env.NODE_ENV !== 'production' ? 'http://localhost:5173' : null,
 ].filter((origin): origin is string => Boolean(origin));
 
+app.use('/api', responseContract);
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin || allowedOrigins.includes(origin)) {
       return callback(null, true);
     }
-    callback(new Error('Not allowed by CORS'));
+    callback(new ApiError(403, 'FORBIDDEN_ORIGIN', 'This origin is not allowed.'));
   },
   credentials: true
 }));
 
-app.use(express.json());
+app.use(express.json({ limit: '256kb' }));
 app.use(rateLimit);
+app.use('/api', validateRequest);
 
 app.get('/health', (_, res) => {
   res.json({ status: 'ok', project: 'Project Hail Mary', version: '2.0.0-enterprise' });
@@ -59,7 +64,9 @@ app.use('/api/assessments', assessmentsRoutes);
 app.use('/api/knowledge-state', knowledgeRoutes);
 app.use('/api/recommendations', recommendationsRoutes);
 app.use('/api/paths', pathsRoutes);
+app.use('/api/learning', learningRoutes);
 
+app.use('/api', (_req, res) => { res.status(404).json({ success: false, error: 'API route not found.', code: 'NOT_FOUND' }); });
 app.use(globalErrorHandler);
 
 app.listen(PORT, () => {

@@ -4,7 +4,7 @@
   "scripts": {
     "start": "node dist/index.js",
     "dev": "tsx watch src/index.ts",
-    "build": "tsc",
+    "build": "tsc && node src/learning/copy-assets.cjs",
     "lint": "eslint .",
     "type-check": "tsc --noEmit"
   },

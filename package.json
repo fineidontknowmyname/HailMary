@@ -8,6 +8,7 @@
     "build": "pnpm run check-env && turbo run build",
     "lint": "turbo run lint",
     "type-check": "turbo run type-check",
+    "check:curriculum": "node curriculum/independent-engineer/tools/build-inventory.cjs --check",
     "migrate": "node database/migrate.mjs",
     "migrate:status": "node database/migrate.mjs --status",
     "deploy": "git add . && git commit -m 'chore: automated deployment' && git push origin main",

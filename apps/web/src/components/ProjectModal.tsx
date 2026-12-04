@@ -493,7 +493,7 @@ export function ProjectModal({ project, onClose, onSaved }: ProjectModalProps) {
         </div>
 
         <div
-          className="sticky bottom-0 flex items-center justify-between gap-4 px-6 py-4 border-t backdrop-blur-sm"
+          className="project-modal-actions sticky bottom-0 flex items-center justify-between gap-4 px-6 py-4 border-t backdrop-blur-sm"
           style={{ borderColor: theme.cardBorder, background: theme.headerBg }}
         >
           {error && <StatusMessage tone="error" message={error} />}

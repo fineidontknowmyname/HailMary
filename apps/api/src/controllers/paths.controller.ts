@@ -2,6 +2,7 @@ import type { AuthenticatedRequest } from '../types/express';
 import { supabase } from '../lib/supabase';
 import { catchAsync } from '../middleware/errorHandler';
 import { pathsService } from '../services/paths.service';
+import { requireApprovedResources } from '../lib/resourceReferences';
 
 const PATH_FIELDS = ['domain', 'language', 'level', 'goal'] as const;
 
@@ -13,7 +14,7 @@ export const PathsController = {
       .eq('user_id', req.user.id)
       .order('created_at', { ascending: true });
 
-    if (error) throw new Error(error.message);
+    if (error) throw error;
     res.status(200).json({ success: true, data: data ?? [] });
   }),
 
@@ -32,6 +33,7 @@ export const PathsController = {
       : await pathsService.seedOrder(domain);
 
     const row: Record<string, unknown> = { user_id: req.user.id, domain: domain.trim(), path_order };
+    await requireApprovedResources(path_order);
     for (const field of ['language', 'level', 'goal'] as const) {
       if (typeof req.body[field] === 'string') row[field] = req.body[field];
     }
@@ -42,7 +44,7 @@ export const PathsController = {
       .select()
       .single();
 
-    if (error) throw new Error(error.message);
+    if (error) throw error;
     res.status(201).json({ success: true, data });
   }),
 
@@ -60,6 +62,7 @@ export const PathsController = {
     if (Object.keys(updates).length === 0) {
       return res.status(400).json({ success: false, error: 'No updatable fields provided' });
     }
+    if (updates.path_order) await requireApprovedResources(updates.path_order as string[]);
 
     const { data, error } = await supabase
       .from('user_paths')
@@ -69,7 +72,7 @@ export const PathsController = {
       .select()
       .single();
 
-    if (error) throw new Error(error.message);
+    if (error) throw error;
     if (!data) return res.status(404).json({ success: false, error: 'Path not found' });
     res.status(200).json({ success: true, data });
   }),
@@ -83,7 +86,7 @@ export const PathsController = {
       .eq('user_id', req.user.id)
       .select('id');
 
-    if (error) throw new Error(error.message);
+    if (error) throw error;
     if (!data || data.length === 0) {
       return res.status(404).json({ success: false, error: 'Path not found' });
     }

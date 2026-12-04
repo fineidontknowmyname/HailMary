@@ -1,6 +1,7 @@
 import type { AuthenticatedRequest } from '../types/express';
 import { supabase } from '../lib/supabase';
 import { catchAsync } from '../middleware/errorHandler';
+import { evidenceRpc } from '../services/evidenceRpc';
 
 export const ProgressController = {
   getMissionLog: catchAsync<AuthenticatedRequest>(async (req, res) => {
@@ -8,10 +9,10 @@ export const ProgressController = {
     
     const { data, error } = await supabase
       .from('user_progress')
-      .select('resource_id, completed_at, challenge_completed, feynman_response, verified_by')
+      .select('resource_id, completed_at, challenge_completed, feynman_response, verified_by, evidence_type, evidence_id')
       .eq('user_id', user.id);
 
-    if (error) throw new Error(error.message);
+    if (error) throw error;
 
     const mappedData = (data || []).map(row => ({
       userId: user.id,
@@ -19,7 +20,9 @@ export const ProgressController = {
       completedAt: row.completed_at,
       challengeCompleted: row.challenge_completed,
       feynmanResponse: row.feynman_response,
-      verifiedBy: row.verified_by
+      verifiedBy: row.verified_by,
+      evidenceType: row.evidence_type,
+      evidenceId: row.evidence_id,
     }));
 
     res.status(200).json({ success: true, data: mappedData });
@@ -33,15 +36,7 @@ export const ProgressController = {
       return res.status(400).json({ success: false, error: 'intelId is required' });
     }
 
-    const { error } = await supabase
-      .from('user_progress')
-      .upsert({ 
-        user_id: user.id, 
-        resource_id: intelId, 
-        completed_at: new Date().toISOString()
-      });
-
-    if (error) throw new Error(error.message);
+    await evidenceRpc('set_resource_completion', { p_user: user.id, p_resource: intelId, p_complete: true });
     res.status(200).json({ success: true });
   }),
 
@@ -49,17 +44,7 @@ export const ProgressController = {
     const user = req.user;
     const { intelId } = req.params;
 
-    const { data, error } = await supabase
-      .from('user_progress')
-      .delete()
-      .eq('user_id', user.id)
-      .eq('resource_id', intelId)
-      .select('resource_id');
-
-    if (error) throw new Error(error.message);
-    if (!data || data.length === 0) {
-      return res.status(404).json({ success: false, error: 'Progress entry not found' });
-    }
+    await evidenceRpc('set_resource_completion', { p_user: user.id, p_resource: intelId, p_complete: false });
     res.status(200).json({ success: true });
   })
 };

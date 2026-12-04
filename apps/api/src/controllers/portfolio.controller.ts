@@ -18,7 +18,7 @@ export const PortfolioController = {
       .select(`${PUBLIC_PROFILE_FIELDS}, portfolio_published`)
       .eq('user_id', req.user.id)
       .single();
-    if (profileError && profileError.code !== 'PGRST116') throw new Error(profileError.message);
+    if (profileError && profileError.code !== 'PGRST116') throw profileError;
     if (!profile) return res.status(404).json({ success: false, error: 'Profile not found' });
     const { data: projects, error: projectsError } = await supabase
       .from('hailmary_projects')
@@ -26,7 +26,7 @@ export const PortfolioController = {
       .eq('user_id', req.user.id)
       .eq('sync_to_portfolio', true)
       .order('created_at', { ascending: false });
-    if (projectsError) throw new Error(projectsError.message);
+    if (projectsError) throw projectsError;
     const { portfolio_published, ...publicProfile } = profile;
     res.json({ success: true, data: {
       published: portfolio_published,
@@ -37,15 +37,16 @@ export const PortfolioController = {
   getPublicPortfolio: catchAsync(async (req: Request, res: Response) => {
     res.set('Cache-Control', 'no-store');
     const username = req.params.username.trim();
+    if (!username || username.length > 100) return res.status(404).json({ success: false, error: 'Portfolio not found' });
 
     const { data: profile, error: profileError } = await supabase
       .from('public_profiles')
       .select(PUBLIC_PROFILE_FIELDS)
-      .eq('username', username)
+      .ilike('username', username.replace(/[\\%_]/g, '\\$&'))
       .single();
 
     if (profileError && profileError.code !== 'PGRST116') {
-      throw new Error(profileError.message);
+      throw profileError;
     }
 
     if (!profile) {
@@ -55,10 +56,10 @@ export const PortfolioController = {
     const { data: projects, error: projectsError } = await supabase
       .from('public_projects')
       .select(PUBLIC_PROJECT_FIELDS)
-      .eq('username', username)
+      .eq('username', profile.username)
       .order('created_at', { ascending: false });
 
-    if (projectsError) throw new Error(projectsError.message);
+    if (projectsError) throw projectsError;
 
     const publicProfile = dbRowToApiProfile(profile);
 

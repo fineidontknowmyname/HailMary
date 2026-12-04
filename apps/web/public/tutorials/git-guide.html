@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-guide="git-guide">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Git & GitHub — Complete Developer Guide</title>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Source+Code+Pro:wght@300;400;500;600&family=Lato:ital,wght@0,300;0,400;0,700;1,300&display=swap" rel="stylesheet">
 <style>
@@ -459,8 +459,42 @@ footer em { font-style:normal; color:var(--green); }
   .flow{flex-direction:column;}
 }
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="stylesheet" href="/tutorials/hailmary-guide.css">
+<script src="/tutorials/hailmary-guide.js"></script>
 </head>
 <body>
+<a class="guide-skip" href="#guide-reading">Skip to guide content</a>
+<header class="guide-platform-header">
+  <a class="guide-brand" href="/" aria-label="HailMary home">HailMary.</a>
+  <span class="guide-name">Git & GitHub guide</span>
+  <nav aria-label="HailMary guide navigation"><a href="/tutorials">Back to tutorials</a><a href="/">Home</a></nav>
+  <div class="guide-controls"><button id="guide-topics-toggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-haspopup="dialog">Guide topics</button><button id="guide-theme-toggle" type="button" aria-label="Switch to dark mode">Dark theme</button></div>
+</header>
+<aside id="sidebar" class="sidenav">
+  <button id="close-sidebar-btn" type="button" data-guide-menu-close aria-label="Close guide topics" style="position: absolute; top: 16px; right: 16px; background: transparent; border: none; color: var(--ink); font-size: 24px; cursor: pointer; padding: 4px; line-height: 1;">&times;</button>
+  <nav>
+  <div class="nav-brand">
+    <div class="nav-brand-name"><em>Git</em> & GitHub</div>
+    <div class="nav-brand-sub">Developer Handbook</div>
+  </div>
+  <div class="nav-grp">Foundations</div>
+  <a href="#concepts"  class="nav-a active"><span class="nav-pip"></span>Git vs GitHub</a>
+  <a href="#setup"     class="nav-a"><span class="nav-pip"></span>Setup & Config</a>
+  <a href="#workflow"  class="nav-a"><span class="nav-pip"></span>The 3-Stage Workflow</a>
+  <a href="#staging"   class="nav-a"><span class="nav-pip"></span>Staging & Committing</a>
+  <div class="nav-grp">Daily Use</div>
+  <a href="#history"   class="nav-a"><span class="nav-pip"></span>History & Diff</a>
+  <a href="#undoing"   class="nav-a"><span class="nav-pip"></span>Undoing Changes</a>
+  <a href="#ignoring"  class="nav-a"><span class="nav-pip"></span>Files & .gitignore</a>
+  <div class="nav-grp">Collaboration</div>
+  <a href="#branching" class="nav-a"><span class="nav-pip"></span>Branching & Merging</a>
+  <a href="#remote"    class="nav-a"><span class="nav-pip"></span>Remote & GitHub</a>
+  <a href="#advanced"  class="nav-a"><span class="nav-pip"></span>Stash, Rebase & PRs</a>
+  </nav>
+</aside>
+<button type="button" class="guide-backdrop" aria-label="Close guide topics" tabindex="-1" hidden></button>
+<main class="guide-scrollport" id="guide-reading" tabindex="-1">
 
 <button id="hamburger-btn" style="position: fixed; top: 20px; left: 20px; z-index: 100; background: var(--paper2); border: 1px solid var(--rule); border-radius: 4px; padding: 8px; cursor: pointer; color: var(--ink);">
   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
@@ -496,28 +530,7 @@ footer em { font-style:normal; color:var(--green); }
 <div class="layout">
 
 <!-- SIDENAV -->
-<aside id="sidebar" class="sidenav">
-  <button id="close-sidebar-btn" style="position: absolute; top: 16px; right: 16px; background: transparent; border: none; color: var(--ink); font-size: 24px; cursor: pointer; padding: 4px; line-height: 1;">&times;</button>
-  <nav>
-  <div class="nav-brand">
-    <div class="nav-brand-name"><em>Git</em> & GitHub</div>
-    <div class="nav-brand-sub">Developer Handbook</div>
-  </div>
-  <div class="nav-grp">Foundations</div>
-  <a href="#concepts"  class="nav-a active"><span class="nav-pip"></span>Git vs GitHub</a>
-  <a href="#setup"     class="nav-a"><span class="nav-pip"></span>Setup & Config</a>
-  <a href="#workflow"  class="nav-a"><span class="nav-pip"></span>The 3-Stage Workflow</a>
-  <a href="#staging"   class="nav-a"><span class="nav-pip"></span>Staging & Committing</a>
-  <div class="nav-grp">Daily Use</div>
-  <a href="#history"   class="nav-a"><span class="nav-pip"></span>History & Diff</a>
-  <a href="#undoing"   class="nav-a"><span class="nav-pip"></span>Undoing Changes</a>
-  <a href="#ignoring"  class="nav-a"><span class="nav-pip"></span>Files & .gitignore</a>
-  <div class="nav-grp">Collaboration</div>
-  <a href="#branching" class="nav-a"><span class="nav-pip"></span>Branching & Merging</a>
-  <a href="#remote"    class="nav-a"><span class="nav-pip"></span>Remote & GitHub</a>
-  <a href="#advanced"  class="nav-a"><span class="nav-pip"></span>Stash, Rebase & PRs</a>
-  </nav>
-</aside>
+
 
 <div class="main">
 
@@ -1116,26 +1129,7 @@ logs/</pre></div>
   <em>git-scm.com &nbsp;·&nbsp; github.com</em>
 </footer>
 
-<script>
-const secs = document.querySelectorAll('.sec');
-const io = new IntersectionObserver(entries => {
-  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
-}, { threshold:0.06 });
-secs.forEach(s => io.observe(s));
 
-const links = document.querySelectorAll('.nav-a');
-window.addEventListener('scroll', () => {
-  let cur = '';
-  secs.forEach(s => { if(window.scrollY >= s.offsetTop - 120) cur = s.id; });
-  links.forEach(l => l.classList.toggle('active', l.getAttribute('href') === `#${cur}`));
-});
-
-document.getElementById('hamburger-btn').addEventListener('click', () => {
-  document.getElementById('sidebar').classList.add('open');
-});
-document.getElementById('close-sidebar-btn').addEventListener('click', () => {
-  document.getElementById('sidebar').classList.remove('open');
-});
-</script>
+</main>
 </body>
 </html>

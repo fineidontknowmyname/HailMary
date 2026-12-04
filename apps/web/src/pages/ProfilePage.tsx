@@ -1,3 +1,4 @@
+import { requestAuth } from '../auth/authFlow';
 import { useState, useEffect, useId } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { User, LogOut } from 'lucide-react'
@@ -6,6 +7,7 @@ import { fetchProfile, upsertProfile } from '../lib/profile'
 import type { UserProfile } from '../types/profile'
 import { useAppTheme } from '../lib/ThemeProvider'
 import type { AppTheme } from '../lib/theme'
+import { ApiErrorMessage } from '../components/ui/ApiErrorMessage'
 import { StatusMessage } from '../components/ui/StatusMessage'
 
 const SOCIAL_DRAFT_KEY = 'socialLinksDraft'
@@ -116,6 +118,8 @@ export default function ProfilePage({ onBack }: { onBack: () => void }) {
   const { user, loading: authLoading, signOut } = useAuth()
   const navigate = useNavigate()
   const [profile, setProfile] = useState<Partial<UserProfile>>({})
+  const [loadError, setLoadError] = useState<unknown>(null)
+  const [loadAttempt, setLoadAttempt] = useState(0)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving]   = useState<Record<string, boolean>>({})
   const [saved,  setSaved]    = useState<Record<string, boolean>>({})
@@ -135,10 +139,14 @@ export default function ProfilePage({ onBack }: { onBack: () => void }) {
   useEffect(() => {
     if (authLoading) return;
     if (!user) {
+      setLoadError(null); setProfile({});
       setLoading(false);
       return;
     }
-    fetchProfile().then(p => {
+    const controller = new AbortController();
+    setLoading(true); setLoadError(null);
+    fetchProfile({ signal: controller.signal }).then(p => {
+      if (controller.signal.aborted) return;
       if (p) {
         const storedRaw = typeof window !== 'undefined' ? getStoredDraft() : null
         if (!storedRaw) {
@@ -152,9 +160,11 @@ export default function ProfilePage({ onBack }: { onBack: () => void }) {
         }
       }
       setProfile(p ?? { user_id: user.id })
-      setLoading(false)
-    })
-  }, [user, authLoading])
+    }).catch(error => {
+      if (!controller.signal.aborted) setLoadError(error)
+    }).finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    return () => controller.abort()
+  }, [user, authLoading, loadAttempt])
 
   function set(field: keyof UserProfile) {
     return (value: string | number) =>
@@ -162,8 +172,8 @@ export default function ProfilePage({ onBack }: { onBack: () => void }) {
   }
 
   async function handleSignOut() {
-    await signOut()
-    navigate('/', { replace: true })
+    try { await signOut(); navigate('/', { replace: true }) }
+    catch (failure) { setError(failure instanceof Error ? failure.message : 'Could not sign out. Please try again.') }
   }
 
   async function saveSection(section: string, fields: Partial<UserProfile>) {
@@ -192,6 +202,8 @@ export default function ProfilePage({ onBack }: { onBack: () => void }) {
     }
   }
 
+  if (loadError) return <ApiErrorMessage error={loadError} onRetry={() => setLoadAttempt(value => value + 1)} />
+
   if (loading || authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: theme.bgBase }}>
@@ -210,18 +222,18 @@ export default function ProfilePage({ onBack }: { onBack: () => void }) {
           <div className="flex h-20 w-20 items-center justify-center rounded-full mb-6 border" style={{ background: theme.cardBg, borderColor: theme.cardBorder }}>
             <User className="h-10 w-10" style={{ color: theme.dim }} />
           </div>
-          <h1 className="text-2xl font-bold mb-4" style={{ color: theme.heading }}>No Active Session</h1>
+          <h1 className="text-2xl font-bold mb-4" style={{ color: theme.heading }}>Sign in to your account</h1>
           <p className="mb-1" style={{ color: theme.muted }}>
-            To track your assessment scores, save resources, and build your profile, you need to initialize a session.
+            To track your assessment scores, save resources, and build your profile, sign in to your account.
           </p>
           <p className="text-sm mb-8" style={{ color: theme.accentText }}>
-            (New here? Clicking Initialize will automatically create your account).
+            New here? Choose Create account in the sign-in dialog.
           </p>
           <button
-            onClick={() => window.dispatchEvent(new Event('open-auth-modal'))}
+            onClick={() => requestAuth()}
             className="reference-primary px-8 py-3 text-sm font-bold"
           >
-            Initialize Session →
+            Sign in →
           </button>
         </div>
       </div>
