@@ -1,4 +1,5 @@
 const PAGES = [
+  ['/learn', 'Learning Studio', 'Learn through worked examples, guided practice and independent SQL challenges.', true],
   ['/', 'Library', 'Browse public developer resources, courses, documentation and practice materials.'],
   ['/path', 'Learning Path', 'Organize your next learning steps and review your saved path.', true],
   ['/tutorials', 'Tutorials & Labs', 'Read practical Git, Docker, MongoDB and Postman guides.'],
@@ -19,7 +20,7 @@ const PAGES = [
   ['/auth/recovery', 'Reset Password', 'Recover access to your HailMary account.', true],
   ['/update-password', 'Reset Password', 'Recover access to your HailMary account.', true],
 ].map(([path, title, description, privatePage = false]) => ({ path, title, description, privatePage }));
-const RESERVED_HANDLES = ['api', 'health', 'profile', 'missions', 'path', 'incubator', 'portfolio', 'resume', 'dashboard', 'tutorials', 'contribute', 'aptitude', 'mock-tests', 'update-password', 'login', 'signup', 'admin', 'auth', 'settings', 'assets', 'favicon.ico', 'legal', 'resources', 'u'];
+const RESERVED_HANDLES = ['learn', 'api', 'health', 'profile', 'missions', 'path', 'incubator', 'portfolio', 'resume', 'dashboard', 'tutorials', 'contribute', 'aptitude', 'mock-tests', 'update-password', 'login', 'signup', 'admin', 'auth', 'settings', 'assets', 'favicon.ico', 'legal', 'resources', 'u'];
 function normalizedPath(pathname) { return pathname.replace(/\/+$/, '') || '/'; }
 function portfolioHandle(pathname) {
   const path = normalizedPath(pathname);

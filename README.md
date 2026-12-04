@@ -80,6 +80,41 @@ npm run test
 - Shared constants
 - Path graphs and domain maps
 
+## Learning Studio integration
+
+`/learn` is the native, account-based SQL foundation path. It includes Day 0,
+three lessons with separate teaching/example/guided/independent stages, a
+mini-project, bottom Assistance, saved drafts and attempts, fresh-data checks,
+spaced revision, export and erasure. Four progress bars distinguish studying,
+attempting, query evaluation and demonstrated competency. Human review remains
+pending; passing fixture checks never awards mastery or a certificate.
+
+Install `014_learning_workspace.sql` through the normal migration process before
+using account storage. The API requires the server-side Supabase service-role
+key; browser clients have owner-only read access and cannot write evidence.
+Concurrent updates use revision checks, and erasure retains an empty revision
+tombstone to reject stale writes. Unsaved drafts use per-account browser-tab
+recovery and are cleared after saving or erasure.
+
+Automatic query execution is restricted to loopback requests with both
+`NODE_ENV=development` and `LEARNING_LOCAL_CHECKER=true`, using Python's
+standard-library SQLite runner. It is disabled in production. A separately
+isolated production evaluator is still required. When unavailable, work can be
+saved and self-reviewed but receives no correctness credit. Live AI is also
+disabled in this integration; original teaching, hints, references and rubric
+self-review work without it.
+
+Verification harnesses and reports remain under ignored
+`docs/learning-integration/`. Local PostgreSQL tests cover the new migration,
+two-account RLS, denied evidence writes, concurrent saves and deletion conflicts.
+Browser verification uses synthetic authentication and an isolated PostgreSQL
+adapter; it does not verify real Supabase sign-in or a deployed environment.
+The migration has not been applied to the connected HailMary database.
+
+This is the first SQL integration, not the full custom course builder or delivery
+of all 90 Independent Engineer lessons. Existing curriculum preservation checks
+remain in place.
+
 ## Features
 
 - 📚 Curated learning paths across multiple domains

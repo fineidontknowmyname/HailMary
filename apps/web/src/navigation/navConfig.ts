@@ -38,6 +38,7 @@ export interface NavGroup {
 export const NAV_GROUPS: NavGroup[] = [
   { heading: 'Learn', items: [
     { key: 'library', label: 'Library', path: '/', icon: LayoutDashboard, description: 'Public developer resources' },
+    { key: 'learn', label: 'Learning Studio', path: '/learn', icon: BookOpen, description: 'Learn, practise and build independent skills' },
     { key: 'path', label: 'Learning Path', path: '/path', icon: Route, description: 'Your ordered route through the catalog' },
     { key: 'tutorials', label: 'Tutorials & Labs', path: '/tutorials', icon: BookOpen, description: 'Practical developer guides' },
   ] },

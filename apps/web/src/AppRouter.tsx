@@ -27,6 +27,7 @@ const IncubatorPage = lazy(() => import('./pages/IncubatorPage'));
 const PortfolioPage = lazy(() => import('./pages/PortfolioPage'));
 const PublicProfileView = lazy(() => import('./pages/PublicProfileView'));
 const ResumeBuilder = lazy(() => import('./pages/ResumeBuilder'));
+const LearningStudio = lazy(() => import('./pages/LearningStudio'));
 
 function RouteFallback() {
   const { theme } = useAppTheme();
@@ -79,6 +80,7 @@ export function AppRouter() {
         <Routes location={location} key={location.pathname}>
 
           <Route element={<DashboardLayout />}>
+            <Route path="/learn" element={<PageWrapper><LearningStudio /></PageWrapper>} />
             {/* ── Dashboard (existing App component) ─────────────── */}
             <Route path="/" element={<PageWrapper><App /></PageWrapper>} />
 

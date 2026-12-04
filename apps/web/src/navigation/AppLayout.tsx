@@ -138,8 +138,8 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
 
       <div className="app-content-scroll">
       <main id="main-content" tabIndex={-1} className="app-main">
-        <ApiConnectionNotice key={user?.id ?? 'guest'} ownerId={user?.id ?? null} />
-        {user && !blockForMFA && <SessionRecovery key={user.id} user={user} />}
+        <ApiConnectionNotice key={`connection:${user?.id ?? 'guest'}`} ownerId={user?.id ?? null} />
+        {user && !blockForMFA && <SessionRecovery key={`sessions:${user.id}`} user={user} />}
         {blockForMFA ? (
           <div className="mfa-waiting">
             <p className="reference-label">Checking two-factor authentication</p>
