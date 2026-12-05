@@ -24,15 +24,24 @@ export function publicProgramme(p: ProgrammeDefinition) {
     fixtures:p.fixtures?.length?[{customers:p.fixtures[0].customers,orders:p.fixtures[0].orders}]:undefined,
     lessons:p.lessons.map(l=>({id:l.id,version:l.version,title:l.title,objectiveIds:l.objectiveIds,prerequisites:l.prerequisites,minutes:l.minutes,teach:l.teach,
       example:{problem:l.example.problem,answer:l.example.answer,trace:l.example.trace,verify:l.example.verify,mistakes:l.example.mistakes,tradeoff:l.example.tradeoff},guided:{prompt:l.guided.prompt,scaffold:l.guided.scaffold},taskIds:l.taskIds})),
-    tasks:p.tasks.map(t=>({id:t.id,version:t.version,title:t.title,problem:t.problem,examples:t.examples,format:t.format,objectiveIds:t.objectiveIds,rubricId:t.rubricId,lessonId:t.lessonId,preparation:t.preparation,requirement:t.requirement,policy:t.policy})) };
+    tasks:p.tasks.map(t=>({id:t.id,version:t.version,title:t.title,problem:t.problem,examples:t.examples,format:t.format,objectiveIds:t.objectiveIds,rubricId:t.rubricId,lessonId:t.lessonId,preparation:t.preparation,requirement:t.requirement,policy:t.policy,attemptRequirements:t.attemptRequirements?{explanation:t.attemptRequirements.explanation,verification:t.attemptRequirements.verification,guidance:t.attemptRequirements.guidance}:undefined,transferFor:t.transferFor})) };
+}
+export function supportedObjectives(e:Enrollment,p:ProgrammeDefinition){
+  const reviews=Object.values(e.state.humanReviews??{}).filter(r=>r.verdict==='supported'&&r.explanation&&!r.disputed&&p.tasks.some(t=>t.id===r.taskId&&t.version===r.taskVersion));
+  return p.objectives.filter(o=>o.required&&o.taskIds.length>0&&o.taskIds.filter(id=>!p.tasks.find(t=>t.id===id)?.transferFor).every(id=>reviews.some(r=>r.taskId===id))&&reviews.some(r=>{
+    const transfer=p.tasks.find(t=>t.id===r.taskId);
+    return r.kind==='transfer'&&r.independent&&transfer?.objectiveIds.includes(o.id)&&transfer.transferFor===r.transferFor&&reviews.some(prior=>prior.taskId===r.transferFor&&Date.parse(r.submittedAt)-Date.parse(prior.submittedAt)>=86400000);
+  })).map(o=>o.id);
 }
 export function checklist(e: Enrollment, p: ProgrammeDefinition): ProgrammeChecklist[] {
+  const supported=supportedObjectives(e,p);
   const rows: ProgrammeChecklist[] = p.tasks.filter(t => t.requirement === 'required').map(t => {
     const evidence = e.state.taskEvidence[t.id];
-    const status = !evidence ? 'not attempted' : evidence.passed ? 'passed' : evidence.evaluated ? 'attempted' : 'unassessed';
+    const reviewed=Object.values(e.state.humanReviews??{}).some(r=>r.taskId===t.id&&r.taskVersion===t.version&&r.verdict==='supported'&&!r.disputed);
+    const status = reviewed ? 'reviewed' : !evidence ? 'not attempted' : evidence.passed ? 'passed' : evidence.evaluated ? 'attempted' : 'unassessed';
     return { id: t.id, title: t.title, status, href: programmeRoute(e.id, t.lessonId, t.id, 'attempt'), why: p.objectives.filter(o => t.objectiveIds.includes(o.id)).map(o => o.text).join(' ') };
   });
-  for (const o of p.objectives.filter(o => o.required)) rows.push({ id: o.id, title: o.text, status: o.taskIds.some(id => e.state.taskEvidence[id]) ? 'review pending' : 'not attempted', href: programmeRoute(e.id, p.tasks.find(t => o.taskIds.includes(t.id))?.lessonId), why: 'Independent explanation and transfer review are required. Submissions and fixture passes alone do not demonstrate this objective.' });
+  for (const o of p.objectives.filter(o => o.required)) rows.push({ id: o.id, title: o.text, status: supported.includes(o.id)?'reviewed':o.taskIds.some(id => e.state.taskEvidence[id]) ? 'review pending' : 'not attempted', href: programmeRoute(e.id, p.tasks.find(t => o.taskIds.includes(t.id))?.lessonId), why: supported.includes(o.id)?'Human rubric/explanation review and an unaided aligned transfer submitted at least one day after reviewed source work support this objective in this version.':'Human rubric/explanation review and fresh aligned transfer at least one day later are required. Fixture passes alone do not demonstrate this objective.' });
   for (const r of e.state.reviews.filter(r => r.status !== 'reviewed')) {
     const task = p.tasks.find(t => t.id === r.taskId);
     rows.push({ id: r.id, title: `Follow-up: ${task?.title ?? r.taskId}`, status: 'review pending', href: programmeRoute(e.id, task?.lessonId, task?.id, 'attempt'), why: `Scheduled ${r.dueAt}. A fresh aligned problem and review are needed; repeating the original task is practice.` });
@@ -44,9 +53,9 @@ export function evidenceSummary(e: Enrollment, p: ProgrammeDefinition) {
   return { enrollmentId: e.id, title: p.title, version: e.version, archived: Boolean(e.archived_at), studied: e.state.studied.length,
     attempted: values.filter(v => v.attempts > 0).length, attempts: values.reduce((n,v) => n + v.attempts, 0),
     evaluated: values.filter(v => v.evaluated).length, passed: values.filter(v => v.passed).length,
-    demonstrated: 0, reviewPending: true, due: e.state.reviews.filter(r => r.status !== 'reviewed' && Date.parse(r.dueAt) <= Date.now()).length,
+    demonstrated: supportedObjectives(e,p).length, reviewPending: supportedObjectives(e,p).length<p.objectives.filter(o=>o.required).length, due: e.state.reviews.filter(r => r.status !== 'reviewed' && Date.parse(r.dueAt) <= Date.now()).length,
     resumeHref: e.state.resume ? programmeRoute(e.id, e.state.resume.lessonId, e.state.resume.taskId ?? undefined, e.state.resume.stage) : programmeRoute(e.id),
-    note: 'Task-specific evidence only. Explanation, transfer and delayed review remain pending; no course mastery is awarded.' };
+    note: 'Task-specific evidence. Demonstration requires recorded human rubric/explanation review and unaided aligned transfer at least one day later; no whole-course credential or mastery is awarded.' };
 }
 export async function programmeTransition(enrollment: Enrollment, p: ProgrammeDefinition, action: string, b: Record<string, unknown>, requestId: string, local: boolean) {
   const s: ProgrammeState = structuredClone(enrollment.state);
@@ -64,27 +73,34 @@ export async function programmeTransition(enrollment: Enrollment, p: ProgrammeDe
     case 'studied': if (!lesson) invalid('Unknown lesson.'); else if (!s.studied.includes(lesson.id)) s.studied.push(lesson.id); break;
     case 'draft':
       if (!task) invalid('Unknown task.');
-      s.drafts[task!.id] = { answer: inputText(b.answer, 12000), reasoning: inputText(b.reasoning, 6000), savedAt: now };
+      s.drafts[task!.id] = { answer: inputText(b.answer, 12000), reasoning: inputText(b.reasoning, 6000), verification:inputText(b.verification??'',6000), savedAt: now };
       s.resume = { lessonId: task!.lessonId, taskId: task!.id, stage: 'attempt' }; break;
     case 'submit': {
       if (!task) invalid('Unknown task.');
       if (task!.preparation.some(id => !s.studied.includes(id))) invalid('Read the mapped prerequisite lesson and mark it studied before submitting this task. Familiarity alone is not competency evidence.', 403);
-      const answer = inputText(b.answer, 12000, 1), reasoning = inputText(b.reasoning, 6000, 5);
+      const answer = inputText(b.answer, 12000, 1), reasoning = inputText(b.reasoning??'', 6000, task!.attemptRequirements?.explanation===false?0:1), verification=inputText(b.verification??'',6000);
+      if(task!.attemptRequirements?.verification&&!verification.trim())invalid('Describe a normal or boundary check required by this task. Your draft is retained.');
+      if(task!.transferFor&&!s.taskEvidence[task!.transferFor]?.attempts)invalid('Submit the mapped practice task before this fresh transfer.',403);
+      const reconstruct=s.reconstruction?.[task!.id]?.status==='active';
+      if(Object.entries(s.reconstruction??{}).some(([id,r])=>r.status==='active'&&id!==task!.id))invalid('End the active reconstruction before submitting another task.',409);
       const checked = task!.format === 'sql' && p.fixtures
-        ? await evaluate(answer, task!.reference!, p.fixtures, local)
+        ? await evaluate(answer, task!.reference!, p.fixtures, local,{ownerId:enrollment.user_id,enrollmentId:enrollment.id,taskId:task!.id,taskVersion:task!.version,requestId})
         : { ok: false, error: 'Saved for rubric self-review. No authoritative evaluator is available for this answer format; no correctness awarded.' };
       attempt = { id: randomUUID(), requestId, taskId: task!.id, taskVersion: task!.version, answer, reasoning, submittedAt: now,
-        mode: task!.policy === 'controlled' ? 'platform-help-disabled; not proctored' : 'practice', assistance: { ...s.exposure[task!.id] },
-        result: checked, evaluator: checked.ok ? 'Restricted SQLite fixture checks' : 'Not evaluated', explanationStatus: 'Human review pending' };
+        mode: reconstruct?'unaided reconstruction; not proctored':task!.policy === 'controlled' ? 'platform-help-disabled; not proctored' : 'practice', assistance: reconstruct?{}:{ ...s.exposure[task!.id] },
+        verification,kind:task!.transferFor&&!s.taskEvidence[task!.id]?.attempts?'transfer':reconstruct?'reconstruction':'practice',priorReferenceExposure:Boolean(s.exposure[task!.id]?.reference),
+        result: checked, evaluator: checked.ok ? checked.evaluator??'Restricted SQLite fixture checks' : 'Not evaluated', explanationStatus: 'Human review pending' };
+      if(reconstruct)s.reconstruction![task!.id]={...s.reconstruction![task!.id],status:'submitted',attemptId:attempt.id};
       attempt.teachingCorrectionsAvailable=p.teachingCorrections?.map(c=>c.version)??[];
       const prior = s.taskEvidence[task!.id];
       s.taskEvidence[task!.id] = { attempts: (prior?.attempts ?? 0) + 1, evaluated: Boolean(prior?.evaluated || checked.ok), passed: Boolean(prior?.passed || checked.passed), referenceViewed: Boolean(s.exposure[task!.id]?.reference || prior?.referenceViewed) };
-      s.drafts[task!.id] = { answer, reasoning, savedAt: now };
+      s.drafts[task!.id] = { answer, reasoning, verification, savedAt: now };
       s.resume = { lessonId: task!.lessonId, taskId: task!.id, stage: 'attempt' };
       if (!s.reviews.some(r => r.taskId === task!.id)) for (const days of [1,3,7,14,30]) s.reviews.push({ id: randomUUID(), taskId: task!.id, dueAt: new Date(Date.now()+days*86400000).toISOString(), status: 'scheduled' });
       result = attempt; break;
     }
     case 'assist': {
+      if(Object.values(s.reconstruction??{}).some(r=>r.status==='active'))invalid('End unaided reconstruction before requesting assistance.',403);
       if (currentTask?.policy === 'controlled' && s.resume?.stage === 'attempt') invalid('Platform assistance is disabled during this checkpoint. Return to the lesson to end checkpoint mode.', 403);
       if (!task) invalid('Unknown task.');
       const exposure = s.exposure[task!.id] ||= {};
@@ -92,6 +108,7 @@ export async function programmeTransition(enrollment: Enrollment, p: ProgrammeDe
       if (b.mode === 'concept') { exposure.concept = true; result = { source: 'HailMary teaching; see programme review status', text: teaching.teach.join('\n\n') }; }
       else if (b.mode === 'review') result = { source: 'Rubric self-review; not a grade', text: p.rubrics.find(r => r.id === task!.rubricId)!.criteria.join('\n') };
       else if (b.mode === 'hint' || b.mode === 'reference') {
+        if(task!.policy==='controlled'||task!.transferFor)invalid('Task hints and references are unavailable for controlled or fresh transfer tasks. Use prerequisite teaching outside the assessment.',403);
         if (!s.taskEvidence[task!.id]?.attempts) invalid('Submit an attempt before opening task hints or a reference. Concept help is available in practice.', 403);
         if (b.mode === 'hint') { result = { source: 'HailMary task hint', text: task!.hints?.[0] ?? 'Trace a normal and boundary input against the contract.' }; exposure.hints = (exposure.hints ?? 0)+1; }
         else { exposure.reference = true; result = { source: 'Reference; reconstruct afterward', text: task!.reference + '\n\nClose the reference, reconstruct unaided, then solve a changed aligned problem. You may return later.' }; }
@@ -99,9 +116,27 @@ export async function programmeTransition(enrollment: Enrollment, p: ProgrammeDe
       break;
     }
     case 'guided':
+      if(Object.values(s.reconstruction??{}).some(r=>r.status==='active'))invalid('End unaided reconstruction before requesting guided help.',403);
       if (currentTask?.policy === 'controlled' && s.resume?.stage === 'attempt') invalid('End checkpoint mode before requesting guided help.', 403);
       if (!lesson || inputText(b.answer, 12000, 1).length === 0) invalid('Try the guided exercise first.');
       result = { source: 'Guided comparison, not a correctness award', text: lesson!.guided.reference }; break;
+    case 'reconstruction-plan': {
+      if(!task||!s.exposure[task.id]?.reference||task.transferFor)invalid('Reconstruction follows reference exposure on a practice task.');
+      const dueAt=inputText(b.dueAt,40,1),due=Date.parse(dueAt);
+      if(!Number.isFinite(due)||due<Date.now()-1000||due>Date.now()+180*86400000)invalid('Choose a reconstruction date within the next 180 days.');
+      if(Object.values(s.reconstruction??{}).some(r=>r.status==='active'))invalid('End the active reconstruction first.',409);
+      s.reconstruction??={};s.reconstruction[task!.id]={dueAt:new Date(due).toISOString(),status:'scheduled'};break;
+    }
+    case 'reconstruction-start': {
+      if(!task||s.reconstruction?.[task.id]?.status!=='scheduled')invalid('Schedule reconstruction after closing a viewed reference first.');
+      if(Date.parse(s.reconstruction![task!.id].dueAt)>Date.now())invalid('This reconstruction is scheduled for later. Earlier repetition remains practice.',409);
+      if(Object.values(s.reconstruction??{}).some(r=>r.status==='active'))invalid('End the active reconstruction first.',409);
+      s.reconstruction![task!.id].status='active';break;
+    }
+    case 'reconstruction-end': {
+      if(!task||s.reconstruction?.[task.id]?.status!=='active')invalid('No active reconstruction for this task.');
+      s.reconstruction![task!.id].status='scheduled';break;
+    }
     case 'report': {
       if (!task) invalid('Unknown task.');
       if (!['unclear instructions','missing prerequisite','suspected incorrect answer'].includes(String(b.reason))) invalid('Choose a report reason.');

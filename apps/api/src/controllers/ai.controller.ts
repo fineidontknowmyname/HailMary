@@ -13,12 +13,12 @@ const MAX_QUESTION_LENGTH = 1000;
 
 export const AIController = {
   askDoubt: catchAsync(async (req: Request, res: Response) => {
-    const { intelId, question, context, mode } = req.body;
+    const { intelId, question, mode } = req.body;
 
-    if (!intelId || !question || !context) {
+    if (typeof intelId!=='string' || !/^[0-9a-f-]{36}$/i.test(intelId) || !question) {
       return res.status(400).json({
         success: false,
-        error: 'Missing required parameters. Need intelId, question, and context.'
+        error: 'Provide an approved resource identifier and a question.'
       });
     }
 
@@ -31,10 +31,14 @@ export const AIController = {
 
     // Validate mode if provided, default to 'tutor'
     const resolvedMode: AiMode = VALID_MODES.includes(mode) ? mode : 'tutor';
+    const {data:resource,error}=await supabase.from('resources').select('id,title,description,tags').eq('id',intelId).eq('status','approved').maybeSingle();
+    if(error)throw error;
+    if(!resource)throw new ApiError(400,'INVALID_REFERENCE','Resource not available.');
+    const context={title:resource.title,description:resource.description??'',tags:resource.tags??[]};
 
     const answer = await aiService.resolveDoubt(intelId, question, context, resolvedMode);
 
-    res.status(200).json({ success: true, data: answer });
+    res.set('Cache-Control','no-store').status(200).json({ success: true, data: answer });
   }),
   getChallenge: catchAsync<AuthenticatedRequest>(async (req, res) => {
     const { data: resource, error } = await supabase.from('resources').select('id,title,description,tags').eq('id', req.body.intelId).eq('status','approved').maybeSingle();

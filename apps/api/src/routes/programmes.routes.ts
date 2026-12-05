@@ -40,6 +40,7 @@ router.get('/catalog', catchAsync(async (_req,res) => {
   res.json({ success:true, data:(data ?? []).filter(r=>!String(r.manifest.id).startsWith('custom-')).map(r => {const approved=reviewed.find(a=>a.kind==='programme'&&currentReview(a)&&'sourceProgrammeId'in a.payload&&a.payload.sourceProgrammeId===r.manifest.id&&a.payload.sourceVersion===r.manifest.version);return {...publicProgramme(r.manifest as ProgrammeDefinition),publicationStatus:approved?'published':'review-required',reviewStatus:approved?`Human review recorded ${approved.reviewed_at}; responsible reviewer ${approved.reviewer_id}. Learner validation and independent competency remain separate.`:r.manifest.reviewStatus};}) });
 }));
 router.use(requireAuth);
+router.use((_req,res,next)=>{res.set('Cache-Control','no-store');next();});
 router.get('/overview', catchAsync<AuthenticatedRequest>(async (req,res) => {
   const { data, error } = await supabase.from('learning_enrollments').select('id,user_id,programme_id,version,revision,state,archived_at,updated_at').eq('user_id',req.user.id).order('updated_at',{ascending:false});
   if (error) throw error;

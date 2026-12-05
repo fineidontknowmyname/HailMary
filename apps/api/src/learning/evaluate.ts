@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import path from 'node:path';
 import type { Fixture, QueryResult } from '@hailmary/types/src/learning';
+import { remoteEvaluate, type EvaluationIdentity } from './remoteEvaluator';
 
 let workers = 0;
 // This runner is deliberately unavailable to deployed applications. An OS-isolated
@@ -8,7 +9,8 @@ let workers = 0;
 export function checkerAvailable() {
   return process.env.NODE_ENV === 'development' && process.env.LEARNING_LOCAL_CHECKER === 'true';
 }
-export async function evaluate(query: string, reference: string, fixtures: Fixture[], localRequest: boolean): Promise<QueryResult> {
+export async function evaluate(query: string, reference: string, fixtures: Fixture[], localRequest: boolean, identity?:EvaluationIdentity): Promise<QueryResult> {
+  if(identity&&process.env.LEARNING_REMOTE_CHECKER_ENABLED==='true')return remoteEvaluate(query,reference,fixtures,identity);
   if (!checkerAvailable() || !localRequest) return { ok: false, error: 'Automatic query checking is unavailable. Your attempt is saved; use the rubric for self-review.' };
   if (workers >= 2) return { ok: false, error: 'Checker busy. Your work is saved; retry shortly.' };
   workers++;

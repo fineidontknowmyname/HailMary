@@ -181,3 +181,66 @@ enrollment while retaining access to existing work. Roll back application
 behavior with care: an older API may bypass publication requirements. Preserve
 all course plans, snapshots, attempts, reports and audit records in any rollback;
 do not drop the 017 tables to undo a UI release.
+
+## Attempt review, reconstruction and transfer (018)
+
+Review migration `018_learning_attempt_review.sql` after verifying 017. Use the
+normal runner or `docs/phase4/apply-phase4-migration-018.sql`, never both. The
+guarded alternative checks the predecessor ledger, refuses replay and commits
+schema/content seeds plus ledger in one transaction. It was tested against
+disposable local databases; no connected production migration was performed.
+Run `pnpm check:schema` against the intended database after the reviewed rollout.
+
+018 adds owner-readable review requests and immutable decision records, a
+service-only review RPC, and a new draft SQL snapshot/module/programme with four
+near-transfer tasks. It never grants staff privileges, approves content or
+replaces an existing learner pin. Run `pnpm check:course-assets` to verify the
+authored snapshot and exact seeded JSON before rollout. A human must review and
+publish the new content before new enrollment. These tasks are separate SQL
+practice additions, not the 30 required foundation mixed-review problems.
+
+Learners explicitly share one submitted attempt from Studio's evidence page.
+Only provisioned reviewers can read the corresponding reviewer context in
+`/learn/review`; unrelated drafts stay private. Each decision checks the pinned
+rubric/version, records every criterion, an explanation review and personal
+attestation. A reviewer cannot grade their own work. Decisions and corrections
+append immutable history; they do not rewrite attempt results. Reviewer writes
+advance enrollment revisions so a stale learner save cannot erase a decision.
+
+Disputing a review retains its earlier decision and removes that attempt's
+current support until a reviewer reconsiders it. The learner's dispute is logged
+as an event, without a correctness penalty. A new correction must use the current
+review revision; retrying an identical decision identity is idempotent.
+
+Objective support requires reviewed practice/explanation plus a reviewed,
+distinct aligned transfer first submitted at least 24 hours after reviewed
+source work. This interval is an initial product rule, not a validated retention
+threshold. Repeating a seen transfer is practice. No recorded platform assistance
+is evidence about platform help only: neither this flow nor a controlled task is
+proctored. No whole-course credential or generalized mastery follows automatically.
+
+After viewing a practice reference, learners can close it and schedule
+reconstruction. Platform assistance is disabled during active reconstruction,
+and original exposure stays recorded. A reconstruction of the same task never
+substitutes for fresh transfer. New task-specific explanation/verification fields
+support submissions; their presence is not a semantic correctness assessment.
+Trace, diagram-description, code/configuration and project text can be stored
+for human review. Arbitrary code execution and binary artifact assessment are
+not enabled by this phase.
+
+Remote SQL evaluation remains off until the separate worker deployment in
+`apps/evaluator/README.md` has passed real containment and deployed ownership
+checks. The API's old local checker is not a production fallback. Conversational
+AI feedback now bypasses shared caches; public challenge caches include resource
+context and prompt/model versions. Redis quota failures deny AI calls. Studio
+live AI remains disabled: a real synthetic provider probe failed with
+`Connection error`; its underlying cause is unestablished. No production token
+or environment flag was changed. Distributed budget monitoring, scoped Studio AI
+contexts and successful live model verification remain open release work.
+
+Before offering human-reviewed objectives as completable, assign actual
+reviewers, capacity, dispute ownership and correction procedures. No review SLA
+is implied by a queue or attestation button. Synthetic staff approvals in local
+tests do not supply content approval or a learner pilot. Rollback must preserve
+requests, decisions, events, attempts and old source versions; coordinate an API
+rollback so previous writers cannot discard new review evidence.

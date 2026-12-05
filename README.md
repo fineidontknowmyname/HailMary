@@ -137,6 +137,25 @@ Actual human review, provider mapping verification, deployed authentication and
 learner validation remain release gates. Local synthetic checks do not establish
 those results. Run `pnpm check:course-assets` for structural seed validation.
 
+## Attempt review and fresh transfer
+
+Migration 018 adds explicit attempt sharing for human rubric review, a reviewer
+queue in `/learn/review`, immutable correction history and learner disputes.
+Studio preserves verification drafts and reference-exposure history, supports
+scheduled unaided reconstruction, and distinguishes first-seen aligned transfer
+from repeated practice. Objective support requires human-reviewed explanation
+and delayed aligned transfer; this does not award a course credential.
+
+A new SQL practice version contains four draft near-transfer tasks. Existing
+enrollments remain pinned; content review/publication and an explicit version
+choice are required. See `database/LEARNING_DEPLOYMENT.md` before rollout.
+
+The remote SQL gateway in `apps/evaluator/` is disabled by default. Docker and
+deployed containment remain unverified here. Studio AI remains disabled after a
+failed live connectivity probe; private conversational feedback does not use
+the shared public cache. This is partial Phase 4 delivery, pending actual worker
+deployment, successful scoped AI verification and human/learner release gates.
+
 ## Features
 
 - 📚 Curated learning paths across multiple domains

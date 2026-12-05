@@ -1,5 +1,5 @@
 import Groq from 'groq-sdk';
-import crypto from 'crypto';
+import { createHash } from 'node:crypto';
 import { cacheService } from '../lib/redis';
 import { SYSTEM_PROMPTS } from '../utils/prompts';
 import dotenv from 'dotenv';
@@ -12,11 +12,6 @@ function modelClient() {
   groq ??= new Groq({ apiKey: process.env.GROQ_API_KEY });
   return groq;
 }
-
-const generateCacheKey = (intelId: string, question: string): string => {
-  const hash = crypto.createHash('sha256').update(`${intelId}:${question.toLowerCase().trim()}`).digest('hex');
-  return `doubt:${hash}`;
-};
 
 interface IntelContext {
   title: string;
@@ -36,17 +31,13 @@ const FEYNMAN_FALLBACK = {
 
 export const aiService = {
   resolveDoubt: async (
-    intelId: string,
+    _intelId: string,
     question: string,
     context: IntelContext,
     mode: AiMode = 'tutor'
   ): Promise<string> => {
-    const cacheKey = generateCacheKey(intelId, question);
-    
-    const cachedResponse = await cacheService.get(cacheKey);
-    if (cachedResponse) {
-      return cachedResponse;
-    }
+    // Questions may contain private work. Never read or write the shared public
+    // cache for conversational feedback, regardless of resource ID or mode.
 
     // Build the system prompt based on the requested mode
     const topic = `${context.title} (${context.tags.join(', ')})`;
@@ -89,12 +80,11 @@ Resource context:
 
       const responseText = completion.choices[0]?.message?.content || 'I am unable to process this doubt right now.';
       
-      await cacheService.set(cacheKey, responseText, 604800); 
 
       return responseText;
 
     } catch (error) {
-      console.error("GROQ CRASH REASON:", error);
+      console.error('AI doubt request failed; private question and provider response omitted.');
       clearTimeout(timeout);
       if (error instanceof Error && error.name === 'AbortError') {
         throw new Error('AI processing timed out. Please try again.');
@@ -103,7 +93,7 @@ Resource context:
     }
   },
   generateChallenge: async (intelId: string, context: IntelContext): Promise<string> => {
-    const cacheKey = `challenge:${intelId}`;
+    const cacheKey = `challenge:v2:${createHash('sha256').update(JSON.stringify([intelId,context,'openai/gpt-oss-20b','reflection-prompt-v2'])).digest('hex')}`;
     const cachedChallenge = await cacheService.get(cacheKey);
     
     if (cachedChallenge) {

@@ -19,3 +19,14 @@ for(const a of [...seed.sections,...seed.modules,...seed.programmes]){
 }
 assert(!migration.includes('INSERT INTO public.learning_review_staff'),'Never auto-provision reviewer roles');
 console.log(`${seed.modules.length} module drafts, ${seed.sections.length} provider candidates and ${seed.programmes.length} programme review drafts validated. Human approval remains required.`);
+const transfer=JSON.parse(fs.readFileSync(path.join(root,'apps/api/src/learning/sql-transfer-programme.json'),'utf8'));
+const reviewMigration=fs.readFileSync(path.join(root,'database/migrations/018_learning_attempt_review.sql'),'utf8');
+const sourcePrefix=`INSERT INTO public.learning_programme_versions(programme_id,version,manifest) VALUES ('${transfer.id}','${transfer.version}','`;
+const sourceLine=reviewMigration.split('\n').find(line=>line.startsWith(sourcePrefix))?.trimEnd();
+assert(sourceLine,'Missing transfer source seed');assert.deepEqual(JSON.parse(sourceLine.slice(sourcePrefix.length,-"'::jsonb);".length).replaceAll("''","'")),transfer,'Transfer source seed drift');
+const original=JSON.parse(fs.readFileSync(path.join(root,'apps/api/src/learning/sql-programme.json'),'utf8'));
+assert.equal(transfer.supersedes,original.version);assert.equal(transfer.change,'substantial');
+for(const task of original.tasks){const kept=transfer.tasks.find(t=>t.id===task.id);assert(kept&&kept.problem===task.problem&&kept.reference===task.reference,'Original SQL task changed unexpectedly');}
+assert.equal(transfer.tasks.filter(t=>t.transferFor).length,4);
+for(const task of transfer.tasks){assert(task.preparation.every(id=>transfer.lessons.some(l=>l.id===id)));assert(transfer.rubrics.some(r=>r.id===task.rubricId));if(task.transferFor){const prior=transfer.tasks.find(t=>t.id===task.transferFor);assert(prior&&!prior.transferFor&&task.id!==prior.id&&task.problem!==prior.problem);assert.equal(task.policy,'controlled');assert(task.objectiveIds.every(id=>prior.objectiveIds.includes(id)));assert(task.attemptRequirements.verification);}}
+console.log('Four authored SQL near-transfer tasks and their draft snapshot seed validated; human review remains required.');

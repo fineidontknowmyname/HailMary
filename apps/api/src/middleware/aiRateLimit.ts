@@ -44,15 +44,16 @@ async function checkLimit(
     }
     return { allowed: true, retryAfterSeconds: 0 };
   } catch (error) {
-    console.error(`Rate limit Redis error (${keyPrefix}):`, error);
-    return { allowed: true, retryAfterSeconds: 0 };
+    console.error(`Rate limit Redis unavailable (${keyPrefix}); AI budget requests denied.`);
+    void error;
+    return { allowed: false, retryAfterSeconds: 60 };
   }
 }
 
 /**
  * Builds a per-user rate-limiting middleware. Must run after `requireAuth`.
  * Redis-backed (shared across instances) with an in-memory fallback for
- * local dev / Redis outages — fails open on Redis errors.
+ * local development without Redis. Redis outages deny calls to preserve budgets.
  */
 export function createUserRateLimit(keyPrefix: string, maxRequests: number, windowSeconds: number) {
   const memoryStore = new Map<string, { count: number; resetAt: number }>();

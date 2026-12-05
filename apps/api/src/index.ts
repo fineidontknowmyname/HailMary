@@ -23,6 +23,7 @@ import pathsRoutes from './routes/paths.routes';
 import learningRoutes from './routes/learning.routes';
 import programmesRoutes from './routes/programmes.routes';
 import courseBuilderRoutes from './routes/courseBuilder.routes';
+import learningReviewsRoutes from './routes/learningReviews.routes';
 
 
 const app = express();
@@ -69,6 +70,7 @@ app.use('/api/paths', pathsRoutes);
 app.use('/api/learning', learningRoutes);
 app.use('/api/programmes', programmesRoutes);
 app.use('/api/course-builder', courseBuilderRoutes);
+app.use('/api/learning-reviews', learningReviewsRoutes);
 
 app.use('/api', (_req, res) => { res.status(404).json({ success: false, error: 'API route not found.', code: 'NOT_FOUND' }); });
 app.use(globalErrorHandler);

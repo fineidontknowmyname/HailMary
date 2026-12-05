@@ -98,7 +98,7 @@ export async function composeCourse(config:CourseConfig,all:CourseAsset[],old:Co
     result.modules.push({id:asset.id,version:String(asset.revision),title:m.title,objectiveIds:m.objectiveIds.map(a)});
     result.objectives.push(...source.objectives.filter(o=>m.objectiveIds.includes(o.id)).map(o=>({...o,id:a(o.id),taskIds:o.taskIds.filter(id=>m.taskIds.includes(id)).map(a)})));
     result.lessons.push(...source.lessons.filter(l=>m.lessonIds.includes(l.id)).map(l=>({...l,id:a(l.id),objectiveIds:l.objectiveIds.map(a),taskIds:l.taskIds.filter(id=>m.taskIds.includes(id)).map(a)})));
-    result.tasks.push(...source.tasks.filter(t=>m.taskIds.includes(t.id)).map(t=>({...t,id:a(t.id),lessonId:a(t.lessonId),objectiveIds:t.objectiveIds.map(a),rubricId:a(t.rubricId),preparation:t.preparation.map(a)})));
+    result.tasks.push(...source.tasks.filter(t=>m.taskIds.includes(t.id)).map(t=>({...t,id:a(t.id),lessonId:a(t.lessonId),objectiveIds:t.objectiveIds.map(a),rubricId:a(t.rubricId),preparation:t.preparation.map(a),...(t.transferFor?{transferFor:a(t.transferFor)}:{})})));
     result.rubrics.push(...source.rubrics.map(r=>({...r,id:a(r.id)})));
     result.placements.push(...source.placements.filter(s=>m.lessonIds.includes(s.targetId)||m.taskIds.includes(s.targetId)).map(s=>({...s,id:a(s.id),targetId:a(s.targetId),objectiveIds:s.objectiveIds.map(a),why:s.why+` Goal: ${config.goal}.`})));
     if(source.fixtures){if(result.fixtures&&JSON.stringify(result.fixtures)!==JSON.stringify(source.fixtures))blockers.push('Selected SQL modules need incompatible datasets; choose a reviewed compatible combination.');else result.fixtures=source.fixtures;}
@@ -106,6 +106,7 @@ export async function composeCourse(config:CourseConfig,all:CourseAsset[],old:Co
   for(const key of ['objectives','lessons'] as const){const seen=new Map<string,typeof result[typeof key][number]>();for(const row of result[key]){const prior=seen.get(row.id);if(prior)row.taskIds=[...new Set([...prior.taskIds,...row.taskIds])];seen.set(row.id,row);}result[key]=[...seen.values()] as never;}
   for(const key of ['tasks','rubrics','placements'] as const)result[key]=result[key].filter((row,index,rows)=>rows.findIndex(r=>r.id===row.id)===index) as never;
   for(const t of result.tasks)for(const dep of t.preparation)if(!result.lessons.some(l=>l.id===dep))blockers.push(`Required teaching for ${t.title} is missing; select its reviewed prerequisite/bridge module.`);
+  for(const t of result.tasks)if(t.transferFor&&!result.tasks.some(prior=>prior.id===t.transferFor))blockers.push(`The practice task aligned to ${t.title} is missing from this route.`);
   const sources:CourseAsset[]=[];
   for(const id of new Set([...config.sectionIds,...requiredSections])){
     const asset=all.find(a=>a.id===id),required=requiredSections.has(id);
