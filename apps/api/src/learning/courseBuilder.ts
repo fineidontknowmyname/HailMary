@@ -37,6 +37,7 @@ export async function validateAsset(kind:string,value:unknown){
   if(!value||typeof value!=='object'||Array.isArray(value))fail('Enter an asset object.');const p=value as Record<string,unknown>;
   inputText(p.title,250,1);const source=await sourceDefinition(inputText(p.sourceProgrammeId,100,1),inputText(p.sourceVersion,100,1));
   if(kind==='programme'){
+    if(source.lessons.some(l=>l.unitKind==='original'&&l.authoringStatus==='source-adapted'))fail('Expand and review every preserved source lesson before publishing the complete programme. Coverage counts alone do not establish teaching readiness.');
     if(source.lessons.some(l=>!l.teach?.length||!l.example?.answer||!l.guided?.reference)||source.tasks.some(t=>!t.reference||!source.rubrics.some(r=>r.id===t.rubricId)))fail('The complete programme needs actual teaching, examples, guided work, references and rubrics before publication.');
     return {title:p.title,sourceProgrammeId:p.sourceProgrammeId,sourceVersion:p.sourceVersion};
   }
@@ -44,6 +45,7 @@ export async function validateAsset(kind:string,value:unknown){
   if(!objectives.length||!tasks.length||objectives.some(id=>!source.objectives.some(o=>o.id===id))||tasks.some(id=>!source.tasks.some(t=>t.id===id)))fail('Map actual source objectives and tasks. Provider topics alone are not assessment alignment.');
   if(kind==='module'){
     const m=value as ReviewedModule;const lessons=strings(m.lessonIds);if(!lessons.length||lessons.some(id=>!source.lessons.some(l=>l.id===id))||tasks.some(id=>!lessons.includes(source.tasks.find(t=>t.id===id)!.lessonId)))fail('Every module task must have included teaching.');
+    if(source.lessons.some(l=>lessons.includes(l.id)&&l.authoringStatus==='source-adapted'))fail('Selected source-adapted lessons still require expansion and review before they can become published course material.');
     if(source.lessons.filter(l=>lessons.includes(l.id)).some(l=>!l.teach?.length||!l.example?.answer||!l.guided?.reference)||source.tasks.filter(t=>tasks.includes(t.id)).some(t=>!t.reference||!source.rubrics.some(r=>r.id===t.rubricId)))fail('Selected modules need actual instruction, examples, guided practice and complete task/rubric records.');
     if(tasks.some(id=>source.tasks.find(t=>t.id===id)!.objectiveIds.some(o=>!objectives.includes(o))))fail('Include every task objective in the module mapping.');
     strings(m.prerequisiteModules,20).forEach(id=>{if(!isUuid(id))fail('Invalid prerequisite module.');});strings(m.requiredSections,20).forEach(id=>{if(!isUuid(id))fail('Invalid required section.');});strings(m.tools,20);strings(m.goals,10);inputText(m.deliverable,2000,1);

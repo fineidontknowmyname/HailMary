@@ -244,3 +244,87 @@ is implied by a queue or attestation button. Synthetic staff approvals in local
 tests do not supply content approval or a learner pilot. Rollback must preserve
 requests, decisions, events, attempts and old source versions; coordinate an API
 rollback so previous writers cannot discard new review evidence.
+
+## Complete foundation authoring preview and records (019)
+
+Verify migration 018 and prerequisites, review backups and the intended project,
+then use the runner or `docs/phase5/apply-phase5-migration-019.sql`, never both.
+The guarded alternative embeds the exact migration, checks the predecessor
+ledger, refuses replay and commits DDL/source seeds/ledger atomically. Its late
+seed failure rollback, replay refusal, old-enrollment preservation and fresh
+schema were verified in disposable local PostgreSQL. Production was not changed.
+Run `pnpm check:schema` before promoting the API and web release together.
+
+019 creates the immutable `foundation-native-1.0.0` authoring snapshot and one
+draft programme publication record. It grants no staff roles and publishes no
+content. It does not repin old learners, copy their outcomes or turn the draft
+into a complete foundation release. Of 90 preserved original lessons, 29 have
+expanded draft teaching/examples (including the 27 new worked examples) and
+61 are explicitly source-adapted. Those original source units need expansion
+before publication; the API blocks publishing them as a complete programme or
+as a required module subset. The 13 optional arena/case units also retain
+source-adapted status. All authored content needs actual human review.
+
+The original 272 tasks retain stable IDs, prompts, illustrations, hints,
+reference reasoning and source hashes. Day 0, 30 new mixed problems, seven arena
+prompts and six cases are counted separately. Original-plus-mixed is 302;
+including orientation/arena/case slots gives 316. A new question/example is not
+an observed solved task or learning gain. Per-task formats and workload allowances
+are provisional until reviewed; reference execution is not enabled for arbitrary
+code/configuration/project artifacts. Full-foundation objectives still need
+reviewed fresh-transfer routes and realistic reviewer capacity.
+
+The public reader exposes lessons, separate examples and task contracts, while
+active-task references and guided answer keys stay outside public projections.
+Guest drafts are tab-local and unsubmitted; explicit guest export can be merged
+later as unverified text. Source links are preserved, not newly verified provider
+coverage or pricing. Handbook/capstone links create no Incubator or portfolio
+records automatically. The original immutable baseline/inventory is not edited.
+
+Owner records add private journal entries, explicit lesson bookmarks and
+programme preferences. Task-report replies remain owner-scoped and identify
+their pinned content version; new substantial course versions still require
+explicit selection, while old work remains available. Use the existing reviewed
+minor-correction mechanism for scoped teaching corrections; neither a report
+response nor a source count automatically approves changed assessments.
+
+`learning_record_imports` stores original imports separately from active state,
+with owner-only SELECT policies and no browser writes. A service-only import
+function calls the existing revision/idempotency save and retains the original
+within the same transaction. Failure to retain the original rolls back state
+and receipt as well. Unknown fields, old timestamps, preference claims and
+unmapped records remain recoverable in the original. A service-only stable
+export function captures owner state, all attempts, task reports, review records
+and original imports in one SQL statement/snapshot; it exports no hidden source
+manifest. Browser roles cannot call these functions directly.
+
+Imports accept native exports and the original V3 record format. A preview and
+explicit consent merge missing drafts, union known bookmarks and append journal
+text. Current drafts win conflicts. Changed bookmarks, journal or preferences
+invalidate a preview. Imports never restore authoritative grades, human reviews,
+study completions or native attempts; mapped text records imported provenance,
+and positive reference-exposure claims are retained. Current preferences are
+not overwritten. Limits are 1,000,000 compact input bytes, 1,100,000 normalized
+recovery bytes, three retained original imports, 1,000 journal entries and the
+existing bounded enrollment state. Larger files are rejected explicitly and
+must be retained externally. Capacity errors preserve current input and saved
+records; no automatic deletion or forced restart was introduced.
+
+Author source upload parsing is scoped to 2 MiB and a 1.5 MB manifest bound;
+import routes accept their bounded larger payloads. Other API body limits stay
+unchanged. `pnpm check:foundation` verifies generated source/migration/snapshot
+agreement plus original/additional accounting; CI includes this gate without
+database credentials. A hosted CI execution is not claimed.
+
+Before rollout, verify real sign-in and two-account ownership, complete/large
+exports, replay/conflict/import recovery, keyboard/mobile journeys and the full
+reader/reviewer workflow in the deployed environment. Assign actual content
+reviewers and finish depth/preparation/evaluation/workload and learner-validation
+gates before release. Phase 4's Docker containment and scoped live AI gates
+remain open. Do not advertise the full preview as a released specialization,
+verified company course or demonstrated competency programme.
+
+Rollback must preserve old/new source snapshots, attempts, journals, review
+records and normalized originals. Do not drop new tables as a UI rollback.
+Disable authoring/publication during an older-API rollback because older code
+may lack unfinished-source publication guards.

@@ -10,6 +10,7 @@ import { inputText } from '../learning/programmes';
 import { assets, checkProviderLink, composeCourse, courseConfig, currentReview, isUuid, sourceUsable, staffAccess, validateAsset } from '../learning/courseBuilder';
 import { sameAssessment } from '../learning/teachingCorrections';
 import { isDeepStrictEqual } from 'node:util';
+import { validateLibrary } from '../learning/programmeRecords';
 
 const router=Router();
 const id=(value:unknown)=>{if(!isUuid(value))throw new ApiError(400,'VALIDATION_ERROR','Use a valid identifier.');return value;};
@@ -56,7 +57,7 @@ router.post('/review/assets',catchAsync<AuthenticatedRequest>(async(req,res)=>{
 router.post('/review/sources',catchAsync<AuthenticatedRequest>(async(req,res)=>{
   const staff=await staffAccess(req.user.id);if(!staff.can_author)throw new ApiError(403,'FORBIDDEN','Author access required.');
   const p=req.body?.manifest;
-  if(!p||typeof p!=='object'||Array.isArray(p)||JSON.stringify(p).length>500000||typeof p.id!=='string'||!/^[a-z][a-z0-9-]{2,80}$/.test(p.id)||p.id.startsWith('custom-')||typeof p.version!=='string'||p.version.length>100)throw new ApiError(400,'VALIDATION_ERROR','Send a bounded, uniquely versioned source manifest; learner plans are not public sources.');
+  if(!p||typeof p!=='object'||Array.isArray(p)||Buffer.byteLength(JSON.stringify(p))>1500000||typeof p.id!=='string'||!/^[a-z][a-z0-9-]{2,80}$/.test(p.id)||p.id.startsWith('custom-')||typeof p.version!=='string'||p.version.length>100)throw new ApiError(400,'VALIDATION_ERROR','Send a bounded, uniquely versioned source manifest; learner plans are not public sources.');
   const arrays=['lessons','tasks','objectives','rubrics','modules','placements'];if(arrays.some(key=>!Array.isArray(p[key])||p[key].length>500))throw new ApiError(400,'VALIDATION_ERROR','Include versioned lesson, task, objective, rubric, module and placement records.');
   for(const key of arrays)for(const row of p[key])if(!row||typeof row!=='object'||typeof row.id!=='string'||!/^[a-zA-Z0-9][\w.:-]{0,149}$/.test(row.id)||['constructor','prototype','__proto__'].includes(row.id))throw new ApiError(400,'VALIDATION_ERROR','Use bounded stable record identifiers, excluding reserved object keys.');
   const objects=(rows:{id:string}[])=>new Set(rows.map(r=>r.id));const lessons=objects(p.lessons),objectives=objects(p.objectives),tasks=objects(p.tasks),rubrics=objects(p.rubrics);
@@ -65,6 +66,7 @@ router.post('/review/sources',catchAsync<AuthenticatedRequest>(async(req,res)=>{
   for(const key of ['title','summary','coverage','workload','tools'])inputText(p[key],4000,1);
   if(lessons.size!==p.lessons.length||tasks.size!==p.tasks.length||!lessons.size||!tasks.size)throw new ApiError(400,'VALIDATION_ERROR','Use nonempty, unique stable lesson and task identities.');
   for(const l of p.lessons)if(!Array.isArray(l.teach)||!l.teach.length||!l.example?.answer||!l.guided?.reference||!Array.isArray(l.taskIds)||l.taskIds.some((t:string)=>!tasks.has(t)))throw new ApiError(400,'VALIDATION_ERROR','Each bridge needs real teaching, a separate worked example, guided practice and linked tasks.');
+  for(const l of p.lessons)if(l.unitKind!==undefined&&!['orientation','original','arena','case'].includes(l.unitKind)||l.authoringStatus!==undefined&&!['expanded-draft','source-adapted'].includes(l.authoringStatus))throw new ApiError(400,'VALIDATION_ERROR','Use explicit recognized unit kinds and authoring readiness states.');
   for(const l of p.lessons){for(const key of ['title','prerequisites','version'])inputText(l[key],4000,1);if(!Array.isArray(l.objectiveIds)||l.objectiveIds.some((o:string)=>!objectives.has(o))||typeof l.minutes!=='number'||!Number.isFinite(l.minutes)||l.minutes<0||l.minutes>1440)throw new ApiError(400,'VALIDATION_ERROR','Include lesson objectives and a bounded workload estimate.');for(const t of l.teach)inputText(t,12000,1);for(const key of ['problem','answer','verify','mistakes','tradeoff'])inputText(l.example[key],12000,1);if(!Array.isArray(l.example.trace)||!l.example.trace.length)throw new ApiError(400,'VALIDATION_ERROR','Include a worked trace.');for(const t of l.example.trace)inputText(t,4000,1);for(const key of ['prompt','scaffold','reference'])inputText(l.guided[key],12000,1);}
   for(const t of p.tasks)if(!lessons.has(t.lessonId)||!rubrics.has(t.rubricId)||!Array.isArray(t.objectiveIds)||t.objectiveIds.some((o:string)=>!objectives.has(o))||!t.reference||!['sql','pseudocode','reasoning','trace','diagram','code','configuration','project'].includes(t.format)||!Array.isArray(t.preparation)||t.preparation.some((l:string)=>!lessons.has(l)))throw new ApiError(400,'VALIDATION_ERROR','Task teaching, objective, rubric and prerequisite mappings must resolve.');
   for(const t of p.tasks){
@@ -77,6 +79,7 @@ router.post('/review/sources',catchAsync<AuthenticatedRequest>(async(req,res)=>{
   for(const m of p.modules){inputText(m.title,4000,1);if(!Array.isArray(m.objectiveIds)||m.objectiveIds.some((o:string)=>!objectives.has(o)))throw new ApiError(400,'VALIDATION_ERROR','Map module objectives.');}
   for(const s of p.placements)if(!['lesson','external-resource','practice','review','project'].includes(s.kind)||!['required','optional','remedial'].includes(s.requirement)||typeof s.why!=='string'||!Array.isArray(s.objectiveIds)||s.objectiveIds.some((o:string)=>!objectives.has(o)))throw new ApiError(400,'VALIDATION_ERROR','Use explicit typed placements with objective mappings.');
   if(p.fixtures!==undefined&&(!Array.isArray(p.fixtures)||p.fixtures.length<1||p.fixtures.length>10||p.fixtures.some((f:Record<string,unknown>)=>!f||!Array.isArray(f.customers)||!Array.isArray(f.orders)||f.customers.length>200||f.orders.length>200)))throw new ApiError(400,'VALIDATION_ERROR','Use bounded, nonempty SQL fixture sets.');
+  validateLibrary(p);
   const {data:existing,error:lineageError}=await supabase.from('learning_programme_versions').select('version').eq('programme_id',p.id).limit(1);if(lineageError)throw lineageError;
   if(existing?.length&&!p.supersedes)throw new ApiError(400,'VERSION_LINEAGE_REQUIRED','Declare the superseded source version. Original snapshots remain immutable.');
   if(p.supersedes){

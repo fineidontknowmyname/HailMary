@@ -45,6 +45,9 @@ app.use(cors({
   credentials: true
 }));
 
+app.use('/api/course-builder/review/sources',express.json({limit:'2mb'}));
+app.use('/api/programmes/:id/import-preview',express.json({limit:'1100kb'}));
+app.use('/api/programmes/:id/actions',express.json({limit:'1100kb'}));
 app.use(express.json({ limit: '256kb' }));
 app.use(rateLimit);
 app.use('/api', validateRequest);

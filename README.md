@@ -156,6 +156,37 @@ failed live connectivity probe; private conversational feedback does not use
 the shared public cache. This is partial Phase 4 delivery, pending actual worker
 deployment, successful scoped AI verification and human/learner release gates.
 
+## Complete preserved foundation preview
+
+Migration 019 adds a new, unpublished foundation version with all 90 original
+lessons and 272 original exercises, Day 0, 30 new mixed-review problems and
+27 newly authored worked-pseudocode examples. Seven arenas and six cases are
+separate optional units: totals are 104 native units and 316 task slots, while
+the original-plus-new-mixed exercise count remains 302. Existing versions and
+learner pins remain unchanged.
+
+The full preview is publicly readable in Studio, with local guest drafts and
+exports. Account tools add private journals, bookmarks, preferences, a glossary,
+fixed traces, reference links and explicit record-import previews. Imported work
+cannot award native attempts, evaluated results or competency; originals are
+retained in owner-isolated recovery storage. Complete exports use one database
+snapshot and include every submitted attempt.
+
+This is partial Phase 5 delivery: 61 original lessons remain source adaptations
+requiring depth/preparation expansion. Publication of that unfinished programme
+or its unfinished module subsets is blocked. Human editorial review, workload
+calibration, credible per-objective transfer/reviewer routes and the pending
+Phase 4 deployment/AI gates are not completed by coverage counts.
+
+Run `pnpm check:foundation` to validate the generated source/seed, original
+preservation and separate addition counts. Authoring inputs are under
+`curriculum/independent-engineer/authoring/`; rebuild with
+`node curriculum/independent-engineer/tools/build-foundation.cjs`. Review
+`database/LEARNING_DEPLOYMENT.md` before any migration or rollout.
+That compiler prepares the initial unpublished 019 seed. Once 019 ships, freeze
+its source/version/migration and author later corrections as new reviewed
+versions; do not regenerate a historical production migration in place.
+
 ## Features
 
 - 📚 Curated learning paths across multiple domains

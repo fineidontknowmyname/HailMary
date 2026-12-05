@@ -42,6 +42,9 @@ jobs:
       - name: Check reviewed-course asset drafts and version seeds
         run: pnpm run check:course-assets
 
+      - name: Check complete foundation source preservation and authoring counts
+        run: pnpm run check:foundation
+
       - name: Build
         env:
           VITE_SUPABASE_URL: https://placeholder.supabase.co

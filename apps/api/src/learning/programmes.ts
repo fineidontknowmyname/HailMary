@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Enrollment, ProgrammeAttempt, ProgrammeChecklist, ProgrammeDefinition, ProgrammeState } from '@hailmary/types/src/programmes';
 import { ApiError } from '../middleware/errorHandler';
 import { evaluate } from './evaluate';
+import { applyRecordImport, publicLibrary } from './programmeRecords';
 
 const invalid = (message: string, status = 400): never => { throw new ApiError(status, 'PROGRAMME_REQUEST', message); };
 export function inputText(value: unknown, max: number, min = 0): string {
@@ -16,15 +17,16 @@ export function programmeRoute(enrollment: string, lesson?: string, task?: strin
 }
 export function publicProgramme(p: ProgrammeDefinition) {
   return { id:p.id,version:p.version,title:p.title,summary:p.summary,coverage:p.coverage,reviewStatus:p.reviewStatus,workload:p.workload,tools:p.tools,
+    library:publicLibrary(p),coverageAudit:p.coverageAudit?{originalLessons:p.coverageAudit.originalLessons,originalTasks:p.coverageAudit.originalTasks,orientationLessons:p.coverageAudit.orientationLessons,orientationTasks:p.coverageAudit.orientationTasks,mixedTasks:p.coverageAudit.mixedTasks,workedAdditions:p.coverageAudit.workedAdditions,arenas:p.coverageAudit.arenas,cases:p.coverageAudit.cases,expandedDraftOriginalLessons:p.coverageAudit.expandedDraftOriginalLessons,sourceAdaptedOriginalLessons:p.coverageAudit.sourceAdaptedOriginalLessons,humanApproval:false,evaluation:p.coverageAudit.evaluation}:undefined,
     supersedes:p.supersedes,change:p.change,publicationStatus:p.publicationStatus,teachingCorrections:p.teachingCorrections,courseSources:p.courseSources?.map(s=>({assetId:s.assetId,required:s.required,resourceId:s.resourceId,url:s.url,title:s.title,taskIds:s.taskIds})),
     modules:p.modules.map(m=>({id:m.id,version:m.version,title:m.title,objectiveIds:m.objectiveIds})),
     objectives:p.objectives.map(o=>({id:o.id,version:o.version,text:o.text,taskIds:o.taskIds,required:o.required})),
     rubrics:p.rubrics.map(r=>({id:r.id,version:r.version,criteria:r.criteria,levels:r.levels})),
     placements:p.placements.map(s=>({id:s.id,kind:s.kind,targetId:s.targetId,requirement:s.requirement,why:s.why,objectiveIds:s.objectiveIds})),
     fixtures:p.fixtures?.length?[{customers:p.fixtures[0].customers,orders:p.fixtures[0].orders}]:undefined,
-    lessons:p.lessons.map(l=>({id:l.id,version:l.version,title:l.title,objectiveIds:l.objectiveIds,prerequisites:l.prerequisites,minutes:l.minutes,teach:l.teach,
+    lessons:p.lessons.map(l=>({id:l.id,version:l.version,title:l.title,objectiveIds:l.objectiveIds,prerequisites:l.prerequisites,minutes:l.minutes,teach:l.teach,unitKind:l.unitKind,authoringStatus:l.authoringStatus,sourceDay:l.sourceDay,referenceIds:l.referenceIds,workedAddition:l.workedAddition,preservedSource:l.preservedSource?{concept:l.preservedSource.concept,example:l.preservedSource.example,goal:l.preservedSource.goal}:undefined,
       example:{problem:l.example.problem,answer:l.example.answer,trace:l.example.trace,verify:l.example.verify,mistakes:l.example.mistakes,tradeoff:l.example.tradeoff},guided:{prompt:l.guided.prompt,scaffold:l.guided.scaffold},taskIds:l.taskIds})),
-    tasks:p.tasks.map(t=>({id:t.id,version:t.version,title:t.title,problem:t.problem,examples:t.examples,format:t.format,objectiveIds:t.objectiveIds,rubricId:t.rubricId,lessonId:t.lessonId,preparation:t.preparation,requirement:t.requirement,policy:t.policy,attemptRequirements:t.attemptRequirements?{explanation:t.attemptRequirements.explanation,verification:t.attemptRequirements.verification,guidance:t.attemptRequirements.guidance}:undefined,transferFor:t.transferFor})) };
+    tasks:p.tasks.map(t=>({id:t.id,version:t.version,title:t.title,problem:t.problem,examples:t.examples,format:t.format,difficulty:typeof t.difficulty==='string'?t.difficulty:undefined,objectiveIds:t.objectiveIds,rubricId:t.rubricId,lessonId:t.lessonId,preparation:t.preparation,requirement:t.requirement,policy:t.policy,attemptRequirements:t.attemptRequirements?{explanation:t.attemptRequirements.explanation,verification:t.attemptRequirements.verification,guidance:t.attemptRequirements.guidance}:undefined,transferFor:t.transferFor})) };
 }
 export function supportedObjectives(e:Enrollment,p:ProgrammeDefinition){
   const reviews=Object.values(e.state.humanReviews??{}).filter(r=>r.verdict==='supported'&&r.explanation&&!r.disputed&&p.tasks.some(t=>t.id===r.taskId&&t.version===r.taskVersion));
@@ -110,7 +112,7 @@ export async function programmeTransition(enrollment: Enrollment, p: ProgrammeDe
       else if (b.mode === 'hint' || b.mode === 'reference') {
         if(task!.policy==='controlled'||task!.transferFor)invalid('Task hints and references are unavailable for controlled or fresh transfer tasks. Use prerequisite teaching outside the assessment.',403);
         if (!s.taskEvidence[task!.id]?.attempts) invalid('Submit an attempt before opening task hints or a reference. Concept help is available in practice.', 403);
-        if (b.mode === 'hint') { result = { source: 'HailMary task hint', text: task!.hints?.[0] ?? 'Trace a normal and boundary input against the contract.' }; exposure.hints = (exposure.hints ?? 0)+1; }
+        if (b.mode === 'hint') { result = { source: 'HailMary task hint', text: task!.hints?.[Math.min(exposure.hints??0,Math.max(0,(task!.hints?.length??1)-1))] ?? 'Trace a normal and boundary input against the contract.' }; exposure.hints = (exposure.hints ?? 0)+1; }
         else { exposure.reference = true; result = { source: 'Reference; reconstruct afterward', text: task!.reference + '\n\nClose the reference, reconstruct unaided, then solve a changed aligned problem. You may return later.' }; }
       } else invalid('Unknown assistance mode.');
       break;
@@ -154,7 +156,23 @@ export async function programmeTransition(enrollment: Enrollment, p: ProgrammeDe
       s.externalStudy??={};s.externalStudy[source!.assetId]={status:'self-reported',at:now};
       result={saved:true,message:'Provider study is self-reported. No verified provider completion, credential or HailMary competency was awarded.'};break;
     }
+    case 'journal-add': {
+      s.journal??=[];if(s.journal.length>=1000)invalid('The 1,000-entry journal capacity is reached. Keep your current draft and export saved records; additional storage is needed.',409);
+      const entry={id:randomUUID(),text:inputText(b.text,6000,1),createdAt:now,provenance:'Account-owned reflection; not a grade'};
+      s.journal.push(entry);result=entry;break;
+    }
+    case 'bookmark': {
+      if(!lesson||typeof b.enabled!=='boolean')invalid('Choose a known lesson and explicit bookmark state.');
+      s.bookmarks=(s.bookmarks??[]).filter(id=>id!==lesson!.id);if(b.enabled)s.bookmarks.push(lesson!.id);break;
+    }
+    case 'preferences': {
+      const options=p.library?.legacyPreferences??{startingLevels:['Beginner','Know basics','Build with assistance','Independent programmer'],careerInterests:['Exploring'],dailyHours:[1,2,4,6]};
+      if(!options.startingLevels.includes(String(b.startingLevel))||!options.careerInterests.includes(String(b.interest))||!options.dailyHours.includes(Number(b.dailyHours)))invalid('Choose listed programme preferences.');
+      s.preferences={startingLevel:String(b.startingLevel),interest:String(b.interest),dailyHours:Number(b.dailyHours)};break;
+    }
+    case 'import-records': result=applyRecordImport(p,s,b);break;
     default: invalid('Unknown programme action.', 404);
   }
+  if(Buffer.byteLength(JSON.stringify(s,null,1))>1900000)invalid('This enrollment is near its bounded record capacity. Export saved records and keep your current input; additional storage is needed before more records can be saved. Nothing was discarded.',409);
   return { state: s, result, attempt, report, archive };
 }

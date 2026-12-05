@@ -10,6 +10,7 @@ import { checklist, evidenceSummary, initialProgrammeState, inputText, programme
 import { assets, currentReview, sourceUsable } from '../learning/courseBuilder';
 import type { CourseAsset } from '@hailmary/types/src/courseBuilder';
 import { applyTeachingCorrections } from '../learning/teachingCorrections';
+import { importPreview } from '../learning/programmeRecords';
 
 const router = Router();
 const uuid = (v: unknown) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -88,6 +89,21 @@ router.get('/:id/reports', catchAsync<AuthenticatedRequest>(async (req,res) => {
   if(error)throw error;
   res.json({success:true,data:data ?? []});
 }));
+router.get('/:id/export',catchAsync<AuthenticatedRequest>(async(req,res)=>{
+  await enrollment(req.user.id,req.params.id);
+  const data=await evidenceRpc('export_learning_programme',{p_user:req.user.id,p_enrollment:req.params.id});
+  if(!data)throw new ApiError(404,'NOT_FOUND','Enrollment not found.');
+  res.json({success:true,data});
+}));
+router.post('/:id/import-preview',catchAsync<AuthenticatedRequest>(async(req,res)=>{
+  const e=await enrollment(req.user.id,req.params.id),p=await definition(e);
+  res.json({success:true,data:importPreview(p,e.state,req.body?.data)});
+}));
+router.get('/:id/notices',catchAsync<AuthenticatedRequest>(async(req,res)=>{
+  const e=await enrollment(req.user.id,req.params.id);
+  const {data,error}=await supabase.from('learning_task_reports').select('id,task_id,content_version,triage_status,reviewer_note,triaged_at').eq('user_id',req.user.id).eq('enrollment_id',e.id).order('created_at',{ascending:false}).limit(100);if(error)throw error;
+  res.json({success:true,data:(data??[]).filter(r=>r.reviewer_note)});
+}));
 router.post('/:id/actions', catchAsync<AuthenticatedRequest>(async (req,res) => {
   const b=req.body;
   if(!b || !Number.isSafeInteger(b.revision) || b.revision<0 || !uuid(b.requestId) || !b.payload || typeof b.payload!=='object' || Array.isArray(b.payload)) throw new ApiError(400,'VALIDATION_ERROR','Send a revision, request identifier and action payload.');
@@ -108,8 +124,10 @@ router.post('/:id/actions', catchAsync<AuthenticatedRequest>(async (req,res) => 
     }
     const next=await programmeTransition(e,p,action,b.payload,b.requestId,local);
     if(next.report?.sharedAttemptId && !uuid(next.report.sharedAttemptId))throw new ApiError(400,'VALIDATION_ERROR','Choose a valid attempt to share.');
-    saved=await evidenceRpc('save_programme_action',{p_user:req.user.id,p_enrollment:e.id,p_revision:e.revision,p_request:b.requestId,p_fingerprint:fingerprint,
-      p_state:next.state,p_action:action,p_subject:String(b.payload.taskId ?? b.payload.lessonId ?? ''),p_result:next.result,p_attempt:next.attempt,p_report:next.report,p_archive:next.archive});
+    saved=action==='import-records'
+      ?await evidenceRpc('apply_learning_record_import',{p_user:req.user.id,p_enrollment:e.id,p_revision:e.revision,p_request:b.requestId,p_fingerprint:fingerprint,p_state:next.state,p_result:next.result,p_import_id:next.state.importRecoveries!.at(-1)!.id,p_raw:b.payload.data})
+      :await evidenceRpc('save_programme_action',{p_user:req.user.id,p_enrollment:e.id,p_revision:e.revision,p_request:b.requestId,p_fingerprint:fingerprint,
+        p_state:next.state,p_action:action,p_subject:String(b.payload.taskId ?? b.payload.lessonId ?? ''),p_result:next.result,p_attempt:next.attempt,p_report:next.report,p_archive:next.archive});
   }
   const latest=await enrollment(req.user.id,e.id),p=await definition(latest);
   res.json({success:true,data:{enrollment:latest,result:saved.result,checklist:checklist(latest,p),summary:evidenceSummary(latest,p)}});

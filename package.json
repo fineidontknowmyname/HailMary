@@ -11,6 +11,7 @@
     "check:curriculum": "node curriculum/independent-engineer/tools/build-inventory.cjs --check",
     "migrate": "node database/migrate.mjs",
     "check:schema": "node database/check-schema.mjs",
+    "check:foundation": "node curriculum/independent-engineer/tools/build-foundation.cjs --check && node curriculum/independent-engineer/tools/check-foundation.cjs",
     "check:teaching": "node curriculum/independent-engineer/tools/check-teaching.cjs",
     "check:course-assets": "node database/validate-course-assets.cjs",
     "migrate:status": "node database/migrate.mjs --status",

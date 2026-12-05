@@ -4,6 +4,7 @@ export interface ProgrammeTask {
   id: string; version: string; title: string; problem: string; examples: string; format: 'pseudocode' | 'sql' | 'reasoning' | 'trace' | 'diagram' | 'code' | 'configuration' | 'project';
   attemptRequirements?: { explanation: boolean; verification: boolean; guidance: string };
   transferFor?: string;
+  difficulty?:string;sourceHash?:string;legacyKey?:string;
   objectiveIds: string[]; rubricId: string; lessonId: string; preparation: string[]; requirement: Requirement;
   policy: 'practice' | 'controlled'; reference?: string; hints?: string[];
 }
@@ -11,6 +12,9 @@ export interface ProgrammeLesson {
   id: string; version: string; title: string; objectiveIds: string[]; prerequisites: string; minutes: number;
   teach: string[]; example: { problem: string; answer: string; trace: string[]; verify: string; mistakes: string; tradeoff: string };
   guided: { prompt: string; scaffold: string; reference?: string }; taskIds: string[];
+  unitKind?:'orientation'|'original'|'arena'|'case';authoringStatus?:'expanded-draft'|'source-adapted';
+  sourceDay?:number;sourceHash?:string;referenceIds?:string[];workedAddition?:boolean;
+  preservedSource?:{concept:string;example:string;goal:string};
 }
 export interface ProgrammeDefinition {
   id: string; version: string; title: string; summary: string; coverage: string; reviewStatus: string; workload: string; tools: string;
@@ -24,17 +28,33 @@ export interface ProgrammeDefinition {
   rubrics: { id: string; version: string; criteria: string[]; levels: string[] }[];
   placements: { id: string; kind: StepKind; targetId: string; requirement: Requirement; why: string; objectiveIds: string[] }[];
   fixtures?: { customers: (string | number)[][]; orders: number[][] }[];
+  library?: {
+    references:{id:string;url:string;lessonIds:string[]}[];
+    glossary:{id:string;term:string;definition:string}[];
+    traces:{id:string;title:string;steps:unknown[]}[];
+    roles:{id:string;title:string;sourceLessonIds:string[];mappingStatus:string}[];
+    legacyPreferences:{startingLevels:string[];careerInterests:string[];dailyHours:number[]};
+    externalPractice:{title:string;slug:string;guidance:string;referenceId:string;lessonId:string}[];
+    capstoneLessonIds:string[];sourceStatus:string;
+    relatedProgrammes:{id:string;version:string;note:string}[];
+    importMap?:Record<string,string>;
+  };
+  coverageAudit?:{originalLessons:number;originalTasks:number;orientationLessons:number;orientationTasks:number;mixedTasks:number;workedAdditions:number;arenas:number;cases:number;expandedDraftOriginalLessons:number;sourceAdaptedOriginalLessons:number;humanApproval:boolean;evaluation:string};
 }
 export interface ProgrammeState {
   consent: boolean; goal: string; experience: 'beginner' | 'upgrader'; studied: string[];
   drafts: Record<string, { answer: string; reasoning: string; verification?:string; savedAt: string }>;
-  exposure: Record<string, { concept?: boolean; hints?: number; reference?: boolean }>;
+  exposure: Record<string, { concept?: boolean; hints?: number; reference?: boolean; imported?:boolean }>;
   resume: { lessonId: string; taskId: string | null; stage: string } | null;
   taskEvidence: Record<string, { attempts: number; evaluated: boolean; passed: boolean; referenceViewed: boolean }>;
   reviews: { id: string; taskId: string; dueAt: string; status: string }[];
   externalStudy?: Record<string,{status:'self-reported';at:string}>;
   reconstruction?: Record<string,{dueAt:string;status:'scheduled'|'active'|'submitted';attemptId?:string}>;
   humanReviews?: Record<string, HumanReview>;
+  journal?:{id:string;text:string;createdAt:string;provenance?:string}[];
+  bookmarks?:string[];
+  preferences?:{startingLevel:string;interest:string;dailyHours:number};
+  importRecoveries?:{id:string;fingerprint:string;importedAt:string;summary:string}[];
 }
 export interface HumanReview {
   taskId:string;taskVersion:string;verdict:'supported'|'revise';explanation:boolean;
