@@ -13,6 +13,9 @@ export interface ProgrammeLesson {
 export interface ProgrammeDefinition {
   id: string; version: string; title: string; summary: string; coverage: string; reviewStatus: string; workload: string; tools: string;
   supersedes?: string; change?: 'minor' | 'substantial';
+  publicationStatus?: string;
+  teachingCorrections?: {version:string;originalVersion:string;reviewedAt:string;reviewerId:string;moduleAssetId:string;correctionAssetId:string}[];
+  courseSources?: { assetId:string; required:boolean; resourceId:string; url:string; title:string; taskIds:string[] }[];
   modules: { id: string; version: string; title: string; objectiveIds: string[] }[];
   objectives: { id: string; version: string; text: string; taskIds: string[]; required: boolean }[];
   lessons: ProgrammeLesson[]; tasks: ProgrammeTask[];
@@ -27,6 +30,7 @@ export interface ProgrammeState {
   resume: { lessonId: string; taskId: string | null; stage: string } | null;
   taskEvidence: Record<string, { attempts: number; evaluated: boolean; passed: boolean; referenceViewed: boolean }>;
   reviews: { id: string; taskId: string; dueAt: string; status: string }[];
+  externalStudy?: Record<string,{status:'self-reported';at:string}>;
 }
 export interface Enrollment {
   id: string; user_id: string; programme_id: string; version: string; revision: number; state: ProgrammeState;
@@ -36,6 +40,7 @@ export interface ProgrammeAttempt {
   id: string; taskId: string; taskVersion: string; answer: string; reasoning: string; submittedAt: string;
   result: { ok: boolean; passed?: boolean; error?: string }; evaluator: string; mode: string;
   assistance: Record<string, number | boolean>; explanationStatus: string; requestId: string;
+  teachingCorrectionsAvailable?: string[];
 }
 export interface TimelineItem {
   sequence: number; kind: string; subject: string; occurred_at: string; detail: Record<string, unknown>; enrollment_id: string | null;

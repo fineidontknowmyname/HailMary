@@ -15,9 +15,16 @@ export function programmeRoute(enrollment: string, lesson?: string, task?: strin
   return `/learn/enrollments/${enrollment}${lesson ? `/lessons/${encodeURIComponent(lesson)}` : ''}${task ? `/tasks/${encodeURIComponent(task)}` : ''}?stage=${stage}`;
 }
 export function publicProgramme(p: ProgrammeDefinition) {
-  return { ...p, fixtures: p.fixtures ? [p.fixtures[0]] : undefined,
-    lessons: p.lessons.map(l => ({ ...l, guided: { prompt: l.guided.prompt, scaffold: l.guided.scaffold } })),
-    tasks: p.tasks.map(({ reference: _reference, hints: _hints, ...task }) => task) };
+  return { id:p.id,version:p.version,title:p.title,summary:p.summary,coverage:p.coverage,reviewStatus:p.reviewStatus,workload:p.workload,tools:p.tools,
+    supersedes:p.supersedes,change:p.change,publicationStatus:p.publicationStatus,teachingCorrections:p.teachingCorrections,courseSources:p.courseSources?.map(s=>({assetId:s.assetId,required:s.required,resourceId:s.resourceId,url:s.url,title:s.title,taskIds:s.taskIds})),
+    modules:p.modules.map(m=>({id:m.id,version:m.version,title:m.title,objectiveIds:m.objectiveIds})),
+    objectives:p.objectives.map(o=>({id:o.id,version:o.version,text:o.text,taskIds:o.taskIds,required:o.required})),
+    rubrics:p.rubrics.map(r=>({id:r.id,version:r.version,criteria:r.criteria,levels:r.levels})),
+    placements:p.placements.map(s=>({id:s.id,kind:s.kind,targetId:s.targetId,requirement:s.requirement,why:s.why,objectiveIds:s.objectiveIds})),
+    fixtures:p.fixtures?.length?[{customers:p.fixtures[0].customers,orders:p.fixtures[0].orders}]:undefined,
+    lessons:p.lessons.map(l=>({id:l.id,version:l.version,title:l.title,objectiveIds:l.objectiveIds,prerequisites:l.prerequisites,minutes:l.minutes,teach:l.teach,
+      example:{problem:l.example.problem,answer:l.example.answer,trace:l.example.trace,verify:l.example.verify,mistakes:l.example.mistakes,tradeoff:l.example.tradeoff},guided:{prompt:l.guided.prompt,scaffold:l.guided.scaffold},taskIds:l.taskIds})),
+    tasks:p.tasks.map(t=>({id:t.id,version:t.version,title:t.title,problem:t.problem,examples:t.examples,format:t.format,objectiveIds:t.objectiveIds,rubricId:t.rubricId,lessonId:t.lessonId,preparation:t.preparation,requirement:t.requirement,policy:t.policy})) };
 }
 export function checklist(e: Enrollment, p: ProgrammeDefinition): ProgrammeChecklist[] {
   const rows: ProgrammeChecklist[] = p.tasks.filter(t => t.requirement === 'required').map(t => {
@@ -69,6 +76,7 @@ export async function programmeTransition(enrollment: Enrollment, p: ProgrammeDe
       attempt = { id: randomUUID(), requestId, taskId: task!.id, taskVersion: task!.version, answer, reasoning, submittedAt: now,
         mode: task!.policy === 'controlled' ? 'platform-help-disabled; not proctored' : 'practice', assistance: { ...s.exposure[task!.id] },
         result: checked, evaluator: checked.ok ? 'Restricted SQLite fixture checks' : 'Not evaluated', explanationStatus: 'Human review pending' };
+      attempt.teachingCorrectionsAvailable=p.teachingCorrections?.map(c=>c.version)??[];
       const prior = s.taskEvidence[task!.id];
       s.taskEvidence[task!.id] = { attempts: (prior?.attempts ?? 0) + 1, evaluated: Boolean(prior?.evaluated || checked.ok), passed: Boolean(prior?.passed || checked.passed), referenceViewed: Boolean(s.exposure[task!.id]?.reference || prior?.referenceViewed) };
       s.drafts[task!.id] = { answer, reasoning, savedAt: now };
@@ -105,6 +113,11 @@ export async function programmeTransition(enrollment: Enrollment, p: ProgrammeDe
     case 'defer': {
       const review = s.reviews.find(r => r.id === b.reviewId); if (!review) invalid('Unknown review.');
       review!.dueAt = new Date(Math.max(Date.now(), Date.parse(review!.dueAt))+86400000).toISOString(); review!.status = 'deferred'; break;
+    }
+    case 'provider-study': {
+      const source=p.courseSources?.find(source=>source.assetId===b.assetId);if(!source)invalid('Unknown mapped provider section.');
+      s.externalStudy??={};s.externalStudy[source!.assetId]={status:'self-reported',at:now};
+      result={saved:true,message:'Provider study is self-reported. No verified provider completion, credential or HailMary competency was awarded.'};break;
     }
     default: invalid('Unknown programme action.', 404);
   }

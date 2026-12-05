@@ -111,9 +111,31 @@ Browser verification uses synthetic authentication and an isolated PostgreSQL
 adapter; it does not verify real Supabase sign-in or a deployed environment.
 The migration has not been applied to the connected HailMary database.
 
-This is the first SQL integration, not the full custom course builder or delivery
-of all 90 Independent Engineer lessons. Existing curriculum preservation checks
-remain in place.
+The connected programme engine now preserves versioned enrollments, attempts,
+resume locations and reports across Studio, Path and Mission Log. Native
+Independent Engineer content currently covers Day 0–7, with eight authored
+lessons and 23 tasks. Full delivery of all 90 original lessons remains pending;
+the original curriculum preservation checks remain in place.
+
+## Reviewed course composition
+
+`/learn/build` provides a bounded custom-course preview and saved plans composed
+from published modules. It shows actual tasks, tools, prerequisites, deliverables,
+separate provider costs and total workload before explicit enrollment consent.
+Pause/pace changes preserve work; substantial replacements retain the previous
+enrollment and require a new-version choice without automatic competency credit.
+
+`/learn/review` provides privileged author/reviewer operations, versioned bridge
+drafts, human-attested publication, resource moderation and report triage. Access
+requires database-provisioned roles. Provider link checks do not approve content,
+and unavailable required sections retain evidence while blocking affected tasks.
+
+Apply migrations through 017 only after reviewing
+`database/LEARNING_DEPLOYMENT.md`. The seeded six modules, five provider candidates
+and two programme records remain drafts; no staff or content approval is seeded.
+Actual human review, provider mapping verification, deployed authentication and
+learner validation remain release gates. Local synthetic checks do not establish
+those results. Run `pnpm check:course-assets` for structural seed validation.
 
 ## Features
 

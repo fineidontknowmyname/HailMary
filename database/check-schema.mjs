@@ -15,6 +15,7 @@ export async function checkSchema(client) {
     sessions: { study_sessions: ['id', 'request_id', 'last_heartbeat_at', 'elapsed_seconds'] },
     studio: { learning_workspaces: ['user_id', 'state', 'revision'] },
     programmes: { learning_programme_versions: ['programme_id','version','manifest'], learning_enrollments: ['id','user_id','programme_id','version','state','revision'], learning_attempt_records: ['sequence','enrollment_id','user_id','body'], learning_activity_records: ['enrollment_id','user_id','kind','occurred_at'], learning_task_reports: ['content_version','shared_attempt_id'], learning_action_receipts: ['request_id','fingerprint','response'] },
+    courseBuilder: { learning_review_staff:['user_id','can_author','can_review','active'],learning_course_assets:['kind','status','revision','payload','reviewer_id','reviewed_at'],learning_asset_health:['asset_id','status','checked_at'],learning_course_plans:['user_id','config','preview','revision','enrollment_id'],learning_course_proposals:['user_id','request_id','fingerprint','manifest','applied'],learning_review_audit:['actor_id','asset_id','action'],learning_task_reports:['triage_status','reviewer_note'] },
     publication: { public_profiles: ['username'], public_projects: ['id'] },
   };
   await client.query('BEGIN READ ONLY');
@@ -41,17 +42,21 @@ export async function checkSchema(client) {
       const permissions = await client.query("SELECT has_function_privilege('anon',$1,'EXECUTE') OR has_function_privilege('authenticated',$1,'EXECUTE') AS exposed, has_function_privilege('service_role',$1,'EXECUTE') AS service", [signature]);
       if (permissions.rows[0].exposed || !permissions.rows[0].service) failures.push(`${feature}: RPC execution grants need correction`);
     }
-    for (const table of ['user_paths', 'user_progress', 'learning_workspaces','learning_programme_versions','learning_enrollments','learning_attempt_records','learning_activity_records','learning_task_reports','learning_action_receipts']) {
+    for (const table of ['user_paths', 'user_progress', 'learning_workspaces','learning_programme_versions','learning_enrollments','learning_attempt_records','learning_activity_records','learning_task_reports','learning_action_receipts','learning_review_staff','learning_course_assets','learning_asset_health','learning_course_plans','learning_course_proposals','learning_review_audit']) {
       const result = await client.query('SELECT relrowsecurity FROM pg_class WHERE oid=to_regclass($1)', [`public.${table}`]);
       if (result.rowCount && !result.rows[0].relrowsecurity) failures.push(`privacy: ${table} RLS disabled`);
     }
     const trigger = await client.query("SELECT 1 FROM pg_trigger WHERE tgrelid=to_regclass('public.user_paths') AND tgname='user_paths_revision' AND tgenabled='O' AND NOT tgisinternal");
     if (!trigger.rowCount) failures.push('paths: revision trigger missing or disabled');
-    for (const signature of ['public.enroll_learning_programme(uuid,text,text,jsonb)','public.save_programme_action(uuid,uuid,bigint,uuid,text,jsonb,text,text,jsonb,jsonb,jsonb,boolean)','public.learning_timeline(uuid,timestamp with time zone,text,integer)']) {
+    for (const signature of ['public.enroll_learning_programme(uuid,text,text,jsonb)','public.save_programme_action(uuid,uuid,bigint,uuid,text,jsonb,text,text,jsonb,jsonb,jsonb,boolean)','public.learning_timeline(uuid,timestamp with time zone,text,integer)','public.transition_course_asset(uuid,uuid,integer,text,jsonb,text,boolean)','public.apply_course_proposal(uuid,uuid,boolean)']) {
       const result=await client.query('SELECT to_regprocedure($1) AS rpc',[signature]);
       if (!result.rows[0].rpc) { failures.push(`programmes: missing ${signature}`); continue; }
       const grants=await client.query("SELECT has_function_privilege('anon',$1,'EXECUTE') OR has_function_privilege('authenticated',$1,'EXECUTE') AS exposed,has_function_privilege('service_role',$1,'EXECUTE') AS service",[signature]);
       if (grants.rows[0].exposed || !grants.rows[0].service) failures.push('programmes: RPC execution grants need correction');
+    }
+    if(columns.has('learning_course_proposals.manifest')){
+      const result=await client.query("SELECT has_column_privilege('authenticated','public.learning_course_proposals','manifest','SELECT') OR has_column_privilege('anon','public.learning_course_proposals','manifest','SELECT') AS exposed");
+      if(result.rows[0].exposed)failures.push('courseBuilder: private grading manifest exposed through proposal column grants');
     }
     return failures;
   } finally { await client.query('ROLLBACK'); }

@@ -39,6 +39,9 @@ jobs:
       - name: Check native teaching structure and version seeds
         run: pnpm run check:teaching
 
+      - name: Check reviewed-course asset drafts and version seeds
+        run: pnpm run check:course-assets
+
       - name: Build
         env:
           VITE_SUPABASE_URL: https://placeholder.supabase.co

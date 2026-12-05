@@ -29,6 +29,8 @@ const PublicProfileView = lazy(() => import('./pages/PublicProfileView'));
 const ResumeBuilder = lazy(() => import('./pages/ResumeBuilder'));
 const LearningStudio = lazy(() => import('./pages/LegacyLearningArchive'));
 const ProgrammeStudio = lazy(() => import('./pages/ProgrammeStudio'));
+const CourseBuilder = lazy(() => import('./pages/CourseBuilder'));
+const LearningReview = lazy(() => import('./pages/LearningReview'));
 
 function RouteFallback() {
   const { theme } = useAppTheme();
@@ -82,6 +84,8 @@ export function AppRouter() {
 
           <Route element={<DashboardLayout />}>
             <Route path="/learn" element={<PageWrapper><ProgrammeStudio /></PageWrapper>} />
+            <Route path="/learn/build" element={<PageWrapper><CourseBuilder /></PageWrapper>} />
+            <Route path="/learn/review" element={<PageWrapper><LearningReview /></PageWrapper>} />
             <Route path="/learn/sql-legacy" element={<PageWrapper><LearningStudio /></PageWrapper>} />
             <Route path="/learn/enrollments/:enrollmentId" element={<PageWrapper><ProgrammeStudio /></PageWrapper>} />
             <Route path="/learn/enrollments/:enrollmentId/lessons/:lessonId" element={<PageWrapper><ProgrammeStudio /></PageWrapper>} />

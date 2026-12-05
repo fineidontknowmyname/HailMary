@@ -32,7 +32,7 @@ function portfolioHandle(pathname) {
 function portfolioPath(handle) { return `${RESERVED_HANDLES.includes(handle.toLowerCase()) ? '/u/' : '/'}${encodeURIComponent(handle)}`; }
 function pageForPath(pathname) {
   const path = normalizedPath(pathname);
-  if (path.startsWith('/learn/enrollments/') || path === '/learn/sql-legacy') return { path, title: 'Learning Studio', description: 'Private version-pinned lessons, attempts and learning evidence.', privatePage: true };
+  if (path.startsWith('/learn/enrollments/') || ['/learn/sql-legacy','/learn/build','/learn/review'].includes(path)) return { path, title: 'Learning Studio', description: 'Private version-pinned lessons, attempts and learning evidence.', privatePage: true };
   return PAGES.find(page => page.path === path) || null;
 }
 exports.PAGES = PAGES;

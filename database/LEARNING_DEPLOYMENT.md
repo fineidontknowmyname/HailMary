@@ -92,7 +92,8 @@ enrollments pin the composite programme/version key. New content versions create
 new snapshots. Learners choose substantial updates explicitly and keep their old
 work; an outcome is never copied into a changed objective as a new pass. Minor
 corrections likewise preserve original evidence snapshots. Automatic errata
-rollout and author/reviewer publication tooling remain later-phase work.
+rollout and author/reviewer publication tooling are supplied by migration 017
+and its application release described below.
 
 The foundation currently has eight authored lessons (Day 0 plus Days 1–7), 22
 preserved original tasks and one orientation task. It is an authoring preview:
@@ -116,3 +117,67 @@ Roll back the application and database as a coordinated release: an old API
 would otherwise create a second, diverging legacy learning history. Keep both
 original and adopted work in backups. Do not drop the new tables to roll back a
 UI change without separately reviewing learner-data preservation.
+
+## Reviewed course composition (017)
+
+Migration `017_reviewed_course_builder.sql` requires verified migration 016 and
+adds private author/reviewer roles, reviewed course assets, link-health records,
+review audit history, owner-readable plans and private proposal manifests. It
+also adds task/link-report triage metadata. Browser roles cannot grant staff
+roles, publish assets or apply proposals directly. Proposal grading manifests
+remain inaccessible through owner SELECT grants.
+
+Review backups and the intended database before applying the migration. Use the
+normal migration runner or the exact-body guarded SQL-editor alternative
+`docs/phase3/apply-phase3-migration-017.sql`, never both. The alternative checks
+the 016 ledger prerequisite, refuses a recorded 017 replay, locks the migration
+sequence and commits schema plus ledger together. Neither file has been applied
+to the connected production database in this implementation session. Run
+`pnpm check:schema` against the intended database before promoting API/web;
+`pnpm check:course-assets` checks authored seed agreement without connecting.
+
+All six module records, five provider candidates and two programme review
+records start as drafts. Library provider resources start pending. Migration
+017 provisions no staff accounts and grants no content approval. A responsible
+operator must provision author/reviewer privileges through a trusted database
+administrator; browser profile metadata cannot confer them. Do not expose
+review-dependent courses as completable without an identified reviewer and
+realistic maintenance capacity.
+
+Use `/learn/review` to inspect actual source teaching and assessed preparation,
+edit/submit drafts, request changes, attest human review and publish approved
+records. Library approval and a recent successful provider link check are
+separate section-publication gates. Link checking retrieves headers only; it
+does not verify coverage, credential eligibility, prices or reuse rights. The
+seeded company entries are research candidates, not reviewed provider mappings.
+Unknown learning/credential/exam/lab costs remain unknown until reviewed.
+
+`/learn/build` previews the chosen goal, tools, prerequisites, sample tasks,
+deliverables and seven workload categories before explicit enrollment consent.
+Only current published modules can form an enrollable course. Pace/pause changes
+preserve the existing enrollment; content replacements create a separately
+pinned version and retain previous work without awarding new competency credit.
+Unusable required provider sections block their mapped submissions while drafts
+and earlier evidence remain available. Optional unavailable sources warn rather
+than blocking unrelated internal work.
+
+Minor teaching/example corrections require a new immutable source version and
+a reviewed replacement module. They apply only where the assessed contract is
+unchanged, preserving task versions, pins, grades and original evidence.
+Substantial changes require an explicit new-version choice. Published mappings
+cannot be overwritten; replacement drafts and audit history retain provenance.
+
+Before rollout, verify real authenticated learner/author/reviewer access,
+two-account isolation, preview/apply replay and revision conflicts, source
+failure/replacement behavior, pause/resume and the complete Studio/Path/Log
+journey on the deployed environment. Current controller/browser checks use
+synthetic auth and simulated approvals in disposable local PostgreSQL databases.
+They do not establish real human approval, provider endorsement, hosted CI
+success, learning effectiveness, live AI or production evaluator safety.
+
+Keep new enrollments disabled until the new API and schema are coordinated;
+017 makes previously unreviewed public programme previews ineligible for new
+enrollment while retaining access to existing work. Roll back application
+behavior with care: an older API may bypass publication requirements. Preserve
+all course plans, snapshots, attempts, reports and audit records in any rollback;
+do not drop the 017 tables to undo a UI release.

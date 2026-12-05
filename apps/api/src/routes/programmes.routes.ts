@@ -7,6 +7,9 @@ import { ApiError, catchAsync } from '../middleware/errorHandler';
 import { supabase } from '../lib/supabase';
 import { evidenceRpc } from '../services/evidenceRpc';
 import { checklist, evidenceSummary, initialProgrammeState, inputText, programmeTransition, publicProgramme } from '../learning/programmes';
+import { assets, currentReview, sourceUsable } from '../learning/courseBuilder';
+import type { CourseAsset } from '@hailmary/types/src/courseBuilder';
+import { applyTeachingCorrections } from '../learning/teachingCorrections';
 
 const router = Router();
 const uuid = (v: unknown) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -20,7 +23,10 @@ async function enrollment(user: string, id: string): Promise<Enrollment> {
 async function definition(e: Enrollment): Promise<ProgrammeDefinition> {
   const { data, error } = await supabase.from('learning_programme_versions').select('manifest').eq('programme_id',e.programme_id).eq('version',e.version).single();
   if (error) throw error;
-  return data.manifest as ProgrammeDefinition;
+  const all=await assets(),p=await applyTeachingCorrections(data.manifest as ProgrammeDefinition,all);
+  const approved=all.find(a=>a.kind==='programme'&&currentReview(a)&&'sourceProgrammeId'in a.payload&&a.payload.sourceProgrammeId===p.id&&a.payload.sourceVersion===p.version);
+  if(approved){p.publicationStatus='published';p.reviewStatus=`Human review recorded ${approved.reviewed_at}; responsible reviewer ${approved.reviewer_id}. Independent evaluation and learner validation remain separate.`;}
+  return p;
 }
 function limitCursor(value: unknown) {
   if (value === undefined) return null;
@@ -30,7 +36,8 @@ function limitCursor(value: unknown) {
 router.get('/catalog', catchAsync(async (_req,res) => {
   const { data, error } = await supabase.from('learning_programme_versions').select('manifest').order('created_at',{ascending:false});
   if (error) throw error;
-  res.json({ success:true, data:(data ?? []).map(r => publicProgramme(r.manifest as ProgrammeDefinition)) });
+  const reviewed=await assets();
+  res.json({ success:true, data:(data ?? []).filter(r=>!String(r.manifest.id).startsWith('custom-')).map(r => {const approved=reviewed.find(a=>a.kind==='programme'&&currentReview(a)&&'sourceProgrammeId'in a.payload&&a.payload.sourceProgrammeId===r.manifest.id&&a.payload.sourceVersion===r.manifest.version);return {...publicProgramme(r.manifest as ProgrammeDefinition),publicationStatus:approved?'published':'review-required',reviewStatus:approved?`Human review recorded ${approved.reviewed_at}; responsible reviewer ${approved.reviewer_id}. Learner validation and independent competency remain separate.`:r.manifest.reviewStatus};}) });
 }));
 router.use(requireAuth);
 router.get('/overview', catchAsync<AuthenticatedRequest>(async (req,res) => {
@@ -53,6 +60,7 @@ router.post('/enroll', catchAsync<AuthenticatedRequest>(async (req,res) => {
   const b=req.body;
   if (!b || b.consent!==true || !['beginner','upgrader'].includes(b.experience)) throw new ApiError(400,'VALIDATION_ERROR','Choose experience and consent to account storage.');
   const programme=inputText(b.programmeId,100,1), version=inputText(b.version,100,1);
+  if(programme.startsWith('custom-')||!programmePublished(programme,version,await assets()))throw new ApiError(409,'PUBLICATION_REQUIRED','This programme is a preview. Human review and publication are required before new enrollment. Existing work remains accessible.');
   const {data,error}=await supabase.from('learning_programme_versions').select('manifest').eq('programme_id',programme).eq('version',version).maybeSingle();
   if(error)throw error; if(!data)throw new ApiError(404,'NOT_FOUND','Programme version not found.');
   const state=initialProgrammeState(inputText(b.goal,1000,1),b.experience);
@@ -61,7 +69,8 @@ router.post('/enroll', catchAsync<AuthenticatedRequest>(async (req,res) => {
 }));
 router.get('/:id', catchAsync<AuthenticatedRequest>(async (req,res) => {
   const e=await enrollment(req.user.id,req.params.id), p=await definition(e);
-  res.json({success:true,data:{enrollment:e,programme:publicProgramme(p),checklist:checklist(e,p),summary:evidenceSummary(e,p)}});
+  const status=await courseStatus(e,p);
+  res.json({success:true,data:{enrollment:e,programme:publicProgramme(p),checklist:[...checklist(e,p),...status.checks],summary:evidenceSummary(e,p),courseStatus:status}});
 }));
 router.get('/:id/attempts', catchAsync<AuthenticatedRequest>(async (req,res) => {
   await enrollment(req.user.id,req.params.id);
@@ -74,7 +83,7 @@ router.get('/:id/attempts', catchAsync<AuthenticatedRequest>(async (req,res) => 
 router.get('/:id/reports', catchAsync<AuthenticatedRequest>(async (req,res) => {
   await enrollment(req.user.id,req.params.id);
   const taskId=inputText(req.query.taskId,150,1);
-  const {data,error}=await supabase.from('learning_task_reports').select('id,task_id,content_version,reason,notes,created_at').eq('user_id',req.user.id).eq('enrollment_id',req.params.id).eq('task_id',taskId).order('created_at',{ascending:false}).limit(50);
+  const {data,error}=await supabase.from('learning_task_reports').select('id,task_id,content_version,reason,notes,created_at,triage_status,reviewer_note').eq('user_id',req.user.id).eq('enrollment_id',req.params.id).eq('task_id',taskId).order('created_at',{ascending:false}).limit(50);
   if(error)throw error;
   res.json({success:true,data:data ?? []});
 }));
@@ -92,6 +101,10 @@ router.post('/:id/actions', catchAsync<AuthenticatedRequest>(async (req,res) => 
   }else{
     if(e.revision!==b.revision)throw new ApiError(409,'CONFLICT','Saved work changed. Keep your draft and reload before retrying.');
     const p=await definition(e), local=['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '');
+    if(action==='submit'){
+      const status=await courseStatus(e,p);
+      if(status.paused||status.checks.some(c=>c.required&&c.taskIds.includes(String(b.payload.taskId))))throw new ApiError(409,'COURSE_STEP_BLOCKED','This course is paused or a required provider step needs review. Your draft and past evidence are retained. Preview a reviewed alternative or resume the plan.');
+    }
     const next=await programmeTransition(e,p,action,b.payload,b.requestId,local);
     if(next.report?.sharedAttemptId && !uuid(next.report.sharedAttemptId))throw new ApiError(400,'VALIDATION_ERROR','Choose a valid attempt to share.');
     saved=await evidenceRpc('save_programme_action',{p_user:req.user.id,p_enrollment:e.id,p_revision:e.revision,p_request:b.requestId,p_fingerprint:fingerprint,
@@ -101,3 +114,14 @@ router.post('/:id/actions', catchAsync<AuthenticatedRequest>(async (req,res) => 
   res.json({success:true,data:{enrollment:latest,result:saved.result,checklist:checklist(latest,p),summary:evidenceSummary(latest,p)}});
 }));
 export default router;
+
+function programmePublished(programme:string,version:string,all:CourseAsset[]){return all.some(a=>a.kind==='programme'&&currentReview(a)&&'sourceProgrammeId'in a.payload&&a.payload.sourceProgrammeId===programme&&a.payload.sourceVersion===version);}
+async function courseStatus(e:Enrollment,p:ProgrammeDefinition){
+  const {data,error}=await supabase.from('learning_course_plans').select('id,config').eq('user_id',e.user_id).eq('enrollment_id',e.id).maybeSingle();if(error)throw error;
+  const all=p.courseSources?.length?await assets():[];
+  const checks=(p.courseSources??[]).flatMap(source=>{const asset=all.find(a=>a.id===source.assetId);if(asset&&sourceUsable(asset))return [];return [{id:'source-'+source.assetId,title:source.title,status:'review pending' as const,href:'/learn/build',why:source.required?'Required provider section needs review/replacement; this mapped task is blocked. Old evidence is retained.':'Optional provider section needs review; it does not block course tasks.',required:source.required,taskIds:source.taskIds}];});
+  if(p.id.startsWith('custom-')){
+    const modules=all.length?all:await assets();for(const module of p.modules)if(!modules.some(a=>a.id===module.id&&currentReview(a))&&!p.teachingCorrections?.some(c=>c.moduleAssetId===module.id))checks.push({id:'module-'+module.id,title:module.title,status:'review pending',href:'/learn/build',why:'The module needs renewed review. Preserve old work and choose a reviewed route or pause.',required:true,taskIds:p.tasks.filter(t=>t.objectiveIds.some(o=>module.objectiveIds.includes(o))).map(t=>t.id)});
+  }
+  return {planId:data?.id??null,paused:Boolean(data?.config?.paused),checks};
+}
