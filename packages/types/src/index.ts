@@ -77,6 +77,7 @@ export interface SectionRecommendation {
 }
 
 export interface LearningPath {
+  revision: number;
   id: string;
   user_id: string;
   domain: string;

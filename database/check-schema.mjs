@@ -1,0 +1,67 @@
+#!/usr/bin/env node
+// Read-only deployment gate: inspect metadata, never apply migrations or read learner rows.
+import pg from 'pg';
+import dotenv from 'dotenv';
+import { readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
+
+export async function checkSchema(client) {
+  const failures = [];
+  const required = {
+    library: { resources: ['id', 'status', 'type', 'depth', 'submitted_by', 'file_url', 'file_path', 'content_type'], resource_link_reports: ['resource_id', 'reporter_id'] },
+    paths: { user_paths: ['id', 'user_id', 'path_order', 'revision'] },
+    progress: { user_progress: ['resource_id', 'completed_at', 'evidence_type', 'evidence_id'], assessment_attempts: ['id'], assessment_secrets: ['attempt_id'] },
+    sessions: { study_sessions: ['id', 'request_id', 'last_heartbeat_at', 'elapsed_seconds'] },
+    studio: { learning_workspaces: ['user_id', 'state', 'revision'] },
+    publication: { public_profiles: ['username'], public_projects: ['id'] },
+  };
+  await client.query('BEGIN READ ONLY');
+  try {
+    const { rows } = await client.query("SELECT table_name,column_name FROM information_schema.columns WHERE table_schema='public'");
+    const columns = new Set(rows.map(r => `${r.table_name}.${r.column_name}`));
+    for (const [feature, tables] of Object.entries(required)) for (const [table, names] of Object.entries(tables)) {
+      for (const name of names) if (!columns.has(`${table}.${name}`)) failures.push(`${feature}: missing ${table}.${name}`);
+    }
+    const ledger = await client.query("SELECT relrowsecurity FROM pg_class WHERE oid=to_regclass('public.schema_migrations')");
+    if (!ledger.rowCount) failures.push('deployment: migration ledger missing');
+    else {
+      if (!ledger.rows[0].relrowsecurity) failures.push('deployment: migration ledger RLS disabled');
+      const grants = await client.query("SELECT has_table_privilege('anon','public.schema_migrations','SELECT,INSERT,UPDATE,DELETE') OR has_table_privilege('authenticated','public.schema_migrations','SELECT,INSERT,UPDATE,DELETE') AS exposed");
+      if (grants.rows[0].exposed) failures.push('deployment: migration ledger exposed to browser roles');
+      const applied = new Set((await client.query('SELECT version FROM public.schema_migrations')).rows.map(r => r.version));
+      for (const file of readdirSync(new URL('./migrations/', import.meta.url)).filter(f => f.endsWith('.sql'))) if (!applied.has(file)) failures.push(`deployment: pending ${file}`);
+    }
+    const rpc = await client.query("SELECT to_regprocedure('public.set_resource_completion(uuid,uuid,boolean)') AS completion,to_regprocedure('public.save_learning_workspace(uuid,bigint,jsonb)') AS workspace");
+    if (!rpc.rows[0].completion) failures.push('progress: completion function missing');
+    if (!rpc.rows[0].workspace) failures.push('studio: workspace function missing');
+    for (const [feature, signature] of [['progress', rpc.rows[0].completion], ['studio', rpc.rows[0].workspace]]) {
+      if (!signature) continue;
+      const permissions = await client.query("SELECT has_function_privilege('anon',$1,'EXECUTE') OR has_function_privilege('authenticated',$1,'EXECUTE') AS exposed, has_function_privilege('service_role',$1,'EXECUTE') AS service", [signature]);
+      if (permissions.rows[0].exposed || !permissions.rows[0].service) failures.push(`${feature}: RPC execution grants need correction`);
+    }
+    for (const table of ['user_paths', 'user_progress', 'learning_workspaces']) {
+      const result = await client.query('SELECT relrowsecurity FROM pg_class WHERE oid=to_regclass($1)', [`public.${table}`]);
+      if (result.rowCount && !result.rows[0].relrowsecurity) failures.push(`privacy: ${table} RLS disabled`);
+    }
+    const trigger = await client.query("SELECT 1 FROM pg_trigger WHERE tgrelid=to_regclass('public.user_paths') AND tgname='user_paths_revision' AND tgenabled='O' AND NOT tgisinternal");
+    if (!trigger.rowCount) failures.push('paths: revision trigger missing or disabled');
+    return failures;
+  } finally { await client.query('ROLLBACK'); }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)), quiet: true });
+  dotenv.config({ path: fileURLToPath(new URL('../apps/api/.env', import.meta.url)), quiet: true });
+  if (!process.env.DATABASE_URL) { console.error('DATABASE_URL is required for the read-only schema check.'); process.exitCode = 1; }
+  else {
+    const client = new pg.Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 10000, statement_timeout: 10000 });
+    try {
+      await client.connect();
+      const failures = await checkSchema(client);
+      if (failures.length) { console.error(failures.join('\n')); process.exitCode = 1; }
+      else console.log('Required learning schema capabilities and migration ledger checks passed.');
+    } catch (error) { console.error(`Schema check could not complete (${error.code || 'connection/check error'}).`); process.exitCode = 1; }
+    finally { await client.end(); }
+  }
+}

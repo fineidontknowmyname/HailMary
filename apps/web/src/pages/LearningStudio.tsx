@@ -35,6 +35,8 @@ function Workspace({ owner }: { owner: string }) {
     Promise.all([api.get<LearningContent>('/api/learning/content'), api.get<LearningSnapshot>('/api/learning/state')]).then(([c, s]) => {
       if (!alive.current) return;
       setContent(c); setSnapshot(s); revision.current = s.revision;
+      const requested = new URLSearchParams(window.location.search).get('view');
+      if (requested === 'revision' || requested === 'evidence') { setView(requested); return; }
       if (s.state.active) setView(s.state.active.taskId === 'project' ? 'project' : c.lessons.find(l => l.task.id === s.state.active?.taskId)?.id || 'orientation');
       else if (s.state.consent) {
         try {

@@ -824,3 +824,78 @@ INSERT INTO public.schema_migrations(version) VALUES
   ('011_atomic_study_sessions.sql'),
   ('012_assessment_evidence.sql'),
   ('013_resource_discovery_curation.sql');
+
+-- Account learning workspace and path safety.
+-- API-owned learning records. Learners can read their own evidence and request
+-- its erasure through the authenticated API, but
+-- cannot manufacture outcomes, assistance history, checkpoints or attempts.
+CREATE TABLE public.learning_workspaces (
+  user_id uuid PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+  revision bigint NOT NULL DEFAULT 0 CHECK (revision >= 0),
+  state jsonb NOT NULL CHECK (jsonb_typeof(state) = 'object' AND octet_length(state::text) <= 2097152),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE public.learning_workspaces ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.learning_workspaces FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.learning_workspaces TO authenticated;
+GRANT ALL ON public.learning_workspaces TO service_role;
+CREATE POLICY learning_owner_read ON public.learning_workspaces FOR SELECT TO authenticated USING (auth.uid() = user_id);
+
+-- Compare-and-swap protects evidence from concurrent API instances and tabs.
+-- A deleted record is retained as an empty, higher-revision tombstone by the API
+-- so in-flight writes cannot silently recreate the deleted learning evidence.
+CREATE FUNCTION public.save_learning_workspace(p_user_id uuid, p_revision bigint, p_state jsonb)
+RETURNS bigint LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE next_revision bigint;
+BEGIN
+  INSERT INTO public.learning_workspaces(user_id, revision, state)
+    VALUES (p_user_id, 0, '{}'::jsonb) ON CONFLICT (user_id) DO NOTHING;
+  UPDATE public.learning_workspaces SET state=p_state, revision=revision+1, updated_at=now()
+    WHERE user_id=p_user_id AND revision=p_revision RETURNING revision INTO next_revision;
+  IF next_revision IS NULL THEN
+    RAISE EXCEPTION USING ERRCODE='PT409', MESSAGE='Learning record changed. Refresh saved state before retrying.';
+  END IF;
+  RETURN next_revision;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.save_learning_workspace(uuid,bigint,jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.save_learning_workspace(uuid,bigint,jsonb) TO service_role;
+
+-- Apply through the migration runner after 014; never from a learner request.
+ALTER TABLE public.user_paths ADD COLUMN revision integer NOT NULL DEFAULT 0 CHECK (revision >= 0);
+CREATE FUNCTION public.bump_path_revision() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$ BEGIN
+  NEW.revision := OLD.revision + 1;
+  RETURN NEW;
+END $$;
+REVOKE ALL ON FUNCTION public.bump_path_revision() FROM PUBLIC, anon, authenticated;
+CREATE TRIGGER user_paths_revision BEFORE UPDATE ON public.user_paths
+FOR EACH ROW EXECUTE FUNCTION public.bump_path_revision();
+
+CREATE OR REPLACE FUNCTION public.set_resource_completion(p_user uuid,p_resource uuid,p_complete boolean)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$ BEGIN
+  IF p_user IS NULL OR p_resource IS NULL OR p_complete IS NULL THEN
+    RAISE SQLSTATE 'PT400' USING MESSAGE='A learner, resource and completion choice are required.';
+  END IF;
+  IF p_complete THEN
+    IF NOT EXISTS(SELECT 1 FROM public.resources WHERE id=p_resource AND status='approved') THEN
+      RAISE SQLSTATE 'PT400' USING MESSAGE='Resource not available.';
+    END IF;
+    INSERT INTO public.user_progress(user_id,resource_id,completed_at,challenge_completed,evidence_type)
+      VALUES(p_user,p_resource,clock_timestamp(),false,'self_reported') ON CONFLICT(user_id,resource_id) DO NOTHING;
+  ELSE
+    -- A self-report undo must never erase AI, evaluated or legacy evidence.
+    PERFORM 1 FROM public.user_progress WHERE user_id=p_user AND resource_id=p_resource FOR UPDATE;
+    IF EXISTS(SELECT 1 FROM public.user_progress WHERE user_id=p_user AND resource_id=p_resource AND evidence_type IS DISTINCT FROM 'self_reported') THEN
+      RAISE SQLSTATE 'PT409' USING MESSAGE='Only self-reported completion can be undone here. Reviewed evidence is preserved.';
+    END IF;
+    DELETE FROM public.user_progress WHERE user_id=p_user AND resource_id=p_resource AND evidence_type='self_reported';
+  END IF;
+END $$;
+REVOKE ALL ON FUNCTION public.set_resource_completion(uuid,uuid,boolean) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.set_resource_completion(uuid,uuid,boolean) TO service_role;
+ALTER TABLE public.schema_migrations ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.schema_migrations FROM PUBLIC,anon,authenticated;
+NOTIFY pgrst,'reload schema';
+
+INSERT INTO public.schema_migrations(version) VALUES ('014_learning_workspace.sql'),('015_learning_path_safety.sql');

@@ -40,6 +40,7 @@ export const NAV_GROUPS: NavGroup[] = [
     { key: 'library', label: 'Library', path: '/', icon: LayoutDashboard, description: 'Public developer resources' },
     { key: 'learn', label: 'Learning Studio', path: '/learn', icon: BookOpen, description: 'Learn, practise and build independent skills' },
     { key: 'path', label: 'Learning Path', path: '/path', icon: Route, description: 'Your ordered route through the catalog' },
+    { key: 'missions', label: 'Mission Log', path: '/missions', icon: Target, description: 'Saved study and evidence history' },
     { key: 'tutorials', label: 'Tutorials & Labs', path: '/tutorials', icon: BookOpen, description: 'Practical developer guides' },
   ] },
   { heading: 'Practice', items: [
@@ -53,7 +54,6 @@ export const NAV_GROUPS: NavGroup[] = [
   ] },
   { heading: 'Profile', items: [
     { key: 'profile', label: 'Profile', path: '/profile', icon: UserCircle2, description: 'Account and profile settings' },
-    { key: 'missions', label: 'Mission Log', path: '/missions', icon: Target, description: 'Saved study and evidence history' },
   ] },
 ];
 

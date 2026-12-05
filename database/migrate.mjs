@@ -101,6 +101,7 @@ async function main() {
     )
   `);
   await client.query('REVOKE ALL ON public.schema_migrations FROM PUBLIC, anon, authenticated');
+  await client.query('ALTER TABLE public.schema_migrations ENABLE ROW LEVEL SECURITY');
   const { rows } = await client.query('SELECT version FROM public.schema_migrations');
   const applied = new Set(rows.map((r) => r.version));
   const pending = migrationFiles.filter((f) => !applied.has(f));

@@ -19,6 +19,11 @@ export class ApiError extends Error {
 }
 
 export const globalErrorHandler = (err: Error & { status?: number; code?: string; type?: string }, req: Request, res: Response, _next: NextFunction) => {
+  if (['42703', '42P01', '42883', 'PGRST202', 'PGRST204', 'PGRST205'].includes(err.code ?? '')) {
+    console.error(`[SCHEMA_MIGRATION_REQUIRED] ${req.method} ${req.path}`, err.code);
+    res.status(503).json({ success: false, error: 'This feature needs a database update. Contact the administrator.', code: 'SCHEMA_MIGRATION_REQUIRED' });
+    return;
+  }
   if (err instanceof ApiError) {
     res.status(err.statusCode).json({ success: false, error: err.message, code: err.code, ...(err.details ? { details: err.details } : {}) });
     return;

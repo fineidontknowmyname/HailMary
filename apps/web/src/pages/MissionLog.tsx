@@ -1,3 +1,4 @@
+import { evidenceLabel } from '../lib/learningEvidence';
 import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { Target, ShieldCheck, ShieldAlert, Circle } from 'lucide-react';
@@ -20,12 +21,15 @@ function relativeAge(iso: string): string {
   return `${Math.floor(days / 365)} years ago`;
 }
 
-type Verification = 'verified' | 'unverified' | 'unchecked';
-
+type Verification = 'ai' | 'objective' | 'legacy' | 'self' | 'unknown';
 function classify(entry: { evidenceType?: string }): Verification {
-  if (!entry.evidenceType || entry.evidenceType === 'legacy_unverified') return 'unverified';
-  if (entry.evidenceType === 'ai_reviewed') return 'verified';
-  return 'unchecked';
+  switch (entry.evidenceType) {
+    case 'ai_reviewed': return 'ai';
+    case 'server_graded': return 'objective';
+    case 'self_reported': return 'self';
+    case 'legacy_unverified': return 'legacy';
+    default: return 'unknown';
+  }
 }
 
 const STALE_AFTER_DAYS = 21;
@@ -63,15 +67,15 @@ export default function MissionLog() {
   }, [entries, intelById]);
 
   const badge = (state: Verification, completedAt: string) => {
-    if (state === 'unverified') {
+    if ((state === 'legacy' || state === 'unknown')) {
       return {
         icon: <ShieldAlert className="h-4 w-4" />,
-        label: 'Unverified history',
+        label: state === 'unknown' ? 'Unknown evidence' : 'Unverified history',
         color: 'var(--warning)',
         note: 'Historical provenance is uncertain; this is not verified achievement.',
       };
     }
-    if (state === 'unchecked') {
+    if (state === 'self') {
       return {
         icon: <Circle className="h-4 w-4" />,
         label: 'Self-reported',
@@ -79,9 +83,10 @@ export default function MissionLog() {
         note: 'Marked done without a Feynman checkpoint.',
       };
     }
+    if (state === 'objective') return { icon: <ShieldCheck className="h-4 w-4" />, label: evidenceLabel('server_graded'), color: theme.muted, note: 'Evaluated against a specific task; this does not establish whole-course mastery.' };
     return {
       icon: <ShieldCheck className="h-4 w-4" />,
-      label: 'AI reviewed',
+      label: evidenceLabel('ai_reviewed'),
       color: 'var(--green)',
       note: isStale(completedAt) ? 'Older AI feedback; consider a refresher.' : 'AI feedback is not independent certification.',
     };
@@ -106,7 +111,7 @@ export default function MissionLog() {
       ) : error ? (
         <StatusMessage
           tone="error"
-          message="Mission history could not be loaded."
+          message={error}
           action={<button type="button" className="reference-outline" onClick={() => void refresh()}>Retry</button>}
         />
       ) : rows.length === 0 ? (
@@ -114,14 +119,14 @@ export default function MissionLog() {
           className="reference-panel py-16 text-center font-mono text-sm"
           style={{ color: theme.muted }}
         >
-          No completed missions yet. Finish a study session and verify your understanding to see it here.
+          No saved completions yet. Mark a resource studied in Learning Path or submit a supported checkpoint. Self-reports and reviewed evidence are labelled separately.
         </div>
       ) : (
         <ul className="flex flex-col gap-3">
           {rows.map(({ entry, resource, state }) => {
             const b = badge(state, entry.completedAt);
             const canRetest = Boolean(resource);
-            const emphasise = state === 'unverified' || (state === 'verified' && isStale(entry.completedAt));
+            const emphasise = (state === 'legacy' || state === 'unknown') || (state === 'ai' && isStale(entry.completedAt));
 
             return (
               <li
@@ -162,7 +167,7 @@ export default function MissionLog() {
                           : { background: theme.bgBase, color: theme.accentText, borderColor: theme.accentBorder }
                       }
                     >
-                      {state === 'verified' ? 'Get fresh feedback' : 'Get AI feedback'}
+                      {state === 'ai' ? 'Get fresh feedback' : 'Get AI feedback'}
                     </button>
                   )}
                 </div>
