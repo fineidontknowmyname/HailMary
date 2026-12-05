@@ -1,0 +1,45 @@
+export type StepKind = 'lesson' | 'external-resource' | 'practice' | 'review' | 'project';
+export type Requirement = 'required' | 'optional' | 'remedial';
+export interface ProgrammeTask {
+  id: string; version: string; title: string; problem: string; examples: string; format: 'pseudocode' | 'sql' | 'reasoning';
+  objectiveIds: string[]; rubricId: string; lessonId: string; preparation: string[]; requirement: Requirement;
+  policy: 'practice' | 'controlled'; reference?: string; hints?: string[];
+}
+export interface ProgrammeLesson {
+  id: string; version: string; title: string; objectiveIds: string[]; prerequisites: string; minutes: number;
+  teach: string[]; example: { problem: string; answer: string; trace: string[]; verify: string; mistakes: string; tradeoff: string };
+  guided: { prompt: string; scaffold: string; reference?: string }; taskIds: string[];
+}
+export interface ProgrammeDefinition {
+  id: string; version: string; title: string; summary: string; coverage: string; reviewStatus: string; workload: string; tools: string;
+  supersedes?: string; change?: 'minor' | 'substantial';
+  modules: { id: string; version: string; title: string; objectiveIds: string[] }[];
+  objectives: { id: string; version: string; text: string; taskIds: string[]; required: boolean }[];
+  lessons: ProgrammeLesson[]; tasks: ProgrammeTask[];
+  rubrics: { id: string; version: string; criteria: string[]; levels: string[] }[];
+  placements: { id: string; kind: StepKind; targetId: string; requirement: Requirement; why: string; objectiveIds: string[] }[];
+  fixtures?: { customers: (string | number)[][]; orders: number[][] }[];
+}
+export interface ProgrammeState {
+  consent: boolean; goal: string; experience: 'beginner' | 'upgrader'; studied: string[];
+  drafts: Record<string, { answer: string; reasoning: string; savedAt: string }>;
+  exposure: Record<string, { concept?: boolean; hints?: number; reference?: boolean }>;
+  resume: { lessonId: string; taskId: string | null; stage: string } | null;
+  taskEvidence: Record<string, { attempts: number; evaluated: boolean; passed: boolean; referenceViewed: boolean }>;
+  reviews: { id: string; taskId: string; dueAt: string; status: string }[];
+}
+export interface Enrollment {
+  id: string; user_id: string; programme_id: string; version: string; revision: number; state: ProgrammeState;
+  archived_at: string | null; updated_at: string;
+}
+export interface ProgrammeAttempt {
+  id: string; taskId: string; taskVersion: string; answer: string; reasoning: string; submittedAt: string;
+  result: { ok: boolean; passed?: boolean; error?: string }; evaluator: string; mode: string;
+  assistance: Record<string, number | boolean>; explanationStatus: string; requestId: string;
+}
+export interface TimelineItem {
+  sequence: number; kind: string; subject: string; occurred_at: string; detail: Record<string, unknown>; enrollment_id: string | null;
+}
+export interface ProgrammeChecklist {
+  id: string; title: string; status: 'not attempted' | 'attempted' | 'passed' | 'unassessed' | 'review pending'; href: string; why: string;
+}

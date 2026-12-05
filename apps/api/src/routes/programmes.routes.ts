@@ -1,0 +1,103 @@
+import { Router } from 'express';
+import { createHash } from 'node:crypto';
+import type { Enrollment, ProgrammeDefinition } from '@hailmary/types/src/programmes';
+import type { AuthenticatedRequest } from '../types/express';
+import { requireAuth } from '../middleware/auth';
+import { ApiError, catchAsync } from '../middleware/errorHandler';
+import { supabase } from '../lib/supabase';
+import { evidenceRpc } from '../services/evidenceRpc';
+import { checklist, evidenceSummary, initialProgrammeState, inputText, programmeTransition, publicProgramme } from '../learning/programmes';
+
+const router = Router();
+const uuid = (v: unknown) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
+async function enrollment(user: string, id: string): Promise<Enrollment> {
+  if (!uuid(id)) throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid enrollment identifier.');
+  const { data, error } = await supabase.from('learning_enrollments').select('id,user_id,programme_id,version,revision,state,archived_at,updated_at').eq('id',id).eq('user_id',user).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new ApiError(404, 'NOT_FOUND', 'Enrollment not found.');
+  return { ...data, revision: Number(data.revision) } as Enrollment;
+}
+async function definition(e: Enrollment): Promise<ProgrammeDefinition> {
+  const { data, error } = await supabase.from('learning_programme_versions').select('manifest').eq('programme_id',e.programme_id).eq('version',e.version).single();
+  if (error) throw error;
+  return data.manifest as ProgrammeDefinition;
+}
+function limitCursor(value: unknown) {
+  if (value === undefined) return null;
+  if (typeof value !== 'string' || !/^[1-9]\d{0,15}$/.test(value) || !Number.isSafeInteger(Number(value))) throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid page cursor.');
+  return Number(value);
+}
+router.get('/catalog', catchAsync(async (_req,res) => {
+  const { data, error } = await supabase.from('learning_programme_versions').select('manifest').order('created_at',{ascending:false});
+  if (error) throw error;
+  res.json({ success:true, data:(data ?? []).map(r => publicProgramme(r.manifest as ProgrammeDefinition)) });
+}));
+router.use(requireAuth);
+router.get('/overview', catchAsync<AuthenticatedRequest>(async (req,res) => {
+  const { data, error } = await supabase.from('learning_enrollments').select('id,user_id,programme_id,version,revision,state,archived_at,updated_at').eq('user_id',req.user.id).order('updated_at',{ascending:false});
+  if (error) throw error;
+  const summaries = await Promise.all((data ?? []).map(async row => { const e = { ...row, revision:Number(row.revision) } as Enrollment; return evidenceSummary(e,await definition(e)); }));
+  res.json({success:true,data:summaries});
+}));
+router.get('/timeline', catchAsync<AuthenticatedRequest>(async (req,res) => {
+  let cursor: {time:string;key:string} | null = null;
+  if (req.query.cursor !== undefined) {
+    try { cursor=JSON.parse(Buffer.from(inputText(req.query.cursor,1000),'base64url').toString()); if (!cursor || !Number.isFinite(Date.parse(cursor.time)) || typeof cursor.key!=='string' || cursor.key.length>150) throw Error(); }
+    catch { throw new ApiError(400,'VALIDATION_ERROR','Invalid timeline cursor.'); }
+  }
+  const rows = await evidenceRpc('learning_timeline',{p_user:req.user.id,p_before:cursor?.time ?? null,p_key:cursor?.key ?? null,p_limit:51}) as {key:string;occurred_at:string}[];
+  const page=rows.slice(0,50), last=page[page.length-1];
+  res.json({success:true,data:{items:page,next:rows.length>50?Buffer.from(JSON.stringify({time:last.occurred_at,key:last.key})).toString('base64url'):null}});
+}));
+router.post('/enroll', catchAsync<AuthenticatedRequest>(async (req,res) => {
+  const b=req.body;
+  if (!b || b.consent!==true || !['beginner','upgrader'].includes(b.experience)) throw new ApiError(400,'VALIDATION_ERROR','Choose experience and consent to account storage.');
+  const programme=inputText(b.programmeId,100,1), version=inputText(b.version,100,1);
+  const {data,error}=await supabase.from('learning_programme_versions').select('manifest').eq('programme_id',programme).eq('version',version).maybeSingle();
+  if(error)throw error; if(!data)throw new ApiError(404,'NOT_FOUND','Programme version not found.');
+  const state=initialProgrammeState(inputText(b.goal,1000,1),b.experience);
+  const id=await evidenceRpc('enroll_learning_programme',{p_user:req.user.id,p_programme:programme,p_version:version,p_state:state});
+  res.json({success:true,data:await enrollment(req.user.id,String(id))});
+}));
+router.get('/:id', catchAsync<AuthenticatedRequest>(async (req,res) => {
+  const e=await enrollment(req.user.id,req.params.id), p=await definition(e);
+  res.json({success:true,data:{enrollment:e,programme:publicProgramme(p),checklist:checklist(e,p),summary:evidenceSummary(e,p)}});
+}));
+router.get('/:id/attempts', catchAsync<AuthenticatedRequest>(async (req,res) => {
+  await enrollment(req.user.id,req.params.id);
+  let query=supabase.from('learning_attempt_records').select('sequence,body').eq('user_id',req.user.id).eq('enrollment_id',req.params.id).order('sequence',{ascending:false}).limit(51);
+  const before=limitCursor(req.query.before); if(before)query=query.lt('sequence',before);
+  const {data,error}=await query; if(error)throw error;
+  const rows=data ?? [],page=rows.slice(0,50);
+  res.json({success:true,data:{items:page.map(r=>r.body),next:rows.length>50?page[49].sequence:null}});
+}));
+router.get('/:id/reports', catchAsync<AuthenticatedRequest>(async (req,res) => {
+  await enrollment(req.user.id,req.params.id);
+  const taskId=inputText(req.query.taskId,150,1);
+  const {data,error}=await supabase.from('learning_task_reports').select('id,task_id,content_version,reason,notes,created_at').eq('user_id',req.user.id).eq('enrollment_id',req.params.id).eq('task_id',taskId).order('created_at',{ascending:false}).limit(50);
+  if(error)throw error;
+  res.json({success:true,data:data ?? []});
+}));
+router.post('/:id/actions', catchAsync<AuthenticatedRequest>(async (req,res) => {
+  const b=req.body;
+  if(!b || !Number.isSafeInteger(b.revision) || b.revision<0 || !uuid(b.requestId) || !b.payload || typeof b.payload!=='object' || Array.isArray(b.payload)) throw new ApiError(400,'VALIDATION_ERROR','Send a revision, request identifier and action payload.');
+  const e=await enrollment(req.user.id,req.params.id);
+  const action=inputText(b.action,30,1), fingerprint=createHash('sha256').update(JSON.stringify([action,b.payload])).digest('hex');
+  const {data:receipt,error:receiptError}=await supabase.from('learning_action_receipts').select('fingerprint,response').eq('user_id',req.user.id).eq('enrollment_id',e.id).eq('request_id',b.requestId).maybeSingle();
+  if(receiptError)throw receiptError;
+  let saved: { result:unknown };
+  if(receipt){
+    if(receipt.fingerprint!==fingerprint)throw new ApiError(409,'CONFLICT','Request identifier reused for different work.');
+    saved=receipt.response;
+  }else{
+    if(e.revision!==b.revision)throw new ApiError(409,'CONFLICT','Saved work changed. Keep your draft and reload before retrying.');
+    const p=await definition(e), local=['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress ?? '');
+    const next=await programmeTransition(e,p,action,b.payload,b.requestId,local);
+    if(next.report?.sharedAttemptId && !uuid(next.report.sharedAttemptId))throw new ApiError(400,'VALIDATION_ERROR','Choose a valid attempt to share.');
+    saved=await evidenceRpc('save_programme_action',{p_user:req.user.id,p_enrollment:e.id,p_revision:e.revision,p_request:b.requestId,p_fingerprint:fingerprint,
+      p_state:next.state,p_action:action,p_subject:String(b.payload.taskId ?? b.payload.lessonId ?? ''),p_result:next.result,p_attempt:next.attempt,p_report:next.report,p_archive:next.archive});
+  }
+  const latest=await enrollment(req.user.id,e.id),p=await definition(latest);
+  res.json({success:true,data:{enrollment:latest,result:saved.result,checklist:checklist(latest,p),summary:evidenceSummary(latest,p)}});
+}));
+export default router;

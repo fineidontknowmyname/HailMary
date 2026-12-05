@@ -11,6 +11,7 @@
     "check:curriculum": "node curriculum/independent-engineer/tools/build-inventory.cjs --check",
     "migrate": "node database/migrate.mjs",
     "check:schema": "node database/check-schema.mjs",
+    "check:teaching": "node curriculum/independent-engineer/tools/check-teaching.cjs",
     "migrate:status": "node database/migrate.mjs --status",
     "deploy": "git add . && git commit -m 'chore: automated deployment' && git push origin main",
     "deploy:ask": "read -p 'Commit message: ' msg && git add . && git commit -m \"$msg\" && git push origin main"

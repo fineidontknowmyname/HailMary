@@ -76,7 +76,6 @@ export async function transition(s: LearningState, action: string, b: Record<str
         return { state: s, result: previous };
       }
       if (s.active && s.active.taskId !== task!.id) fail(403, 'Submit only the active check.');
-      if (s.attempts.length >= 200) fail(429, 'Workspace full. Export your records before starting again.');
       const checked = await evaluate(query, task!.reference, s.active ? freshFixtures(s.active.seed!) : course.fixtures, local);
       const revision = s.revision.find(r => r.id === s.active?.revisionId);
       const record = { id: randomUUID(), requestId, taskId: task!.id, version: s.version, query, reasoning, submittedAt: now,

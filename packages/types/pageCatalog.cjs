@@ -30,7 +30,11 @@ function portfolioHandle(pathname) {
   return /^[a-z0-9][a-z0-9_-]{2,29}$/i.test(handle) && (explicit || ['legal', 'resources'].includes(handle.toLowerCase()) || !RESERVED_HANDLES.includes(handle.toLowerCase())) ? handle : null;
 }
 function portfolioPath(handle) { return `${RESERVED_HANDLES.includes(handle.toLowerCase()) ? '/u/' : '/'}${encodeURIComponent(handle)}`; }
-function pageForPath(pathname) { return PAGES.find(page => page.path === normalizedPath(pathname)) || null; }
+function pageForPath(pathname) {
+  const path = normalizedPath(pathname);
+  if (path.startsWith('/learn/enrollments/') || path === '/learn/sql-legacy') return { path, title: 'Learning Studio', description: 'Private version-pinned lessons, attempts and learning evidence.', privatePage: true };
+  return PAGES.find(page => page.path === path) || null;
+}
 exports.PAGES = PAGES;
 exports.RESERVED_HANDLES = RESERVED_HANDLES;
 exports.normalizedPath = normalizedPath;

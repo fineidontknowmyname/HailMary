@@ -1,0 +1,112 @@
+import { randomUUID } from 'node:crypto';
+import type { Enrollment, ProgrammeAttempt, ProgrammeChecklist, ProgrammeDefinition, ProgrammeState } from '@hailmary/types/src/programmes';
+import { ApiError } from '../middleware/errorHandler';
+import { evaluate } from './evaluate';
+
+const invalid = (message: string, status = 400): never => { throw new ApiError(status, 'PROGRAMME_REQUEST', message); };
+export function inputText(value: unknown, max: number, min = 0): string {
+  if (typeof value !== 'string' || value.length > max || value.trim().length < min) return invalid(`Enter ${min}–${max} characters.`);
+  return value;
+}
+export function initialProgrammeState(goal: string, experience: 'beginner' | 'upgrader'): ProgrammeState {
+  return { consent: true, goal, experience, studied: [], drafts: {}, exposure: {}, resume: null, taskEvidence: {}, reviews: [] };
+}
+export function programmeRoute(enrollment: string, lesson?: string, task?: string, stage = 'learn') {
+  return `/learn/enrollments/${enrollment}${lesson ? `/lessons/${encodeURIComponent(lesson)}` : ''}${task ? `/tasks/${encodeURIComponent(task)}` : ''}?stage=${stage}`;
+}
+export function publicProgramme(p: ProgrammeDefinition) {
+  return { ...p, fixtures: p.fixtures ? [p.fixtures[0]] : undefined,
+    lessons: p.lessons.map(l => ({ ...l, guided: { prompt: l.guided.prompt, scaffold: l.guided.scaffold } })),
+    tasks: p.tasks.map(({ reference: _reference, hints: _hints, ...task }) => task) };
+}
+export function checklist(e: Enrollment, p: ProgrammeDefinition): ProgrammeChecklist[] {
+  const rows: ProgrammeChecklist[] = p.tasks.filter(t => t.requirement === 'required').map(t => {
+    const evidence = e.state.taskEvidence[t.id];
+    const status = !evidence ? 'not attempted' : evidence.passed ? 'passed' : evidence.evaluated ? 'attempted' : 'unassessed';
+    return { id: t.id, title: t.title, status, href: programmeRoute(e.id, t.lessonId, t.id, 'attempt'), why: p.objectives.filter(o => t.objectiveIds.includes(o.id)).map(o => o.text).join(' ') };
+  });
+  for (const o of p.objectives.filter(o => o.required)) rows.push({ id: o.id, title: o.text, status: o.taskIds.some(id => e.state.taskEvidence[id]) ? 'review pending' : 'not attempted', href: programmeRoute(e.id, p.tasks.find(t => o.taskIds.includes(t.id))?.lessonId), why: 'Independent explanation and transfer review are required. Submissions and fixture passes alone do not demonstrate this objective.' });
+  for (const r of e.state.reviews.filter(r => r.status !== 'reviewed')) {
+    const task = p.tasks.find(t => t.id === r.taskId);
+    rows.push({ id: r.id, title: `Follow-up: ${task?.title ?? r.taskId}`, status: 'review pending', href: programmeRoute(e.id, task?.lessonId, task?.id, 'attempt'), why: `Scheduled ${r.dueAt}. A fresh aligned problem and review are needed; repeating the original task is practice.` });
+  }
+  return rows;
+}
+export function evidenceSummary(e: Enrollment, p: ProgrammeDefinition) {
+  const values = Object.values(e.state.taskEvidence);
+  return { enrollmentId: e.id, title: p.title, version: e.version, archived: Boolean(e.archived_at), studied: e.state.studied.length,
+    attempted: values.filter(v => v.attempts > 0).length, attempts: values.reduce((n,v) => n + v.attempts, 0),
+    evaluated: values.filter(v => v.evaluated).length, passed: values.filter(v => v.passed).length,
+    demonstrated: 0, reviewPending: true, due: e.state.reviews.filter(r => r.status !== 'reviewed' && Date.parse(r.dueAt) <= Date.now()).length,
+    resumeHref: e.state.resume ? programmeRoute(e.id, e.state.resume.lessonId, e.state.resume.taskId ?? undefined, e.state.resume.stage) : programmeRoute(e.id),
+    note: 'Task-specific evidence only. Explanation, transfer and delayed review remain pending; no course mastery is awarded.' };
+}
+export async function programmeTransition(enrollment: Enrollment, p: ProgrammeDefinition, action: string, b: Record<string, unknown>, requestId: string, local: boolean) {
+  const s: ProgrammeState = structuredClone(enrollment.state);
+  const task = p.tasks.find(t => t.id === b.taskId), lesson = p.lessons.find(l => l.id === b.lessonId);
+  const now = new Date().toISOString();
+  let result: unknown = { saved: true }, attempt: ProgrammeAttempt | null = null;
+  let report: Record<string, unknown> | null = null, archive: boolean | null = null;
+  const currentTask = p.tasks.find(t => t.id === s.resume?.taskId);
+  switch (action) {
+    case 'position': {
+      if (!lesson || !['learn','example','guided','attempt'].includes(String(b.stage))) invalid('Unknown lesson or stage.');
+      if (b.taskId && (!task || task.lessonId !== lesson!.id)) invalid('The task does not belong to this lesson.');
+      s.resume = { lessonId: lesson!.id, taskId: task?.id ?? null, stage: String(b.stage) }; break;
+    }
+    case 'studied': if (!lesson) invalid('Unknown lesson.'); else if (!s.studied.includes(lesson.id)) s.studied.push(lesson.id); break;
+    case 'draft':
+      if (!task) invalid('Unknown task.');
+      s.drafts[task!.id] = { answer: inputText(b.answer, 12000), reasoning: inputText(b.reasoning, 6000), savedAt: now };
+      s.resume = { lessonId: task!.lessonId, taskId: task!.id, stage: 'attempt' }; break;
+    case 'submit': {
+      if (!task) invalid('Unknown task.');
+      if (task!.preparation.some(id => !s.studied.includes(id))) invalid('Read the mapped prerequisite lesson and mark it studied before submitting this task. Familiarity alone is not competency evidence.', 403);
+      const answer = inputText(b.answer, 12000, 1), reasoning = inputText(b.reasoning, 6000, 5);
+      const checked = task!.format === 'sql' && p.fixtures
+        ? await evaluate(answer, task!.reference!, p.fixtures, local)
+        : { ok: false, error: 'Saved for rubric self-review. No authoritative evaluator is available for this answer format; no correctness awarded.' };
+      attempt = { id: randomUUID(), requestId, taskId: task!.id, taskVersion: task!.version, answer, reasoning, submittedAt: now,
+        mode: task!.policy === 'controlled' ? 'platform-help-disabled; not proctored' : 'practice', assistance: { ...s.exposure[task!.id] },
+        result: checked, evaluator: checked.ok ? 'Restricted SQLite fixture checks' : 'Not evaluated', explanationStatus: 'Human review pending' };
+      const prior = s.taskEvidence[task!.id];
+      s.taskEvidence[task!.id] = { attempts: (prior?.attempts ?? 0) + 1, evaluated: Boolean(prior?.evaluated || checked.ok), passed: Boolean(prior?.passed || checked.passed), referenceViewed: Boolean(s.exposure[task!.id]?.reference || prior?.referenceViewed) };
+      s.drafts[task!.id] = { answer, reasoning, savedAt: now };
+      s.resume = { lessonId: task!.lessonId, taskId: task!.id, stage: 'attempt' };
+      if (!s.reviews.some(r => r.taskId === task!.id)) for (const days of [1,3,7,14,30]) s.reviews.push({ id: randomUUID(), taskId: task!.id, dueAt: new Date(Date.now()+days*86400000).toISOString(), status: 'scheduled' });
+      result = attempt; break;
+    }
+    case 'assist': {
+      if (currentTask?.policy === 'controlled' && s.resume?.stage === 'attempt') invalid('Platform assistance is disabled during this checkpoint. Return to the lesson to end checkpoint mode.', 403);
+      if (!task) invalid('Unknown task.');
+      const exposure = s.exposure[task!.id] ||= {};
+      const teaching = p.lessons.find(l => l.id === task!.lessonId)!;
+      if (b.mode === 'concept') { exposure.concept = true; result = { source: 'HailMary teaching; see programme review status', text: teaching.teach.join('\n\n') }; }
+      else if (b.mode === 'review') result = { source: 'Rubric self-review; not a grade', text: p.rubrics.find(r => r.id === task!.rubricId)!.criteria.join('\n') };
+      else if (b.mode === 'hint' || b.mode === 'reference') {
+        if (!s.taskEvidence[task!.id]?.attempts) invalid('Submit an attempt before opening task hints or a reference. Concept help is available in practice.', 403);
+        if (b.mode === 'hint') { result = { source: 'HailMary task hint', text: task!.hints?.[0] ?? 'Trace a normal and boundary input against the contract.' }; exposure.hints = (exposure.hints ?? 0)+1; }
+        else { exposure.reference = true; result = { source: 'Reference; reconstruct afterward', text: task!.reference + '\n\nClose the reference, reconstruct unaided, then solve a changed aligned problem. You may return later.' }; }
+      } else invalid('Unknown assistance mode.');
+      break;
+    }
+    case 'guided':
+      if (currentTask?.policy === 'controlled' && s.resume?.stage === 'attempt') invalid('End checkpoint mode before requesting guided help.', 403);
+      if (!lesson || inputText(b.answer, 12000, 1).length === 0) invalid('Try the guided exercise first.');
+      result = { source: 'Guided comparison, not a correctness award', text: lesson!.guided.reference }; break;
+    case 'report': {
+      if (!task) invalid('Unknown task.');
+      if (!['unclear instructions','missing prerequisite','suspected incorrect answer'].includes(String(b.reason))) invalid('Choose a report reason.');
+      report = { id: randomUUID(), taskId: task!.id, reason: b.reason, notes: inputText(b.notes, 3000, 1), sharedAttemptId: typeof b.sharedAttemptId === 'string' ? b.sharedAttemptId : null };
+      result = { reportId: report.id, message: 'Report saved. Your draft is unchanged. No competency penalty was applied; human review is pending.' }; break;
+    }
+    case 'archive': archive = true; break;
+    case 'restore': archive = false; break;
+    case 'defer': {
+      const review = s.reviews.find(r => r.id === b.reviewId); if (!review) invalid('Unknown review.');
+      review!.dueAt = new Date(Math.max(Date.now(), Date.parse(review!.dueAt))+86400000).toISOString(); review!.status = 'deferred'; break;
+    }
+    default: invalid('Unknown programme action.', 404);
+  }
+  return { state: s, result, attempt, report, archive };
+}

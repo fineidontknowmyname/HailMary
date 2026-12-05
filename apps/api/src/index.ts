@@ -21,6 +21,7 @@ import knowledgeRoutes from './routes/knowledge.routes';
 import recommendationsRoutes from './routes/recommendations.routes';
 import pathsRoutes from './routes/paths.routes';
 import learningRoutes from './routes/learning.routes';
+import programmesRoutes from './routes/programmes.routes';
 
 
 const app = express();
@@ -65,6 +66,7 @@ app.use('/api/knowledge-state', knowledgeRoutes);
 app.use('/api/recommendations', recommendationsRoutes);
 app.use('/api/paths', pathsRoutes);
 app.use('/api/learning', learningRoutes);
+app.use('/api/programmes', programmesRoutes);
 
 app.use('/api', (_req, res) => { res.status(404).json({ success: false, error: 'API route not found.', code: 'NOT_FOUND' }); });
 app.use(globalErrorHandler);

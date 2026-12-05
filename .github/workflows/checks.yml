@@ -36,6 +36,9 @@ jobs:
       - name: Check curriculum preservation
         run: pnpm run check:curriculum
 
+      - name: Check native teaching structure and version seeds
+        run: pnpm run check:teaching
+
       - name: Build
         env:
           VITE_SUPABASE_URL: https://placeholder.supabase.co

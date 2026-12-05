@@ -10,6 +10,7 @@ import { useBoundStore } from '../store/useBoundStore';
 import { useAppTheme } from '../lib/ThemeProvider';
 import SessionManager from '../components/SessionManager';
 import { StatusMessage } from '../components/ui/StatusMessage';
+import { ProgrammePaths } from '../components/ProgrammePaths';
 
 export default function PathPage() {
   const { user } = useAuth();
@@ -191,6 +192,7 @@ function PathWorkspace() {
       </div>
 
       {progressError && <StatusMessage tone="error" message={progressError} />}
+      <ProgrammePaths />
       {catalogError != null && <StatusMessage tone="error" message="Resource details could not be loaded. Path steps are retained." action={<button className="reference-outline p-2" onClick={() => void fetchIntel()}>Retry catalog</button>} />}
       {paths.length > 0 && <div className="reference-panel p-4 mb-4">
         <label htmlFor="saved-path">Saved path</label>

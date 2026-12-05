@@ -14,6 +14,7 @@ export async function checkSchema(client) {
     progress: { user_progress: ['resource_id', 'completed_at', 'evidence_type', 'evidence_id'], assessment_attempts: ['id'], assessment_secrets: ['attempt_id'] },
     sessions: { study_sessions: ['id', 'request_id', 'last_heartbeat_at', 'elapsed_seconds'] },
     studio: { learning_workspaces: ['user_id', 'state', 'revision'] },
+    programmes: { learning_programme_versions: ['programme_id','version','manifest'], learning_enrollments: ['id','user_id','programme_id','version','state','revision'], learning_attempt_records: ['sequence','enrollment_id','user_id','body'], learning_activity_records: ['enrollment_id','user_id','kind','occurred_at'], learning_task_reports: ['content_version','shared_attempt_id'], learning_action_receipts: ['request_id','fingerprint','response'] },
     publication: { public_profiles: ['username'], public_projects: ['id'] },
   };
   await client.query('BEGIN READ ONLY');
@@ -40,12 +41,18 @@ export async function checkSchema(client) {
       const permissions = await client.query("SELECT has_function_privilege('anon',$1,'EXECUTE') OR has_function_privilege('authenticated',$1,'EXECUTE') AS exposed, has_function_privilege('service_role',$1,'EXECUTE') AS service", [signature]);
       if (permissions.rows[0].exposed || !permissions.rows[0].service) failures.push(`${feature}: RPC execution grants need correction`);
     }
-    for (const table of ['user_paths', 'user_progress', 'learning_workspaces']) {
+    for (const table of ['user_paths', 'user_progress', 'learning_workspaces','learning_programme_versions','learning_enrollments','learning_attempt_records','learning_activity_records','learning_task_reports','learning_action_receipts']) {
       const result = await client.query('SELECT relrowsecurity FROM pg_class WHERE oid=to_regclass($1)', [`public.${table}`]);
       if (result.rowCount && !result.rows[0].relrowsecurity) failures.push(`privacy: ${table} RLS disabled`);
     }
     const trigger = await client.query("SELECT 1 FROM pg_trigger WHERE tgrelid=to_regclass('public.user_paths') AND tgname='user_paths_revision' AND tgenabled='O' AND NOT tgisinternal");
     if (!trigger.rowCount) failures.push('paths: revision trigger missing or disabled');
+    for (const signature of ['public.enroll_learning_programme(uuid,text,text,jsonb)','public.save_programme_action(uuid,uuid,bigint,uuid,text,jsonb,text,text,jsonb,jsonb,jsonb,boolean)','public.learning_timeline(uuid,timestamp with time zone,text,integer)']) {
+      const result=await client.query('SELECT to_regprocedure($1) AS rpc',[signature]);
+      if (!result.rows[0].rpc) { failures.push(`programmes: missing ${signature}`); continue; }
+      const grants=await client.query("SELECT has_function_privilege('anon',$1,'EXECUTE') OR has_function_privilege('authenticated',$1,'EXECUTE') AS exposed,has_function_privilege('service_role',$1,'EXECUTE') AS service",[signature]);
+      if (grants.rows[0].exposed || !grants.rows[0].service) failures.push('programmes: RPC execution grants need correction');
+    }
     return failures;
   } finally { await client.query('ROLLBACK'); }
 }
