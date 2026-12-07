@@ -54,6 +54,9 @@ jobs:
       - name: Check planned specialization coverage and schema
         run: pnpm run check:specializations
 
+      - name: Check private community policy and ecosystem scope
+        run: pnpm run check:community-assets
+
       - name: Build
         env:
           VITE_SUPABASE_URL: https://placeholder.supabase.co

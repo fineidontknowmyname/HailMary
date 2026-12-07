@@ -1,4 +1,5 @@
 const PAGES = [
+  ['/learn/community', 'Private Project Community', 'Optional permissioned peer discussion, moderation and ecosystem scope audit.', true],
   ['/learn/specializations', 'Specialization Backlog', 'Planned courses, shared prerequisites and reviewer release planning.', true],
   ['/learn/career', 'Engineering & Career Studio', 'Draft Python full-stack instruction, engineering labs and private career planning.', true],
   ['/learn/pilot', 'Learning Experience Pilot', 'Optional private learner pilot participation and session reports.', true],
