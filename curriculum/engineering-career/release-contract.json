@@ -1,0 +1,14 @@
+{
+ "version":"engineering-career-release-v1",
+ "claim":"Phase 9/10 release acceptance is separate from local implementation checks.",
+ "required":[
+  {"id":"foundation-phase8","description":"Phase 8 release contract passes for the reviewed shared foundation slice; unresolved lesson-depth and actual learner gates are addressed."},
+  {"id":"curriculum-review","description":"Independent human review of all twenty draft units, examples, objective/rubric alignment and relevant prerequisites."},
+  {"id":"setup-rehearsal","description":"A reviewer reproduces the full stack on supported systems with pinned tools, identity/CSRF tests, backup/restore and paid-service-free baseline."},
+  {"id":"flagship-pilot","description":"Real opted-in learners implement the complete flagship; actual project artifacts, defense observations, feedback and delayed follow-up are recorded."},
+  {"id":"role-workflows","description":"Observed users complete role/JD mapping, technical and behavioral feedback, engineering iterations and private application tracking."},
+  {"id":"privacy-deployment","description":"Deployed real-auth/two-account/device checks, deletion, no public career-note projection and rollback rehearsal."},
+  {"id":"operator-capacity","description":"Named reviewer/support owners, incident process, optional-provider evaluation/privacy/cost limits and maintenance capacity."}
+ ],
+ "discovery":"Live opportunity discovery remains disabled until maintained official-source provenance, freshness, reviewer ownership and takedown operations are separately verified. Manual records are self-reported, never platform-verified listings."
+}

@@ -70,8 +70,9 @@
     "title": "Python Full Stack with bounded Gen AI",
     "category": "Specializations",
     "prerequisites": "Python, SQL and web foundations",
-    "outcome": "Build, test and explain a complete web application.",
-    "status": "planned"
+    "outcome": "Authoring preview: Flask/Jinja/SQLite task planner, tests, recovery and bounded optional AI; human review and pilot required.",
+    "status": "preview",
+    "href": "/learn/career"
   },
   {
     "id": "frontend",

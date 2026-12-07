@@ -48,6 +48,9 @@ jobs:
       - name: Check pilot, release-contract and practice-source assets
         run: pnpm run check:pilot-assets
 
+      - name: Check engineering and career authoring drafts
+        run: pnpm run check:engineering-career
+
       - name: Build
         env:
           VITE_SUPABASE_URL: https://placeholder.supabase.co

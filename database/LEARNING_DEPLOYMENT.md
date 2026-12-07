@@ -398,3 +398,29 @@ evaluation containment when enabled, actual learner observations/follow-ups and
 support/rollback rehearsal. Preserve all new data during application rollback;
 use the pilot pause flag rather than dropping its tables or removing withdrawal
 and erasure support. No migration or deployment was performed remotely here.
+
+### Phases 9–10: original drafts and private career records
+
+Apply 025_engineering_career_drafts.sql, then 026_private_career_workspace.sql
+with the existing migration runner after reviewing the SQL and taking a backup.
+The former adds immutable unpublished Python full-stack and engineering/role
+sources; the latter adds owner-read/service-write career state with revision
+checks and idempotent receipt markers. Neither migration publishes content or
+changes existing enrollments. Fresh installations use the matching schema snapshot.
+
+Run `pnpm check:engineering-career`, the read-only schema check and the local
+verification runner under `docs/phase9-10/` (PowerShell 7). Check actual deployed
+sign-in/two-account isolation and recovery before enabling use. Test saving,
+stale-revision conflicts, source-date uncertainty, tab recovery, clearing private
+JD/application records and absence from public portfolio/resume projections.
+Receipt markers intentionally omit old private notes, so deleting a record does
+not leave its contents in a replay response. Preserve tables on application rollback.
+
+`pnpm check:career-release` is a separate evidence-completeness check, expected
+to fail until real attributed reviews and observed learner artifacts exist.
+Read the tracked contract in curriculum/engineering-career/release-contract.json
+and the pilot/runbook in docs/phase9-10/. Do not substitute synthetic test accounts
+for actual learner outcomes. Discovery has no enabling flag in this implementation:
+an operated official-source freshness/review process must be implemented and
+verified before adding a verified-listings workflow. Optional AI work in the
+course is a learner project; no live provider is enabled by these migrations.

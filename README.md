@@ -244,6 +244,31 @@ readiness. The latter intentionally exits 1 while release evidence is missing.
 Review migrations through 024 and `database/LEARNING_DEPLOYMENT.md` before rollout.
 No remote migration, commit, push or deployment is performed automatically.
 
+## Engineering and career draft implementation (Phases 9–10)
+
+`/learn/career` contains an original Python/Flask/Jinja/SQLite specialization
+and engineering/recruitment practice: 20 authoring units, 40 practice/transfer
+tasks and four native private project briefs. Worked examples, relevant
+prerequisites, review rubrics, tests/recovery and a free local baseline for bounded
+AI are included. Paid providers, hosting, certificates and exams are optional.
+The drafts use existing Studio attempts, Path/Log evidence, human review and
+Incubator project revisions; they seed no approval, credential or enrollment.
+
+The private career workspace stores authorized JD notes, learner-selected objective
+mappings and application records. Suggestions require recent version-aligned human
+support and delayed independent transfer; absent evidence stays unknown. Records
+never submit applications or contact employers. Source classifications and checked
+dates are self-reported. Live opportunity discovery remains disabled pending a
+maintained freshness/reviewer operation. Public portfolio/resume sharing remains a
+separate explicit choice and excludes these private notes.
+
+Review migrations 025–026 before rollout. `pnpm check:engineering-career` checks
+source/seed structure; `pnpm check:career-release` remains blocked until actual human
+content/setup review, observed flagship implementation and project defense,
+role-workflow validation, Phase 8 acceptance and deployed privacy/operator checks.
+Local synthetic verification cannot close these gates. No remote migration,
+commit, push or deployment is automatic.
+
 ## Features
 
 - 📚 Curated learning paths across multiple domains
