@@ -20,7 +20,8 @@
     "check:pilot-assets": "node curriculum/career-practice/build.cjs --check && node curriculum/release/check-assets.cjs",
     "check:release": "node curriculum/release/check-readiness.cjs",
     "check:engineering-career": "node curriculum/engineering-career/build.cjs --check",
-    "check:career-release": "node curriculum/engineering-career/check-release.cjs"
+    "check:career-release": "node curriculum/engineering-career/check-release.cjs",
+    "check:specializations": "node curriculum/specializations/check.cjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",

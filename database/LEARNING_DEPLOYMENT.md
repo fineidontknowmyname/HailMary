@@ -424,3 +424,31 @@ for actual learner outcomes. Discovery has no enabling flag in this implementati
 an operated official-source freshness/review process must be implemented and
 verified before adding a verified-listings workflow. Optional AI work in the
 course is a learner project; no live provider is enabled by these migrations.
+
+### Phase 11: specialization demand and release planning
+
+Review/apply 027_specialization_release_planning.sql after 026 using the normal
+migration runner, backed by a reviewed backup and rollback plan. It adds private
+operational planning, attributed revision history and request receipt markers.
+No programme, content approval, launch date, learner enrollment or grade is seeded.
+Fresh installations use the matching snapshot and migration ledger.
+
+`specialization_demand(uuid)` reads distinct current wishlist accounts from
+planners updated in the last 90 days and returns only aggregates of five or more;
+smaller groups remain unknown. It exposes no account identifiers. This is a
+snapshot of intent, not demonstrated learner demand/outcomes or a historical
+vote log. Refined course titles require reconfirming the interpretation of old
+interest. Individual wishlists remain under their existing owner policies.
+
+`specialization_plan_save(...)` and the demand function are service-only and
+also verify an active database reviewer role. Browser roles have no direct read
+or write grants on operational planning/history/receipts. API routes enforce the
+same reviewer role, input bounds, explicit consent and revision/idempotency checks.
+Reviewer capacity/evidence links are declarations requiring actual inspection;
+this workflow has no publication capability. Do not use synthetic fixture owners
+as real staff assignments. Do not drop history tables as application rollback.
+
+Run `pnpm check:specializations`, the read-only schema check and the PowerShell 7
+runner under docs/phase11. Before deployment, verify actual reviewer/non-reviewer
+accounts, suppressed demand, save conflicts, history, account switching and narrow
+layouts. Earlier content/evaluator/provider/pilot release gates remain unresolved.

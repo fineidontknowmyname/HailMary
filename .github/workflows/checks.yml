@@ -51,6 +51,9 @@ jobs:
       - name: Check engineering and career authoring drafts
         run: pnpm run check:engineering-career
 
+      - name: Check planned specialization coverage and schema
+        run: pnpm run check:specializations
+
       - name: Build
         env:
           VITE_SUPABASE_URL: https://placeholder.supabase.co

@@ -269,6 +269,30 @@ role-workflow validation, Phase 8 acceptance and deployed privacy/operator check
 Local synthetic verification cannot close these gates. No remote migration,
 commit, push or deployment is automatic.
 
+## Additional specialization planning (Phase 11)
+
+`/learn/specializations` retains all nine requested tracks: Java and MERN Full
+Stack, Data Analytics, Data Science with Python, Machine Learning, Deep Learning,
+Generative AI Engineering, DevOps/Cloud and Cybersecurity. All remain **planned**.
+Existing wishlist identities are preserved; distinct ML/DL and Java/MERN entries
+are now available. Python Full Stack remains the separate Phase 9 authoring preview.
+
+Server-provisioned reviewers can inspect aggregated recent wishlist intent,
+record candidate/deferred decisions, responsible owners and weekly capacity,
+link actual versioned shared modules, and record evidence for ten release gates.
+Counts below five accounts are suppressed. Demand measures intent, not outcomes;
+old interest may predate refined course titles and must be confirmed before
+choosing an order. Neither aggregate demand nor a candidate decision publishes
+a course, launches enrollment, assigns a credential or copies learning history.
+Operational records are private to authorized reviewers, with revision conflicts,
+idempotent writes and attributed history. No launch dates or new course sources
+are seeded. Human evidence declarations require independent acceptance.
+
+Review migration 027 and run `pnpm check:specializations`. Earlier incomplete
+Phases 4/5/8 and actual Phase 9–10 review/pilot gates remain open. This implements
+Phase 11 preparation; releasing additional courses still requires the recorded
+teaching, practice, project, revision, affordability, capacity and learner gates.
+
 ## Features
 
 - 📚 Curated learning paths across multiple domains

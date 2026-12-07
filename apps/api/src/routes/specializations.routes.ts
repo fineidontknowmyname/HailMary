@@ -1,0 +1,24 @@
+import { Router } from 'express';
+import { createHash } from 'node:crypto';
+import type { AuthenticatedRequest } from '../types/express';
+import type { SpecializationPlan } from '@hailmary/types/src/specializations';
+import { requireAuth } from '../middleware/auth';
+import { ApiError, catchAsync } from '../middleware/errorHandler';
+import { supabase } from '../lib/supabase';
+import { evidenceRpc } from '../services/evidenceRpc';
+import { assets, currentReview, isUuid, staffAccess } from '../learning/courseBuilder';
+import { emptySpecializationPlan, specializationBacklog, specializationBlockers, specializationPlan } from '../learning/specializations';
+const router=Router();
+router.get('/catalogue',(_req,res)=>res.json({success:true,data:{...specializationBacklog,courses:specializationBacklog.courses.map(c=>({...c,status:'planned'})),limits:'Planned backlog, not authored or released courses. Wishlist interest is separate from enrollment, evidence and launch commitments. Data Analytics and DevOps/Cloud are candidates only; no order or launch dates are approved.'}}));
+router.use(requireAuth);
+router.use((_req,res,next)=>{res.set('Cache-Control','no-store');next();});
+router.use(catchAsync<AuthenticatedRequest>(async(req,_res,next)=>{await staffAccess(req.user.id,true);next();}));
+router.get('/review',catchAsync<AuthenticatedRequest>(async(req,res)=>{
+ const [{data,error},all,demand]=await Promise.all([supabase.from('learning_specialization_plans').select('course_id,revision,state,updated_at').order('course_id',{ascending:true}),assets(),evidenceRpc('specialization_demand',{p_actor:req.user.id})]);if(error)throw error;
+ const modules=all.filter(a=>a.kind==='module').map(a=>({id:a.id,title:'title'in a.payload?a.payload.title:a.id,reviewed:Boolean(currentReview(a)),source:'sourceProgrammeId'in a.payload?{programmeId:a.payload.sourceProgrammeId,version:a.payload.sourceVersion}:null}));
+ const plans=specializationBacklog.courses.map(c=>{const row=(data??[]).find(p=>p.course_id===c.id) as SpecializationPlan|undefined;const plan=row?{...row,revision:Number(row.revision)}:{course_id:c.id,revision:0,state:emptySpecializationPlan()};const count=(demand as {courseId:string;count:number|null}[]).find(d=>d.courseId===c.id)?.count??null;return {...plan,demand:count,blockers:specializationBlockers(plan.state,count,modules),releaseStatus:'planned'};});
+ res.json({success:true,data:{plans,modules,demandMeaning:specializationBacklog.demand.meaning,limits:'Evidence records and capacity estimates are reviewer declarations. This workflow cannot publish a course or assign learning credit. Existing incomplete release gates remain open until independently accepted.'}});
+}));
+router.get('/:courseId/history',catchAsync<AuthenticatedRequest>(async(req,res)=>{if(!specializationBacklog.courses.some(c=>c.id===req.params.courseId))throw new ApiError(404,'NOT_FOUND','Specialization not found.');const {data,error}=await supabase.from('learning_specialization_history').select('revision,actor_id,state,created_at').eq('course_id',req.params.courseId).order('revision',{ascending:false}).limit(30);if(error)throw error;res.json({success:true,data:(data??[]).map(r=>({...r,revision:Number(r.revision)}))});}));
+router.post('/save',catchAsync<AuthenticatedRequest>(async(req,res)=>{const b=req.body;if(!specializationBacklog.courses.some(c=>c.id===b?.courseId)||!isUuid(b?.requestId)||!Number.isSafeInteger(b?.revision)||b.revision<0||b.consent!==true)throw new ApiError(400,'VALIDATION_ERROR','Choose a planned course, valid revision and confirm reviewing the proposal.');const state=specializationPlan(b.state),all=await assets();if(state.reuse.some(r=>!all.some(a=>a.id===r.moduleId&&a.kind==='module')))throw new ApiError(400,'VALIDATION_ERROR','Choose actual shared module records. Unpublished modules remain blocked for release.');const hash=createHash('sha256').update(JSON.stringify({courseId:b.courseId,revision:b.revision,state})).digest('hex');const data=await evidenceRpc('specialization_plan_save',{p_actor:req.user.id,p_course:b.courseId,p_revision:b.revision,p_request:b.requestId,p_fingerprint:hash,p_state:state});res.json({success:true,data:{...data,releaseStatus:'planned'}});}));
+export default router;

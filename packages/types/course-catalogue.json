@@ -92,42 +92,42 @@
   },
   {
     "id": "devops",
-    "title": "DevOps and cloud foundations",
+    "title": "DevOps and Cloud Engineering",
     "category": "Specializations",
-    "prerequisites": "Linux, networking and Git",
-    "outcome": "Build a repeatable delivery and monitoring workflow.",
+    "prerequisites": "Linux and networking; Git; One deployable application",
+    "outcome": "Reproduce a delivery/monitoring workflow and demonstrate incident diagnosis, backup and recovery.",
     "status": "planned"
   },
   {
     "id": "data-analysis",
-    "title": "Data analysis",
+    "title": "Data Analytics",
     "category": "Specializations",
-    "prerequisites": "Python, SQL and basic statistics",
-    "outcome": "Clean data and explain a reproducible analysis.",
+    "prerequisites": "SQL; Python fundamentals; Descriptive statistics",
+    "outcome": "Produce a reproducible cleaning, analysis and visualization project with data provenance and explicit uncertainty.",
     "status": "planned"
   },
   {
     "id": "data-science",
-    "title": "Data science and machine learning",
+    "title": "Data Science with Python",
     "category": "Specializations",
-    "prerequisites": "Python, statistics and data analysis",
-    "outcome": "Train and evaluate models with explicit limitations.",
+    "prerequisites": "Python; SQL and data analysis; Probability and statistics",
+    "outcome": "Defend an end-to-end data investigation, feature decisions, validation and limitations.",
     "status": "planned"
   },
   {
     "id": "genai",
-    "title": "Generative AI engineering",
+    "title": "Generative AI Engineering",
     "category": "Specializations",
-    "prerequisites": "Backend development and ML basics",
-    "outcome": "Build and evaluate bounded AI workflows.",
+    "prerequisites": "Backend development; Model evaluation; Privacy and authorization",
+    "outcome": "Build and defend an authorized AI workflow with evaluation cases, cost controls, failure behavior and human control.",
     "status": "planned"
   },
   {
     "id": "security",
-    "title": "Security engineering foundations",
+    "title": "Cybersecurity",
     "category": "Specializations",
-    "prerequisites": "Networking, Linux and programming",
-    "outcome": "Investigate threats and test defensive controls.",
+    "prerequisites": "Networking and Linux; Programming and HTTP; Explicit permission for lab targets",
+    "outcome": "Investigate and document defensive controls in authorized disposable labs, including evidence and remediation.",
     "status": "planned"
   },
   {
@@ -160,6 +160,38 @@
     "category": "Company routes",
     "prerequisites": "Basic digital and programming skills",
     "outcome": "Planned application work around reviewed IBM sections.",
+    "status": "planned"
+  },
+  {
+    "id": "java-full-stack",
+    "category": "Specializations",
+    "title": "Java Full Stack",
+    "prerequisites": "Java fundamentals; HTTP and accessible web UI; SQL and Git",
+    "outcome": "Build and defend an accessible Java-backed application with persistence, identity, tests and recovery.",
+    "status": "planned"
+  },
+  {
+    "id": "mern-full-stack",
+    "category": "Specializations",
+    "title": "MERN Full Stack",
+    "prerequisites": "JavaScript fundamentals; HTTP and accessible web UI; Git and data modeling",
+    "outcome": "Build and defend a MongoDB/Express/React/Node application with ownership, testing and recovery.",
+    "status": "planned"
+  },
+  {
+    "id": "machine-learning",
+    "category": "Specializations",
+    "title": "Machine Learning",
+    "prerequisites": "Python and data analysis; Probability and statistics; Linear algebra",
+    "outcome": "Evaluate models against baselines while checking leakage, validation design, error behavior and reproducibility.",
+    "status": "planned"
+  },
+  {
+    "id": "deep-learning",
+    "category": "Specializations",
+    "title": "Deep Learning",
+    "prerequisites": "Machine learning; Python; Linear algebra and gradients",
+    "outcome": "Train and evaluate a bounded neural-network project with resource, error-analysis and reproducibility evidence.",
     "status": "planned"
   }
 ]
