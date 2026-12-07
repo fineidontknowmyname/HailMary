@@ -7,6 +7,7 @@ import { api } from '../lib/api';
 import type { AssessmentAttempt, SectionRecommendation } from '@hailmary/types';
 import { StatusMessage } from './ui/StatusMessage';
 import { useAuthStore } from '../auth/authStore';
+import { Link } from 'react-router-dom';
 
 function attemptAge(iso: string): string {
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
@@ -401,7 +402,7 @@ function ResultScreen() {
 
       {weakSections.length > 0 && (
         <div className="assessment-reco-list">
-          <h2 className="assessment-reco-title">Shore up your weak sections</h2>
+          <h2 className="assessment-reco-title">Shore up your weak sections</h2><p><Link to="/learn/connections">Inspect and confirm a bounded remedial practice route</Link>. Existing results remain unchanged; new teaching requires content review.</p>
           {recommendationsLoading && <div role="status">Loading recommendations…</div>}
           {recommendationsError && (
             <StatusMessage

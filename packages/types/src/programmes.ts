@@ -50,7 +50,7 @@ export interface ProgrammeState {
   reviews: { id: string; taskId: string; dueAt: string; status: string; practisedAt?:string; anchorAt?:string; originalDueAt?:string; scheduleChanges?:{from:string;to:string;at:string}[] }[];
   revisionPreferences?: { intervals:number[]; dailyMinutes:number };
   externalStudy?: Record<string,{status:'self-reported';at:string}>;
-  reconstruction?: Record<string,{dueAt:string;status:'scheduled'|'active'|'submitted';attemptId?:string}>;
+  reconstruction?: Record<string,{dueAt:string;status:'scheduled'|'active'|'submitted';attemptId?:string;originalDueAt?:string;scheduleChanges?:{from:string;to:string;at:string}[]}>;
   humanReviews?: Record<string, HumanReview>;
   journal?:{id:string;text:string;createdAt:string;provenance?:string}[];
   bookmarks?:string[];

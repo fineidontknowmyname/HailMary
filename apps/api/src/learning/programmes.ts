@@ -3,6 +3,7 @@ import type { Enrollment, ProgrammeAttempt, ProgrammeChecklist, ProgrammeDefinit
 import { ApiError } from '../middleware/errorHandler';
 import { evaluate } from './evaluate';
 import { applyRecordImport, publicLibrary } from './programmeRecords';
+import { recentFreshSupport } from './reviewPolicy';
 
 const invalid = (message: string, status = 400): never => { throw new ApiError(status, 'PROGRAMME_REQUEST', message); };
 export function inputText(value: unknown, max: number, min = 0): string {
@@ -44,18 +45,18 @@ export function checklist(e: Enrollment, p: ProgrammeDefinition): ProgrammeCheck
     return { id: t.id, title: t.title, status, href: programmeRoute(e.id, t.lessonId, t.id, 'attempt'), why: p.objectives.filter(o => t.objectiveIds.includes(o.id)).map(o => o.text).join(' ') };
   });
   for (const o of p.objectives.filter(o => o.required)) rows.push({ id: o.id, title: o.text, status: supported.includes(o.id)?'reviewed':o.taskIds.some(id => e.state.taskEvidence[id]) ? 'review pending' : 'not attempted', href: programmeRoute(e.id, p.tasks.find(t => o.taskIds.includes(t.id))?.lessonId), why: supported.includes(o.id)?'Human rubric/explanation review and an unaided aligned transfer submitted at least one day after reviewed source work support this objective in this version.':'Human rubric/explanation review and fresh aligned transfer at least one day later are required. Fixture passes alone do not demonstrate this objective.' });
-  for (const r of e.state.reviews.filter(r => !['reviewed','practised'].includes(r.status))) {
+  for (const r of e.state.reviews.filter(r => !['reviewed','practised'].includes(r.status)&&!p.tasks.some(t=>t.id===r.taskId&&recentFreshSupport(e,p,t,supported,Date.now())))) {
     const task = p.tasks.find(t => t.id === r.taskId);
     rows.push({ id: r.id, title: `Follow-up: ${task?.title ?? r.taskId}`, status: 'review pending', href: programmeRoute(e.id, task?.lessonId, task?.id, 'attempt'), why: `Scheduled ${r.dueAt}. A fresh aligned problem and review are needed; repeating the original task is practice.` });
   }
   return rows;
 }
 export function evidenceSummary(e: Enrollment, p: ProgrammeDefinition) {
-  const values = Object.values(e.state.taskEvidence);
+  const values = Object.values(e.state.taskEvidence), supported=supportedObjectives(e,p);
   return { enrollmentId: e.id, title: p.title, version: e.version, archived: Boolean(e.archived_at), studied: e.state.studied.length,
     attempted: values.filter(v => v.attempts > 0).length, attempts: values.reduce((n,v) => n + v.attempts, 0),
     evaluated: values.filter(v => v.evaluated).length, passed: values.filter(v => v.passed).length,
-    demonstrated: supportedObjectives(e,p).length, reviewPending: supportedObjectives(e,p).length<p.objectives.filter(o=>o.required).length, due: new Set(e.state.reviews.filter(r => !['reviewed','practised'].includes(r.status) && Date.parse(r.dueAt) <= Date.now()).map(r=>r.taskId)).size,
+    demonstrated: supported.length, reviewPending: supported.length<p.objectives.filter(o=>o.required).length, due: new Set(e.state.reviews.filter(r => !['reviewed','practised'].includes(r.status) && Date.parse(r.dueAt) <= Date.now()&&!p.tasks.some(t=>t.id===r.taskId&&recentFreshSupport(e,p,t,supported,Date.now()))).map(r=>r.taskId)).size,
     resumeHref: e.state.resume ? programmeRoute(e.id, e.state.resume.lessonId, e.state.resume.taskId ?? undefined, e.state.resume.stage) : programmeRoute(e.id),
     note: 'Task-specific evidence. Demonstration requires recorded human rubric/explanation review and unaided aligned transfer at least one day later; no whole-course credential or mastery is awarded.' };
 }
@@ -127,7 +128,16 @@ export async function programmeTransition(enrollment: Enrollment, p: ProgrammeDe
       const dueAt=inputText(b.dueAt,40,1),due=Date.parse(dueAt);
       if(!Number.isFinite(due)||due<Date.now()-1000||due>Date.now()+180*86400000)invalid('Choose a reconstruction date within the next 180 days.');
       if(Object.values(s.reconstruction??{}).some(r=>r.status==='active'))invalid('End the active reconstruction first.',409);
-      s.reconstruction??={};s.reconstruction[task!.id]={dueAt:new Date(due).toISOString(),status:'scheduled'};break;
+      s.reconstruction??={};const prior=s.reconstruction[task!.id],to=new Date(due).toISOString();
+      if(prior?.status==='submitted')invalid('Keep submitted reconstruction history; subsequent repetition is ordinary practice.',409);
+      const changes=prior?.scheduleChanges??[];if(changes.length>=100)invalid('Reconstruction schedule history is full.',409);
+      s.reconstruction[task!.id]={dueAt:to,status:'scheduled',originalDueAt:prior?.originalDueAt??(prior?undefined:to),scheduleChanges:prior?[...changes,{from:prior.dueAt,to,at:now}]:[]};break;
+    }
+    case 'reconstruction-defer': {
+      const r=task?s.reconstruction?.[task.id]:null;if(!r||r.status!=='scheduled')invalid('Choose a scheduled reconstruction.');
+      const from=r!.dueAt,to=new Date(Math.max(Date.now(),Date.parse(from))+86400000).toISOString();r!.scheduleChanges??=[];
+      if(r!.scheduleChanges.length>=100)invalid('Reconstruction schedule history is full.',409);
+      r!.scheduleChanges.push({from,to,at:now});r!.dueAt=to;break;
     }
     case 'reconstruction-start': {
       if(!task||s.reconstruction?.[task.id]?.status!=='scheduled')invalid('Schedule reconstruction after closing a viewed reference first.');

@@ -41,6 +41,7 @@ export const NAV_GROUPS: NavGroup[] = [
     { key: 'learn', label: 'Learning Studio', path: '/learn', icon: BookOpen, description: 'Learn, practise and build independent skills' },
     { key: 'course-builder', label: 'Course Maker', path: '/learn/build', icon: BookOpen, description: 'Compose reviewed modules and company resources' },
     { key: 'learning-planner', label: 'Courses & Planner', path: '/learn/planner', icon: ClipboardList, description: 'Course catalogue, wishlist and study schedule' },
+    { key: 'learning-connections', label: 'Practice & Projects', path: '/learn/connections', icon: Code2, description: 'Assessment follow-ups, practical labs and course projects' },
     { key: 'path', label: 'Learning Path', path: '/path', icon: Route, description: 'Your ordered route through the catalog' },
     { key: 'missions', label: 'Mission Log', path: '/missions', icon: Target, description: 'Saved study and evidence history' },
     { key: 'tutorials', label: 'Tutorials & Labs', path: '/tutorials', icon: BookOpen, description: 'Practical developer guides' },

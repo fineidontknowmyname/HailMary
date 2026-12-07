@@ -2,3 +2,4 @@
 const fs = require('node:fs');
 const path = require('node:path');
 fs.copyFileSync(path.join(__dirname, 'evaluator.py'), path.join(__dirname, '../../dist/learning/evaluator.py'));
+fs.copyFileSync(path.join(__dirname, 'career-practice.json'), path.join(__dirname, '../../dist/learning/career-practice.json'));

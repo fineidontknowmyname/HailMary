@@ -1,4 +1,5 @@
 const PAGES = [
+  ['/learn/connections', 'Practice, Labs & Projects', 'Connect assessment follow-ups, practical labs and private course projects.', true],
   ['/learn/planner', 'Courses & Study Planner', 'Explore course plans, save a wishlist and schedule enrolled learning.', true],
   ['/learn', 'Learning Studio', 'Learn through worked examples, guided practice and independent SQL challenges.', true],
   ['/', 'Library', 'Browse public developer resources, courses, documentation and practice materials.'],

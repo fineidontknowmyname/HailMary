@@ -12,6 +12,7 @@ import type { CourseAsset } from '@hailmary/types/src/courseBuilder';
 import { applyTeachingCorrections } from '../learning/teachingCorrections';
 import { importPreview } from '../learning/programmeRecords';
 import { learningNext } from '../learning/nextActions';
+import { connectionChecklist } from '../learning/connectionChecklist';
 
 const router = Router();
 const uuid = (v: unknown) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -43,16 +44,18 @@ router.get('/catalog', catchAsync(async (_req,res) => {
 }));
 router.use(requireAuth);
 router.use((_req,res,next)=>{res.set('Cache-Control','no-store');next();});
-router.get('/next',catchAsync<AuthenticatedRequest>(async(req,res)=>{
-  const {data,error}=await supabase.from('learning_enrollments').select('id,user_id,programme_id,version,revision,state,archived_at,updated_at').eq('user_id',req.user.id).is('archived_at',null).order('updated_at',{ascending:false});
+async function nextFor(user:string){
+  const {data,error}=await supabase.from('learning_enrollments').select('id,user_id,programme_id,version,revision,state,archived_at,updated_at').eq('user_id',user).is('archived_at',null).order('updated_at',{ascending:false});
   if(error)throw error;
   const warnings:string[]=[];
   const results=await Promise.allSettled((data??[]).map(async row=>{const e={...row,revision:Number(row.revision)} as Enrollment,p=await definition(e),status=await courseStatus(e,p);return {enrollment:e,programme:p,paused:status.paused||status.checks.some(c=>c.required)};}));
   const rows=results.flatMap((r,i)=>{if(r.status==='fulfilled')return [r.value];console.error('[LEARNING_NEXT_UNAVAILABLE]',data?.[i].id,r.reason?.code??r.reason?.message??'UNKNOWN');warnings.push(`Programme ${data?.[i].id}: recommendations unavailable. Existing evidence was not changed.`);return [];});
-  const {data:planner,error:plannerError}=await supabase.from('learning_planners').select('state').eq('user_id',req.user.id).maybeSingle();
+  const {data:planner,error:plannerError}=await supabase.from('learning_planners').select('state').eq('user_id',user).maybeSingle();
   if(plannerError)warnings.push('Review budget unavailable; using the starter 30-minute budget. Your saved work is retained.');
-  res.json({success:true,data:learningNext(rows,warnings,Date.now(),planner?.state?.dailyReviewMinutes??30)});
-}));
+  return {...learningNext(rows,warnings,Date.now(),planner?.state?.dailyReviewMinutes??30),progressScope:createHash('sha256').update(rows.filter(r=>!r.enrollment.archived_at).map(r=>r.enrollment.id).sort().join(',')).digest('hex')};
+}
+router.get('/next',catchAsync<AuthenticatedRequest>(async(req,res)=>{res.json({success:true,data:await nextFor(req.user.id)});}));
+router.post('/visit',catchAsync<AuthenticatedRequest>(async(req,res)=>{if(!uuid(req.body?.requestId))throw new ApiError(400,'VALIDATION_ERROR','Use a valid visit identifier.');const n=await nextFor(req.user.id);if(n.warnings.some(w=>w.includes('recommendations unavailable')))throw new ApiError(503,'RECOMMENDATIONS_UNAVAILABLE','Visit comparison is unavailable while some programme evidence cannot be read.');const data=await evidenceRpc('record_learning_visit',{p_user:req.user.id,p_request:req.body.requestId,p_snapshot:{at:new Date().toISOString(),studied:n.studied,attempts:n.attempts,scope:n.progressScope}});res.json({success:true,data});}));
 router.get('/overview', catchAsync<AuthenticatedRequest>(async (req,res) => {
   const { data, error } = await supabase.from('learning_enrollments').select('id,user_id,programme_id,version,revision,state,archived_at,updated_at').eq('user_id',req.user.id).order('updated_at',{ascending:false});
   if (error) throw error;
@@ -83,7 +86,7 @@ router.post('/enroll', catchAsync<AuthenticatedRequest>(async (req,res) => {
 router.get('/:id', catchAsync<AuthenticatedRequest>(async (req,res) => {
   const e=await enrollment(req.user.id,req.params.id), p=await definition(e);
   const status=await courseStatus(e,p);
-  res.json({success:true,data:{enrollment:e,programme:publicProgramme(p),checklist:[...checklist(e,p),...status.checks],summary:evidenceSummary(e,p),courseStatus:status}});
+  res.json({success:true,data:{enrollment:e,programme:publicProgramme(p),checklist:[...await connectionChecklist(e,checklist(e,p)),...status.checks],summary:evidenceSummary(e,p),courseStatus:status}});
 }));
 router.get('/:id/attempts', catchAsync<AuthenticatedRequest>(async (req,res) => {
   await enrollment(req.user.id,req.params.id);
@@ -141,7 +144,7 @@ router.post('/:id/actions', catchAsync<AuthenticatedRequest>(async (req,res) => 
         p_state:next.state,p_action:action,p_subject:String(b.payload.taskId ?? b.payload.lessonId ?? ''),p_result:next.result,p_attempt:next.attempt,p_report:next.report,p_archive:next.archive});
   }
   const latest=await enrollment(req.user.id,e.id),p=await definition(latest);
-  res.json({success:true,data:{enrollment:latest,result:saved.result,checklist:checklist(latest,p),summary:evidenceSummary(latest,p)}});
+  res.json({success:true,data:{enrollment:latest,result:saved.result,checklist:await connectionChecklist(latest,checklist(latest,p)),summary:evidenceSummary(latest,p)}});
 }));
 export default router;
 
