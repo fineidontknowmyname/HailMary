@@ -328,3 +328,35 @@ Rollback must preserve old/new source snapshots, attempts, journals, review
 records and normalized originals. Do not drop new tables as a UI rollback.
 Disable authoring/publication during an older-API rollback because older code
 may lack unfinished-source publication guards.
+
+## Phase 6: catalogue, wishlist, scheduler and shared review actions
+
+Migration 020 adds owner-readable planning state and service-only mutation
+receipts. It preserves all programme pins, attempts and review records. Apply
+through the normal reviewed migration process; no request handler applies it.
+The fresh schema and schema-capability checker include the same tables/RPC.
+The shared course roadmap is product planning data, not a new content seed or
+approval. No provider mappings or staff approvals are created.
+
+Study blocks reference owned active enrollments. New blocks on paused course
+plans are rejected; cancelling unchanged historic blocks remains possible after
+archival. Existing blocks do not become completion evidence. Wishlist and block
+changes use atomic revision checks and idempotent request identifiers. Browser
+roles can read only their own planner and cannot call its service RPC or write
+planning rows directly. Missing planning schema produces an explicit feature
+error; the public roadmap remains usable and other learning storage is preserved.
+
+Programme-state additions retain original review dates, deferral changes,
+self-reported voluntary-practice dates and future interval/budget preferences.
+The combined budget counts voluntary practice within the last 24 hours. Queue
+budgets change visibility only; no review or attempt is silently deleted. Old
+reviews without original anchors remain explicitly unknown rather than receiving
+invented original dates. Authenticated shared reads return no task references or
+unreleased source manifests. Paused/blocked course recommendations are explained.
+
+Before rollout, run the isolated checks in `docs/phase6/verify-local.ps1`, verify
+real two-account sign-in, mobile/keyboard use and cross-tab conflicts in staging.
+Use `pnpm check:schema` for a read-only deployment check after the migration.
+Rollback application behavior by disabling the new planner route; preserve
+planning tables, receipts, learner history and existing source versions.
+No production migration, commit, push or deployment is performed by this work.

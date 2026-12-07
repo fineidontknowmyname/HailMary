@@ -11,6 +11,7 @@ import { assets, currentReview, sourceUsable } from '../learning/courseBuilder';
 import type { CourseAsset } from '@hailmary/types/src/courseBuilder';
 import { applyTeachingCorrections } from '../learning/teachingCorrections';
 import { importPreview } from '../learning/programmeRecords';
+import { learningNext } from '../learning/nextActions';
 
 const router = Router();
 const uuid = (v: unknown) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -42,6 +43,16 @@ router.get('/catalog', catchAsync(async (_req,res) => {
 }));
 router.use(requireAuth);
 router.use((_req,res,next)=>{res.set('Cache-Control','no-store');next();});
+router.get('/next',catchAsync<AuthenticatedRequest>(async(req,res)=>{
+  const {data,error}=await supabase.from('learning_enrollments').select('id,user_id,programme_id,version,revision,state,archived_at,updated_at').eq('user_id',req.user.id).is('archived_at',null).order('updated_at',{ascending:false});
+  if(error)throw error;
+  const warnings:string[]=[];
+  const results=await Promise.allSettled((data??[]).map(async row=>{const e={...row,revision:Number(row.revision)} as Enrollment,p=await definition(e),status=await courseStatus(e,p);return {enrollment:e,programme:p,paused:status.paused||status.checks.some(c=>c.required)};}));
+  const rows=results.flatMap((r,i)=>{if(r.status==='fulfilled')return [r.value];console.error('[LEARNING_NEXT_UNAVAILABLE]',data?.[i].id,r.reason?.code??r.reason?.message??'UNKNOWN');warnings.push(`Programme ${data?.[i].id}: recommendations unavailable. Existing evidence was not changed.`);return [];});
+  const {data:planner,error:plannerError}=await supabase.from('learning_planners').select('state').eq('user_id',req.user.id).maybeSingle();
+  if(plannerError)warnings.push('Review budget unavailable; using the starter 30-minute budget. Your saved work is retained.');
+  res.json({success:true,data:learningNext(rows,warnings,Date.now(),planner?.state?.dailyReviewMinutes??30)});
+}));
 router.get('/overview', catchAsync<AuthenticatedRequest>(async (req,res) => {
   const { data, error } = await supabase.from('learning_enrollments').select('id,user_id,programme_id,version,revision,state,archived_at,updated_at').eq('user_id',req.user.id).order('updated_at',{ascending:false});
   if (error) throw error;

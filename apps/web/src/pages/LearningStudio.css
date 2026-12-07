@@ -8,3 +8,14 @@
 @media(max-width:1000px){.learning-layout{grid-template-columns:1fr}.learning-course-nav{position:static;display:flex;flex-direction:row;overflow-x:auto;padding-bottom:8px}.learning-course-nav button{min-width:170px;flex-shrink:0}.learning-progress{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.learning-tables{grid-template-columns:1fr}.learning-assistance-button{right:16px;bottom:16px}.learning-help{right:16px;bottom:76px}.learning-progress{gap:8px}.learning-progress>div{padding:12px}.learning-header>svg{display:none}}
 
 .learning-studio { overflow-wrap: anywhere; }
+.learning-studio input:not([type=checkbox]):not([type=radio]){display:block;width:100%;max-width:100%;background:var(--surface2);border:1px solid var(--control-border,var(--line));color:var(--ink);padding:12px;border-radius:10px;margin-top:8px}
+.learning-studio button{max-width:100%;white-space:normal;text-align:left}
+.learning-planner{padding:clamp(16px,3vw,32px);padding-bottom:80px}
+.learning-planner>h1{font-family:'Instrument Serif',serif;font-size:clamp(32px,5vw,52px);line-height:1.15;margin:12px 0 20px}
+.learning-catalogue-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+.learning-catalogue-grid .learning-panel{margin:0}
+.learning-catalogue-grid h3{margin-top:0}
+.planner-save-bar{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:16px}
+.planner-save-bar p{margin:0}
+.planner-save-bar details{flex-basis:100%}
+@media(max-width:640px){.learning-catalogue-grid{grid-template-columns:1fr}}

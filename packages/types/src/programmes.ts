@@ -47,7 +47,8 @@ export interface ProgrammeState {
   exposure: Record<string, { concept?: boolean; hints?: number; reference?: boolean; imported?:boolean }>;
   resume: { lessonId: string; taskId: string | null; stage: string } | null;
   taskEvidence: Record<string, { attempts: number; evaluated: boolean; passed: boolean; referenceViewed: boolean }>;
-  reviews: { id: string; taskId: string; dueAt: string; status: string }[];
+  reviews: { id: string; taskId: string; dueAt: string; status: string; practisedAt?:string; anchorAt?:string; originalDueAt?:string; scheduleChanges?:{from:string;to:string;at:string}[] }[];
+  revisionPreferences?: { intervals:number[]; dailyMinutes:number };
   externalStudy?: Record<string,{status:'self-reported';at:string}>;
   reconstruction?: Record<string,{dueAt:string;status:'scheduled'|'active'|'submitted';attemptId?:string}>;
   humanReviews?: Record<string, HumanReview>;

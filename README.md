@@ -187,6 +187,32 @@ That compiler prepares the initial unpublished 019 seed. Once 019 ships, freeze
 its source/version/migration and author later corrections as new reviewed
 versions; do not regenerate a historical production migration in place.
 
+## Courses, wishlist and study planning
+
+`/learn/planner` adds a searchable 20-entry course roadmap, an account wishlist
+and study blocks linked to existing enrollments. Python, Java, C++, Rust, DSA,
+competitive programming, specializations and company routes are visibly planned;
+only the two existing teaching previews link into Studio. Catalogue entries do
+not publish unfinished courses or promise provider credentials.
+
+The planner saves explicit changes with owner checks, request replay and revision
+conflicts. It rejects overlapping blocks, shows times in the browser's time zone
+and retains UTC instants. Rescheduling, cancellation and wishlisting award no
+learning progress. A tab can recover unsaved account-specific planner changes;
+stale drafts require conflict resolution rather than overwriting newer saves.
+
+The shared next-action service connects the return panel, Studio, Path and
+Mission Log. Reviews are deduplicated by task, limited by per-course and combined
+budgets, and preserve original dates and deferral history. Future intervals are
+adjustable. Voluntary practice is self-report, separate from reviewed evidence.
+Recap and re-entry links preserve the pinned enrollment; browser visit comparisons
+are local to that browser. The original SQL workspace remains a read-only archive.
+
+Review migration `020_learning_planner.sql` and `database/LEARNING_DEPLOYMENT.md`
+before rollout. Creating the migration does not apply it to a connected database.
+Advanced prerequisite-aware mixed practice and automatic reduction from fresh
+reviewed evidence remain pending; this is partial Phase 6 delivery.
+
 ## Features
 
 - 📚 Curated learning paths across multiple domains

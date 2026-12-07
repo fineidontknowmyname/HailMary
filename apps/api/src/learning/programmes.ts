@@ -44,7 +44,7 @@ export function checklist(e: Enrollment, p: ProgrammeDefinition): ProgrammeCheck
     return { id: t.id, title: t.title, status, href: programmeRoute(e.id, t.lessonId, t.id, 'attempt'), why: p.objectives.filter(o => t.objectiveIds.includes(o.id)).map(o => o.text).join(' ') };
   });
   for (const o of p.objectives.filter(o => o.required)) rows.push({ id: o.id, title: o.text, status: supported.includes(o.id)?'reviewed':o.taskIds.some(id => e.state.taskEvidence[id]) ? 'review pending' : 'not attempted', href: programmeRoute(e.id, p.tasks.find(t => o.taskIds.includes(t.id))?.lessonId), why: supported.includes(o.id)?'Human rubric/explanation review and an unaided aligned transfer submitted at least one day after reviewed source work support this objective in this version.':'Human rubric/explanation review and fresh aligned transfer at least one day later are required. Fixture passes alone do not demonstrate this objective.' });
-  for (const r of e.state.reviews.filter(r => r.status !== 'reviewed')) {
+  for (const r of e.state.reviews.filter(r => !['reviewed','practised'].includes(r.status))) {
     const task = p.tasks.find(t => t.id === r.taskId);
     rows.push({ id: r.id, title: `Follow-up: ${task?.title ?? r.taskId}`, status: 'review pending', href: programmeRoute(e.id, task?.lessonId, task?.id, 'attempt'), why: `Scheduled ${r.dueAt}. A fresh aligned problem and review are needed; repeating the original task is practice.` });
   }
@@ -55,7 +55,7 @@ export function evidenceSummary(e: Enrollment, p: ProgrammeDefinition) {
   return { enrollmentId: e.id, title: p.title, version: e.version, archived: Boolean(e.archived_at), studied: e.state.studied.length,
     attempted: values.filter(v => v.attempts > 0).length, attempts: values.reduce((n,v) => n + v.attempts, 0),
     evaluated: values.filter(v => v.evaluated).length, passed: values.filter(v => v.passed).length,
-    demonstrated: supportedObjectives(e,p).length, reviewPending: supportedObjectives(e,p).length<p.objectives.filter(o=>o.required).length, due: e.state.reviews.filter(r => r.status !== 'reviewed' && Date.parse(r.dueAt) <= Date.now()).length,
+    demonstrated: supportedObjectives(e,p).length, reviewPending: supportedObjectives(e,p).length<p.objectives.filter(o=>o.required).length, due: new Set(e.state.reviews.filter(r => !['reviewed','practised'].includes(r.status) && Date.parse(r.dueAt) <= Date.now()).map(r=>r.taskId)).size,
     resumeHref: e.state.resume ? programmeRoute(e.id, e.state.resume.lessonId, e.state.resume.taskId ?? undefined, e.state.resume.stage) : programmeRoute(e.id),
     note: 'Task-specific evidence. Demonstration requires recorded human rubric/explanation review and unaided aligned transfer at least one day later; no whole-course credential or mastery is awarded.' };
 }
@@ -98,7 +98,7 @@ export async function programmeTransition(enrollment: Enrollment, p: ProgrammeDe
       s.taskEvidence[task!.id] = { attempts: (prior?.attempts ?? 0) + 1, evaluated: Boolean(prior?.evaluated || checked.ok), passed: Boolean(prior?.passed || checked.passed), referenceViewed: Boolean(s.exposure[task!.id]?.reference || prior?.referenceViewed) };
       s.drafts[task!.id] = { answer, reasoning, verification, savedAt: now };
       s.resume = { lessonId: task!.lessonId, taskId: task!.id, stage: 'attempt' };
-      if (!s.reviews.some(r => r.taskId === task!.id)) for (const days of [1,3,7,14,30]) s.reviews.push({ id: randomUUID(), taskId: task!.id, dueAt: new Date(Date.now()+days*86400000).toISOString(), status: 'scheduled' });
+      if (!s.reviews.some(r => r.taskId === task!.id)) for (const days of s.revisionPreferences?.intervals??[1,3,7,14,30]) {const dueAt=new Date(Date.now()+days*86400000).toISOString();s.reviews.push({ id: randomUUID(), taskId: task!.id, anchorAt:now,originalDueAt:dueAt,dueAt, status: 'scheduled' });}
       result = attempt; break;
     }
     case 'assist': {
@@ -149,7 +149,23 @@ export async function programmeTransition(enrollment: Enrollment, p: ProgrammeDe
     case 'restore': archive = false; break;
     case 'defer': {
       const review = s.reviews.find(r => r.id === b.reviewId); if (!review) invalid('Unknown review.');
-      review!.dueAt = new Date(Math.max(Date.now(), Date.parse(review!.dueAt))+86400000).toISOString(); review!.status = 'deferred'; break;
+        if(['reviewed','practised'].includes(review!.status))invalid('This follow-up is already recorded. Keep its history.',409);
+        const from=review!.dueAt,to=new Date(Math.max(Date.now(),Date.parse(from))+86400000).toISOString();
+        if(!review!.originalDueAt&&review!.status==='scheduled')review!.originalDueAt=from;review!.scheduleChanges??=[];
+        if(review!.scheduleChanges.length>=100)invalid('Schedule history is full. Keep the current review and choose another next action.',409);
+        review!.scheduleChanges.push({from,to,at:now});review!.dueAt=to;review!.status='deferred';break;
+    }
+    case 'revision-preferences': {
+      const intervals=b.intervals;
+      if(!Array.isArray(intervals)||intervals.length<1||intervals.length>10||intervals.some((n,i)=>!Number.isInteger(n)||n<1||n>365||(i>0&&n<=intervals[i-1]))||!Number.isInteger(b.dailyMinutes)||Number(b.dailyMinutes)<15||Number(b.dailyMinutes)>120)invalid('Choose 1–10 increasing day intervals and a 15–120 minute daily review budget.');
+      s.revisionPreferences={intervals:intervals as number[],dailyMinutes:Number(b.dailyMinutes)};
+      result={saved:true,message:'Settings apply to future reviews. Existing dates, attempts and deferrals are retained.'};break;
+    }
+    case 'review-practised': {
+      const review=s.reviews.find(r=>r.id===b.reviewId);
+      if(!review||Date.parse(review.dueAt)>Date.now()||['reviewed','practised'].includes(review.status))invalid('Choose an outstanding due review. Early repetition remains ordinary practice.');
+      for(const r of s.reviews)if(r.taskId===review!.taskId&&Date.parse(r.dueAt)<=Date.now()&&!['reviewed','practised'].includes(r.status)){r.status='practised';r.practisedAt=now;}
+      result={saved:true,message:'Voluntary practice recorded as self-report. No correctness, retention or competency credit awarded.'};break;
     }
     case 'provider-study': {
       const source=p.courseSources?.find(source=>source.assetId===b.assetId);if(!source)invalid('Unknown mapped provider section.');

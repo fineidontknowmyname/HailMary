@@ -47,8 +47,13 @@ assert.equal(base.tasks.length,316);assert.equal(base.lessons.length,104);
 const encoded=JSON.stringify(base),assetId='ea3f5c14-e968-45a5-9c07-3c0d93158cad';
 const migration=`-- Complete preserved curriculum remains unpublished. Existing pins and evidence stay immutable.\n${fs.readFileSync(path.join(root,'database/learning-record-functions.sql'),'utf8')}\nINSERT INTO public.learning_programme_versions(programme_id,version,manifest) VALUES ('${base.id}','${version}','${encoded.replaceAll("'","''")}'::jsonb);\nINSERT INTO public.learning_course_assets(id,kind,payload) VALUES ('${assetId}','programme','${JSON.stringify({title:base.title,sourceProgrammeId:base.id,sourceVersion:version}).replaceAll("'","''")}'::jsonb);\n`;
 const files={'apps/api/src/learning/foundation-complete.json':JSON.stringify(base,null,2)+'\n','database/migrations/019_complete_foundation_draft.sql':migration};
-const snapshotPath=path.join(root,'database/schema.sql'),snapshot=fs.readFileSync(snapshotPath,'utf8'),marker='-- Complete preserved curriculum remains unpublished.';
+const snapshotPath=path.join(root,'database/schema.sql'),snapshot=fs.readFileSync(snapshotPath,'utf8').replaceAll('\r\n','\n'),marker='-- Complete preserved curriculum remains unpublished.';
 const clean=snapshot.includes(marker)?snapshot.slice(0,snapshot.indexOf(marker)):snapshot.trimEnd()+'\n\n';
-files['database/schema.sql']=clean+migration+"INSERT INTO public.schema_migrations(version) VALUES ('019_complete_foundation_draft.sql');\n";
+const ledger="INSERT INTO public.schema_migrations(version) VALUES ('019_complete_foundation_draft.sql');\n";
+const ending=snapshot.indexOf(ledger,snapshot.indexOf(marker));
+if(snapshot.includes(marker)&&ending<0)throw Error('019 snapshot ledger boundary is missing; preserve the schema and review it manually.');
+// Rebuilding the unpublished foundation must preserve all later migrations.
+const later=ending<0?'':snapshot.slice(ending+ledger.length);
+files['database/schema.sql']=clean+migration+ledger+later;
 for(const [file,content] of Object.entries(files)){if(process.argv.includes('--check'))assert.equal(fs.readFileSync(path.join(root,file),'utf8').replaceAll('\r\n','\n'),content.replaceAll('\r\n','\n'),`Regenerate ${file}`);else fs.writeFileSync(path.join(root,file),content);}
 console.log(JSON.stringify({...base.coverageAudit,nativeUnits:base.lessons.length,totalTasks:base.tasks.length,manifestBytes:Buffer.byteLength(encoded),digest:crypto.createHash('sha256').update(encoded).digest('hex')},null,2));

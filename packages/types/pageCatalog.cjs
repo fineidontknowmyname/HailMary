@@ -1,4 +1,5 @@
 const PAGES = [
+  ['/learn/planner', 'Courses & Study Planner', 'Explore course plans, save a wishlist and schedule enrolled learning.', true],
   ['/learn', 'Learning Studio', 'Learn through worked examples, guided practice and independent SQL challenges.', true],
   ['/', 'Library', 'Browse public developer resources, courses, documentation and practice materials.'],
   ['/path', 'Learning Path', 'Organize your next learning steps and review your saved path.', true],

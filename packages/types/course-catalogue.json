@@ -1,0 +1,164 @@
+[
+  {
+    "id": "independent-engineer",
+    "title": "Independent Engineer foundation",
+    "category": "Foundation",
+    "prerequisites": "Day 0 orientation",
+    "outcome": "Reason about systems, trace solutions and explain trade-offs.",
+    "status": "preview",
+    "href": "/learn"
+  },
+  {
+    "id": "sql",
+    "title": "SQL foundation",
+    "category": "Foundation",
+    "prerequisites": "Basic tables and browser access",
+    "outcome": "Write and explain queries using guided and independent practice.",
+    "status": "preview",
+    "href": "/learn"
+  },
+  {
+    "id": "python",
+    "title": "Python fundamentals",
+    "category": "Languages",
+    "prerequisites": "No coding experience",
+    "outcome": "Build small programs using functions, collections and debugging.",
+    "status": "planned"
+  },
+  {
+    "id": "java",
+    "title": "Java fundamentals",
+    "category": "Languages",
+    "prerequisites": "Basic programming logic",
+    "outcome": "Use types, classes, collections and exception handling.",
+    "status": "planned"
+  },
+  {
+    "id": "cpp",
+    "title": "C++ fundamentals",
+    "category": "Languages",
+    "prerequisites": "Basic programming logic",
+    "outcome": "Use value semantics, standard containers and memory safely.",
+    "status": "planned"
+  },
+  {
+    "id": "rust",
+    "title": "Rust fundamentals",
+    "category": "Languages",
+    "prerequisites": "Functions, types and basic memory concepts",
+    "outcome": "Apply ownership, borrowing and error handling.",
+    "status": "planned"
+  },
+  {
+    "id": "dsa",
+    "title": "DSA and problem-solving foundations",
+    "category": "Problem solving",
+    "prerequisites": "One programming language",
+    "outcome": "Derive, trace and compare data structures and algorithms.",
+    "status": "planned"
+  },
+  {
+    "id": "competitive-programming",
+    "title": "Competitive programming and interview patterns",
+    "category": "Problem solving",
+    "prerequisites": "DSA fundamentals",
+    "outcome": "Interpret constraints, choose a strategy and test edge cases for HackerRank and LeetCode style problems.",
+    "status": "planned"
+  },
+  {
+    "id": "python-full-stack",
+    "title": "Python Full Stack with bounded Gen AI",
+    "category": "Specializations",
+    "prerequisites": "Python, SQL and web foundations",
+    "outcome": "Build, test and explain a complete web application.",
+    "status": "planned"
+  },
+  {
+    "id": "frontend",
+    "title": "Frontend engineering",
+    "category": "Specializations",
+    "prerequisites": "HTML, CSS and JavaScript",
+    "outcome": "Build accessible responsive interfaces.",
+    "status": "planned"
+  },
+  {
+    "id": "backend",
+    "title": "Backend engineering",
+    "category": "Specializations",
+    "prerequisites": "One language, HTTP and SQL",
+    "outcome": "Build authenticated APIs with safe persistence.",
+    "status": "planned"
+  },
+  {
+    "id": "devops",
+    "title": "DevOps and cloud foundations",
+    "category": "Specializations",
+    "prerequisites": "Linux, networking and Git",
+    "outcome": "Build a repeatable delivery and monitoring workflow.",
+    "status": "planned"
+  },
+  {
+    "id": "data-analysis",
+    "title": "Data analysis",
+    "category": "Specializations",
+    "prerequisites": "Python, SQL and basic statistics",
+    "outcome": "Clean data and explain a reproducible analysis.",
+    "status": "planned"
+  },
+  {
+    "id": "data-science",
+    "title": "Data science and machine learning",
+    "category": "Specializations",
+    "prerequisites": "Python, statistics and data analysis",
+    "outcome": "Train and evaluate models with explicit limitations.",
+    "status": "planned"
+  },
+  {
+    "id": "genai",
+    "title": "Generative AI engineering",
+    "category": "Specializations",
+    "prerequisites": "Backend development and ML basics",
+    "outcome": "Build and evaluate bounded AI workflows.",
+    "status": "planned"
+  },
+  {
+    "id": "security",
+    "title": "Security engineering foundations",
+    "category": "Specializations",
+    "prerequisites": "Networking, Linux and programming",
+    "outcome": "Investigate threats and test defensive controls.",
+    "status": "planned"
+  },
+  {
+    "id": "company-aws",
+    "title": "AWS learning route",
+    "category": "Company routes",
+    "prerequisites": "Cloud and networking basics",
+    "outcome": "Planned HailMary application work around reviewed AWS sections.",
+    "status": "planned"
+  },
+  {
+    "id": "company-microsoft",
+    "title": "Microsoft learning route",
+    "category": "Company routes",
+    "prerequisites": "Programming and cloud basics",
+    "outcome": "Planned application work around reviewed Microsoft sections.",
+    "status": "planned"
+  },
+  {
+    "id": "company-google",
+    "title": "Google learning route",
+    "category": "Company routes",
+    "prerequisites": "Programming and data basics",
+    "outcome": "Planned application work around reviewed Google sections.",
+    "status": "planned"
+  },
+  {
+    "id": "company-ibm",
+    "title": "IBM learning route",
+    "category": "Company routes",
+    "prerequisites": "Basic digital and programming skills",
+    "outcome": "Planned application work around reviewed IBM sections.",
+    "status": "planned"
+  }
+]

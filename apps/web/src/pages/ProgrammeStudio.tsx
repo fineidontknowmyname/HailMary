@@ -10,11 +10,12 @@ import { PublicCurriculum, CurriculumOptions } from '../components/PublicCurricu
 import { ProgrammeRecords } from '../components/ProgrammeRecords';
 import { ProgrammeHandbook } from '../components/ProgrammeHandbook';
 import { LearningAttemptReviews } from '../components/LearningAttemptReviews';
+import { SharedLearningActions } from '../components/SharedLearningActions';
 
 const errorMessage=(e:unknown)=>e instanceof Error?e.message:'The request could not be completed.';
 type Draft={taskId:string;answer:string;reasoning:string;verification?:string;savedAt?:string};
 type Reply=Omit<ProgrammeWorkspace,'programme'> & {result:unknown};
-export default function ProgrammeStudio(){const {user}=useAuth();const {enrollmentId}=useParams();return <div className="learning-studio p-4"><h1 className="text-4xl mb-6">Learning Studio</h1>{enrollmentId ? user ? <Workspace key={user.id+enrollmentId} owner={user.id} id={enrollmentId}/> : <AuthGate title="Resume your programme" description="Sign in to restore your account-owned lesson, draft and evidence."/> : <Catalogue key={user?.id ?? 'guest'}/>}</div>;}
+export default function ProgrammeStudio(){const {user}=useAuth();const {enrollmentId}=useParams();return <div className="learning-studio p-4"><h1 className="text-4xl mb-6">Learning Studio</h1><SharedLearningActions/>{enrollmentId ? user ? <Workspace key={user.id+enrollmentId} owner={user.id} id={enrollmentId}/> : <AuthGate title="Resume your programme" description="Sign in to restore your account-owned lesson, draft and evidence."/> : <Catalogue key={user?.id ?? 'guest'}/>}</div>;}
 function Catalogue(){
   const {user}=useAuth(),navigate=useNavigate();const [catalog,setCatalog]=useState<ProgrammeDefinition[]>([]),[enrolled,setEnrolled]=useState<ProgrammeSummary[]>([]),[error,setError]=useState(''),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false);
   useEffect(()=>{let alive=true;Promise.all([api.get<ProgrammeDefinition[]>('/api/programmes/catalog'),user?api.get<ProgrammeSummary[]>('/api/programmes/overview'):Promise.resolve([])]).then(([c,e])=>{if(alive){setCatalog(c);setEnrolled(e);}}).catch(e=>{if(alive)setError(errorMessage(e));}).finally(()=>{if(alive)setLoading(false);});return()=>{alive=false;};},[user]);
@@ -44,7 +45,7 @@ function Workspace({owner,id}:{owner:string;id:string}){
       try{requestId=sessionStorage.getItem(key)??requestId;sessionStorage.setItem(key,requestId);}catch{/* In-memory retry remains available. */}requests.current.set(hash,requestId);
       const reply=await api.post<Reply>(`/api/programmes/${id}/actions`,{revision:revision.current,requestId,action:name,payload});
       requests.current.delete(hash);try{sessionStorage.removeItem(key);}catch{/* Optional tab recovery. */}
-      if(alive.current){revision.current=reply.enrollment.revision;setData(current=>current?{...current,...reply}:current);}return reply;
+      if(alive.current){window.dispatchEvent(new Event('learning-changed'));revision.current=reply.enrollment.revision;setData(current=>current?{...current,...reply}:current);}return reply;
     });
     const tracked=work.finally(()=>{outstanding.current--;});queue.current=tracked;return tracked;
   },[id,owner]);
