@@ -360,3 +360,41 @@ Use `pnpm check:schema` for a read-only deployment check after the migration.
 Rollback application behavior by disabling the new planner route; preserve
 planning tables, receipts, learner history and existing source versions.
 No production migration, commit, push or deployment is performed by this work.
+
+## Phases 7–8: private projects and opt-in pilot
+
+Review migrations 021–024 as a sequence before staging rollout. 021 adds private
+account visit checkpoints. 022 seeds eight original draft practice/lab lessons;
+it seeds no approval or staff role. 023 adds private course-project versions,
+review decisions, remediation provenance and idempotent action receipts. 024
+adds pilot consents, self-reports, observer reviews and private receipts. The
+fresh schema and read-only deployment checker include the same objects/grants.
+
+All new browser-readable rows have owner-only policies. Mutation functions are
+service-only. Reviewer access uses database-provisioned active roles and current
+explicit sharing; profile metadata cannot grant it. Public portfolio projections
+remain unchanged. Linked project creation starts with both sharing flags off.
+Project workflow status and human artifact support do not automatically award
+programme competency or credentials. Source pins, prior versions and original
+assessment results are preserved.
+
+Pilot enrollment/reporting defaults closed. Open `LEARNING_PILOT_OPEN=true` only
+after assigning an operator and choosing a reviewed/published pilot slice. Pause
+with false while retaining record access, withdrawal and erasure endpoints.
+Pilot erasure deletes reports/reviews and removes their replay payloads, while
+preserving minimal consent metadata and ordinary learning records. A self-report
+is never an observer verdict or a course grade. Early follow-ups remain marked
+ineligible; elapsed consent time alone is not retention evidence.
+
+Run `docs/phase8/verify-local.ps1` for isolated local regression checks. Run
+`pnpm check:pilot-assets` for source/schema/protocol consistency and
+`pnpm check:release` for the blocked-by-default readiness report. CI validates
+assets; it does not publish or manufacture external approval. A readiness report
+checks completeness and source matching, not the truth of human assertions.
+
+Before release, complete actual content/provider review, real sign-in/password
+recovery, two-account/device/mobile/keyboard checks, human reviewer capacity,
+evaluation containment when enabled, actual learner observations/follow-ups and
+support/rollback rehearsal. Preserve all new data during application rollback;
+use the pilot pause flag rather than dropping its tables or removing withdrawal
+and erasure support. No migration or deployment was performed remotely here.

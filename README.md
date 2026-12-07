@@ -205,13 +205,44 @@ The shared next-action service connects the return panel, Studio, Path and
 Mission Log. Reviews are deduplicated by task, limited by per-course and combined
 budgets, and preserve original dates and deferral history. Future intervals are
 adjustable. Voluntary practice is self-report, separate from reviewed evidence.
-Recap and re-entry links preserve the pinned enrollment; browser visit comparisons
-are local to that browser. The original SQL workspace remains a read-only archive.
+Recap and re-entry links preserve the pinned enrollment; account visit comparisons
+use private, retry-safe server checkpoints. The original SQL workspace remains a read-only archive.
 
 Review migration `020_learning_planner.sql` and `database/LEARNING_DEPLOYMENT.md`
 before rollout. Creating the migration does not apply it to a connected database.
-Advanced prerequisite-aware mixed practice and automatic reduction from fresh
-reviewed evidence remain pending; this is partial Phase 6 delivery.
+Phase 6 implementation includes prerequisite-aware next actions, mixed review,
+recent reviewed-transfer repetition reduction and account visit checkpoints.
+Real deployment/authentication and learner-validation gates remain open.
+
+## Connected projects, offline study and learner pilot
+
+`/learn/connections` links saved assessment weaknesses to learner-confirmed
+practice routes, maps the existing Git/Docker/MongoDB/Postman guides to lab
+briefs, and creates private Incubator projects from course cases/capstones.
+Source/version, milestones, implementation artifacts, test evidence, decisions,
+defense and human project reviews remain linked and versioned. New artifact
+versions require explicit reviewer sharing; public portfolio/resume inclusion
+remains a separate learner choice. The eight new teaching lessons remain drafts.
+
+Studio can download a permitted selected lesson and practice tasks as a standalone
+offline study file. It excludes controlled tasks and protected references. Its
+ungraded draft export uses a fresh online import preview and does not restore
+attempts, grades or competency. It is not a fully offline authenticated app.
+
+`/learn/pilot` provides voluntary participation, private self-reports, explicit
+reviewer sharing, attributed observation, withdrawal and pilot-report erasure.
+The pilot defaults closed; `LEARNING_PILOT_OPEN=true` is for an operator-approved
+reviewed slice. Survey answers and early follow-ups do not become observed
+success, delayed-retention evidence or learning credit.
+
+Phase 7 integration is locally verified. Phase 8 tooling is ready for a real-user
+pilot, but the learner-validation/foundation-release milestone remains blocked.
+61 original lessons still need depth expansion and review; real learner follow-ups,
+content/operator approval and deployed authentication/device checks are pending.
+Run `pnpm check:pilot-assets` for structural checks and `pnpm check:release` for
+readiness. The latter intentionally exits 1 while release evidence is missing.
+Review migrations through 024 and `database/LEARNING_DEPLOYMENT.md` before rollout.
+No remote migration, commit, push or deployment is performed automatically.
 
 ## Features
 

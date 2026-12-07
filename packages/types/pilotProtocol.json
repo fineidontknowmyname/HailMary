@@ -1,0 +1,28 @@
+{
+  "id": "learning-pilot-2026-12-v1",
+  "purpose": "Observe usability and feasibility before any comparison of learning outcomes or AI effectiveness.",
+  "target": {"beginner": 4, "experienced": 4, "basis": "Small feasibility cohort; not a statistically powered efficacy study."},
+  "followUps": [{"id":"day0","days":0},{"id":"day1","days":1},{"id":"day7","days":7},{"id":"day14","days":14}],
+  "tasks": [
+    {"id":"continue","instruction":"Return to your saved lesson/task after an interruption."},
+    {"id":"next","instruction":"Find the next suggested action and explain why it was recommended."},
+    {"id":"review","instruction":"Find due revision, adjust the budget or defer a task, and explain what changed."},
+    {"id":"progress","instruction":"Explain the difference between studied, attempted, evaluated and human-reviewed evidence."},
+    {"id":"preview","instruction":"Compare the course preview with the work, prerequisites, tools and possible costs you encountered."},
+    {"id":"recovery","instruction":"Check draft recovery and a pause/replan without losing previous work."},
+    {"id":"report","instruction":"Find task reporting, broken-source feedback and the completion checklist."}
+  ],
+  "rubric": {"0":"Cannot explain or perform the step", "1":"Performs with substantial guidance", "2":"Performs with a small prompt and explains limits", "3":"Performs unaided and explains the evidence accurately"},
+  "criteria": [
+    "No unresolved critical privacy, ownership, data-loss or misleading-credit defect.",
+    "At least three of four observed learners in each experience group complete Continue/Next/Review/Progress unaided; otherwise revise and repeat usability testing.",
+    "Each required assessed task has reviewed teaching preparation, a credible evaluation route and a responsible reviewer.",
+    "Report completion, help use, retries, outside work, active-time estimates, attrition and operating cost; do not replace missing values with zero.",
+    "Complete follow-ups on the recorded dates. Early work is practice, not delayed-retention evidence.",
+    "Any learning/time comparison requires an agreed comparison protocol after usability succeeds. This cohort alone cannot establish causal benefit."
+  ],
+  "measurements": ["setupMinutes","studyMinutes","practiceMinutes","retryMinutes","reviewMinutes","projectMinutes","outsideMinutes"],
+  "privacy": "Opt-in; private by default. Explicitly shared reports may be inspected by authorized course reviewers. Withdrawal stops sharing. Erasure removes pilot reports and reviews, not ordinary learning records.",
+  "ai": "Live Studio AI remains disabled. Do not infer or advertise its incremental benefit from this pilot.",
+  "status": "Predeclared design; recruitment, observer assignment and actual outcomes remain pending."
+}

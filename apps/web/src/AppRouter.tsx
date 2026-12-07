@@ -32,6 +32,7 @@ const ProgrammeStudio = lazy(() => import('./pages/ProgrammeStudio'));
 const CourseBuilder = lazy(() => import('./pages/CourseBuilder'));
 const LearningPlanner = lazy(() => import('./pages/LearningPlanner'));
 const LearningConnections = lazy(() => import('./pages/LearningConnections'));
+const LearningPilot = lazy(() => import('./pages/LearningPilot'));
 const LearningReview = lazy(() => import('./pages/LearningReview'));
 
 function RouteFallback() {
@@ -88,7 +89,7 @@ export function AppRouter() {
             <Route path="/learn" element={<PageWrapper><ProgrammeStudio /></PageWrapper>} />
             <Route path="/learn/build" element={<PageWrapper><CourseBuilder /></PageWrapper>} />
             <Route path="/learn/planner" element={<PageWrapper><LearningPlanner /></PageWrapper>} />
-            <Route path="/learn/connections" element={<PageWrapper><LearningConnections /></PageWrapper>} />
+            <Route path="/learn/connections" element={<PageWrapper><LearningConnections /></PageWrapper>} /><Route path="/learn/pilot" element={<PageWrapper><LearningPilot /></PageWrapper>} />
             <Route path="/learn/review" element={<PageWrapper><LearningReview /></PageWrapper>} />
             <Route path="/learn/sql-legacy" element={<PageWrapper><LearningStudio /></PageWrapper>} />
             <Route path="/learn/enrollments/:enrollmentId" element={<PageWrapper><ProgrammeStudio /></PageWrapper>} />

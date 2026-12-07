@@ -16,7 +16,9 @@
     "check:course-assets": "node database/validate-course-assets.cjs",
     "migrate:status": "node database/migrate.mjs --status",
     "deploy": "git add . && git commit -m 'chore: automated deployment' && git push origin main",
-    "deploy:ask": "read -p 'Commit message: ' msg && git add . && git commit -m \"$msg\" && git push origin main"
+    "deploy:ask": "read -p 'Commit message: ' msg && git add . && git commit -m \"$msg\" && git push origin main",
+    "check:pilot-assets": "node curriculum/career-practice/build.cjs --check && node curriculum/release/check-assets.cjs",
+    "check:release": "node curriculum/release/check-readiness.cjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",

@@ -25,6 +25,7 @@ import programmesRoutes from './routes/programmes.routes';
 import courseBuilderRoutes from './routes/courseBuilder.routes';
 import learningPlannerRoutes from './routes/learningPlanner.routes';
 import learningConnectionsRoutes from './routes/learningConnections.routes';
+import learningPilotRoutes from './routes/learningPilot.routes';
 import learningReviewsRoutes from './routes/learningReviews.routes';
 
 
@@ -77,6 +78,7 @@ app.use('/api/programmes', programmesRoutes);
 app.use('/api/course-builder', courseBuilderRoutes);
 app.use('/api/learning-planner', learningPlannerRoutes);
 app.use('/api/learning-connections', learningConnectionsRoutes);
+app.use('/api/learning-pilot', learningPilotRoutes);
 app.use('/api/learning-reviews', learningReviewsRoutes);
 
 app.use('/api', (_req, res) => { res.status(404).json({ success: false, error: 'API route not found.', code: 'NOT_FOUND' }); });

@@ -31,7 +31,9 @@ export function publicLibrary(p:ProgrammeDefinition){
 export function importPreview(p:ProgrammeDefinition,s:ProgrammeState,input:unknown){
   const raw=JSON.stringify(input);if(!raw||Buffer.byteLength(raw)>1000000)throw new ApiError(400,'IMPORT_INVALID','Use a JSON learning-record file of at most 1,000,000 bytes. Keep larger originals for recovery.');
   if(Buffer.byteLength(JSON.stringify(input,null,1))>1100000)throw new ApiError(400,'IMPORT_INVALID','Normalized record size exceeds the recovery limit. Keep the original file; nothing was imported.');
-  const root=object(input),native=root.format==='hailmary-programme-export/1',enrollment=object(root.enrollment),source=native?object(enrollment.state):root;
+  const root=object(input),offline=root.format==='hailmary-offline-drafts/1',native=root.format==='hailmary-programme-export/1'||offline,enrollment=object(root.enrollment),source=offline?{drafts:object(root.drafts)}:native?object(enrollment.state):root;
+  if(offline&&(root.programmeId!==p.id||root.version!==p.version||!p.lessons.some(l=>l.id===root.lessonId)))throw new ApiError(400,'OFFLINE_VERSION_MISMATCH','Import offline drafts only into their original programme and version. Keep the original file.');
+  if(offline&&Object.keys(object(root.drafts)).some(id=>!p.tasks.some(t=>t.id===id&&t.lessonId===root.lessonId&&t.policy==='practice'&&!t.transferFor)))throw new ApiError(400,'OFFLINE_SCOPE','Offline imports may contain only practice drafts from their declared lesson. Controlled/fresh tasks are excluded.');
   const legacyMap=new Map<string,string>();
   if(p.id==='independent-engineer')for(const task of p.tasks){const match=/^ie\.task\.original\.(\d{3})\.(\d{2})$/.exec(task.id);if(match)legacyMap.set(`${Number(match[1])}-${Number(match[2])-1}`,task.id);}
   if(native&&root.programmeId!==p.id)throw new ApiError(400,'IMPORT_PROGRAMME_MISMATCH','Import only matching programme records. Other programme exports remain recoverable separately.');
@@ -49,7 +51,7 @@ export function importPreview(p:ProgrammeDefinition,s:ProgrammeState,input:unkno
   const bookmarks=Array.isArray(source.bookmarks)?source.bookmarks.map(value=>native?value:typeof value==='number'?`ie.lesson.${String(value).padStart(3,'0')}`:null).filter((value):value is string=>typeof value==='string'&&p.lessons.some(l=>l.id===value)):[];
   const journal=Array.isArray(source.journal)?source.journal.map(entry=>text(object(entry).text,6000)).filter(Boolean):[];
   const retainedJournal=Array.isArray(source.journal)?source.journal.length-journal.length:0;
-  return {fingerprint:createHash('sha256').update(JSON.stringify([p.id,p.version,raw,mapped,conflicts,bookmarks,journal,s.bookmarks,s.journal,s.preferences])).digest('hex'),format:native?'native-export':'legacy-v3',mapped,conflicts,unknown,bookmarks,journal,retainedJournal,
+  return {fingerprint:createHash('sha256').update(JSON.stringify([p.id,p.version,raw,mapped,conflicts,bookmarks,journal,s.bookmarks,s.journal,s.preferences])).digest('hex'),format:offline?'offline-unassessed':native?'native-export':'legacy-v3',mapped,conflicts,unknown,bookmarks,journal,retainedJournal,
     message:'Merge missing drafts, union known bookmarks and append journal text. Existing drafts win conflicts. Imported attempts, exposure claims, grades, reviews, dates and preferences remain untrusted in the retained original; no evaluation, study or competency credit is imported.'};
 }
 export function applyRecordImport(p:ProgrammeDefinition,s:ProgrammeState,body:Record<string,unknown>){

@@ -1,0 +1,20 @@
+{
+  "version": "release-contract-1",
+  "claim": "Complete Independent Engineer foundation and bounded customization release",
+  "scope": "foundation",
+  "required": [
+    {"id":"content-review","description":"Human editorial, preparation, rubric and workload review of the exact source snapshot"},
+    {"id":"provider-freshness","description":"Verified required provider mappings, links, separate costs and meaningful alternatives"},
+    {"id":"real-auth","description":"Deployed sign-in, sign-out, password recovery and session expiry"},
+    {"id":"two-account-devices","description":"Real two-account ownership and cross-device/tab conflict and recovery checks"},
+    {"id":"evaluation-review-capacity","description":"Credible evaluation route and named, available human reviewers for every required objective"},
+    {"id":"isolation-privacy","description":"Deployed evaluator containment when execution is enabled; private evidence and sharing controls verified"},
+    {"id":"mobile-keyboard","description":"Observed mobile, desktop, keyboard and accessible control journeys"},
+    {"id":"offline-recovery","description":"Permitted offline pack and ungraded import recovery; controlled references excluded"},
+    {"id":"pilot-usability","description":"Actual observed beginner and experienced sessions meet the predeclared pilot usability criteria"},
+    {"id":"pilot-followups","description":"Actual delayed follow-ups, help use, retries, outside work, attrition and operating cost are reported with missing values intact"},
+    {"id":"support-rollback","description":"Named support operator, capacity, rollback procedure and pilot issue triage are tested"}
+  ],
+  "unwaivable": "Unfinished content, missing human evidence or a material privacy/data-loss defect blocks release. Local synthetic tests do not satisfy real-user or deployed-auth gates.",
+  "ai": "This contract makes no AI-effectiveness claim. An AI-assisted release requires separate successful live operation, controls and learner evidence."
+}

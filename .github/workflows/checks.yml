@@ -45,6 +45,9 @@ jobs:
       - name: Check complete foundation source preservation and authoring counts
         run: pnpm run check:foundation
 
+      - name: Check pilot, release-contract and practice-source assets
+        run: pnpm run check:pilot-assets
+
       - name: Build
         env:
           VITE_SUPABASE_URL: https://placeholder.supabase.co

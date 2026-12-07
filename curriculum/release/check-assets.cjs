@@ -1,0 +1,5 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),root=path.resolve(__dirname,'../..');
+const protocol=require('../../packages/types/pilotProtocol.json'),contract=require('./release-contract.json');
+assert.equal(new Set(protocol.tasks.map(t=>t.id)).size,protocol.tasks.length);assert.deepEqual(protocol.followUps.map(s=>s.days),[0,1,7,14]);assert.equal(protocol.target.beginner,4);assert.equal(protocol.target.experienced,4);assert(protocol.criteria.some(c=>c.includes('critical')));assert(contract.required.some(g=>g.id==='real-auth'));assert(contract.required.some(g=>g.id==='pilot-followups'));
+for(const name of ['022_career_practice_draft.sql','023_learning_connections.sql','024_learning_pilot.sql'])assert(fs.readFileSync(path.join(root,'database/schema.sql'),'utf8').replaceAll('\r\n','\n').includes(fs.readFileSync(path.join(root,'database/migrations',name),'utf8').replaceAll('\r\n','\n')));
+console.log('Pilot protocol, blocked-release contract and source/schema assets validate. No learner or release outcome is asserted.');

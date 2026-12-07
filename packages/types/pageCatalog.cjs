@@ -1,4 +1,5 @@
 const PAGES = [
+  ['/learn/pilot', 'Learning Experience Pilot', 'Optional private learner pilot participation and session reports.', true],
   ['/learn/connections', 'Practice, Labs & Projects', 'Connect assessment follow-ups, practical labs and private course projects.', true],
   ['/learn/planner', 'Courses & Study Planner', 'Explore course plans, save a wishlist and schedule enrolled learning.', true],
   ['/learn', 'Learning Studio', 'Learn through worked examples, guided practice and independent SQL challenges.', true],

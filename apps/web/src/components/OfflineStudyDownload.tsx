@@ -1,0 +1,8 @@
+import { useState } from 'react';
+import type { ProgrammeDefinition, ProgrammeState } from '@hailmary/types/src/programmes';
+import { offlineLessonAllowed, offlineStudyHtml, offlineStudyPack } from '../lib/offlineStudy';
+export function OfflineStudyDownload({programme,lessonId,drafts,controlled}:{programme:ProgrammeDefinition;lessonId:string;drafts:ProgrammeState['drafts'];controlled:boolean}){
+  const [include,setInclude]=useState(false),[error,setError]=useState('');
+  if(!offlineLessonAllowed(programme,lessonId))return null;
+  return <details className="learning-panel"><summary>Offline study copy</summary><p>Download this permitted teaching lesson and its practice tasks. Controlled tasks and protected references are excluded. Offline work is ungraded; import the draft file through programme records after reconnecting. This does not make the complete app available offline.</p><label className="learning-check"><input type="checkbox" disabled={controlled} checked={include} onChange={e=>setInclude(e.target.checked)}/>Include my saved practice drafts in this private file</label><button disabled={controlled} onClick={()=>{try{const html=offlineStudyHtml(offlineStudyPack(programme,lessonId,include?drafts:{})),url=URL.createObjectURL(new Blob([html],{type:'text/html'})),a=document.createElement('a');a.href=url;a.download='hailmary-offline-study.html';a.click();URL.revokeObjectURL(url);}catch(e){setError(e instanceof Error?e.message:'Offline copy could not be prepared.');}}}>Download offline study copy</button>{controlled&&<p>Return to teaching before creating a practice copy.</p>}{error&&<p role="alert">{error}</p>}</details>;
+}
