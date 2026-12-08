@@ -1,7 +1,8 @@
 import type { CareerApplication, CareerState, CareerGap } from '@hailmary/types/src/career';
 import type { Enrollment, ProgrammeDefinition } from '@hailmary/types/src/programmes';
 import { ApiError } from '../middleware/errorHandler';
-import { inputText, programmeRoute, supportedObjectives } from './programmes';
+import { inputText, programmeRoute } from './programmes';
+import { objectiveEvidence } from './competencies';
 const invalid=():never=>{throw new ApiError(400,'VALIDATION_ERROR','Check career fields, unique identifiers, dates and HTTPS source links.');};
 const object=(v:unknown):Record<string,unknown>=>v&&typeof v==='object'&&!Array.isArray(v)?v as Record<string,unknown>:invalid();
 const text=(v:unknown,max:number,min=0)=>inputText(v,max,min).trim();
@@ -16,13 +17,17 @@ export function careerState(value:unknown):CareerState{
  const state={role:text(v.role,160),jd:text(v.jd,12000),sourceUrl:careerUrl(v.sourceUrl),requirements,applications};if(Buffer.byteLength(JSON.stringify(state))>150000)return invalid();return state;
 }
 export function careerGaps(state:CareerState,records:{enrollment:Enrollment;programme:ProgrammeDefinition}[],now=Date.now()):CareerGap[]{
+ const freshSupport = new Map<Enrollment, Set<string>>();
  return state.requirements.map(r=>{
   const candidates=records.filter(({enrollment:e,programme:p})=>!e.archived_at&&p.id===r.programmeId&&p.objectives.some(o=>o.id===r.objectiveId));
   if(!r.objectiveId||!candidates.length)return {id:r.id,text:r.text,status:'unknown',why:'No selected objective in an active owner enrollment. Missing evidence is unknown, not failure.',href:null};
   const described=candidates.map(({enrollment:e,programme:p})=>{
-   // Apply the same rubric + delayed independent transfer rule to selected optional objectives too.
-   const filtered={...e,state:{...e.state,humanReviews:Object.fromEntries(Object.entries(e.state.humanReviews??{}).filter(([,v])=>Number.isFinite(Date.parse(v.submittedAt))&&Date.parse(v.submittedAt)<=now&&now-Date.parse(v.submittedAt)<=90*86400000))}};
-   const supported=supportedObjectives(filtered,{...p,objectives:p.objectives.map(o=>({...o,required:o.id===r.objectiveId}))}).includes(r.objectiveId);
+   let fresh = freshSupport.get(e);
+   if (!fresh) {
+    fresh = objectiveEvidence(e,p,now).fresh;
+    freshSupport.set(e,fresh);
+   }
+   const supported=fresh.has(r.objectiveId);
    const task=p.tasks.find(t=>t.objectiveIds.includes(r.objectiveId)&&!t.transferFor);
    const attempted=p.tasks.filter(t=>t.objectiveIds.includes(r.objectiveId)).some(t=>e.state.taskEvidence[t.id]?.attempts>0||Object.values(e.state.humanReviews??{}).some(v=>v.taskId===t.id));
    return {id:r.id,text:r.text,status:supported?'supported' as const:attempted?'review-pending' as const:'unknown' as const,why:supported?'Current-version human rubric support plus delayed independent transfer within 90 days. Requirement mapping is learner-selected and still needs role review.':attempted?'Relevant work exists; recent human support and delayed independent transfer are incomplete or disputed. No readiness score is inferred.':'The objective is mapped, but there is no recorded attempt or human evidence. Ability remains unknown; enrollment alone is not support.',href:programmeRoute(e.id,task?.lessonId,task?.id,'attempt'),enrollmentId:e.id,version:e.version};

@@ -6,9 +6,18 @@ import { emptyCareerState, type CareerWorkspace, type CareerState, type CareerGa
 import { useAuth } from '../auth/useAuth';
 import { api } from '../lib/api';
 import { AuthGate } from '../components/ui/AuthGate';
+import { LearningPageHeader } from '../components/ui/LearningPageHeader';
+import { StatusMessage } from '../components/ui/StatusMessage';
+import { CompetencyEvidencePanel } from '../components/CompetencyEvidencePanel';
+import type { CompetencyEvidence } from '@hailmary/types/src/competencies';
 import './LearningStudio.css';
 type Catalogue={sources:{id:string;title:string;url:string;checkedAt:string;scope:string}[];programmes:ProgrammeDefinition[];briefs:ProjectBrief[];discovery:{enabled:boolean;reason:string};release:string};
-type Mine=CareerWorkspace&{gaps:CareerGap[];objectives:{programmeId:string;objectiveId:string;title:string;version:string}[]};
+type Mine=CareerWorkspace&{gaps:CareerGap[];objectives:{programmeId:string;objectiveId:string;title:string;version:string}[];competencies?:CompetencyEvidence[]};
+const relatedPages = [
+ {to:'/learn',label:'Learning Studio'}, {to:'/learn/connections',label:'Private project evidence'},
+ {to:'/learn/planner',label:'Course planner'}, {to:'/missions',label:'Mission Log'},
+ {to:'/resume',label:'Resume'}, {to:'/portfolio',label:'Portfolio'},
+];
 export default function EngineeringCareer(){const {user}=useAuth();return <Workspace key={user?.id??'guest'} ownerId={user?.id??null}/>;}
 function Workspace({ownerId}:{ownerId:string|null}){
  const signedIn=Boolean(ownerId),recoveryKey='hm-private-career:'+ownerId;
@@ -22,8 +31,9 @@ function Workspace({ownerId}:{ownerId:string|null}){
  async function reload(){setBusy(true);try{const v=await api.get<Mine>('/api/career/mine');if(active.current){setSaved(v);setDraft(v.state);setConsent(false);request.current=null;setReady(true);setError('');setMessage('Saved version loaded.');}}catch{if(active.current)setError('Could not load saved version. Your current draft remains here.');}finally{if(active.current)setBusy(false);}}
  const update=(patch:Partial<CareerState>)=>{setDraft(d=>({...d,...patch}));setConsent(false);};
  const application=(id:string,patch:Partial<CareerApplication>)=>{setDraft(d=>({...d,applications:d.applications.map(a=>a.id===id?{...a,...patch}:a)}));setConsent(false);};
- return <div className="learning-studio learning-planner engineering-career"><header><h1>Engineering & career studio</h1><p>Build, defend and improve your work. Plan applications with evidence you can explain.</p><nav className="learning-actions"><Link to="/learn">Learning Studio</Link><Link to="/learn/connections">Private project evidence</Link><Link to="/learn/planner">Course planner</Link><Link to="/missions">Mission Log</Link><Link to="/resume">Resume</Link><Link to="/portfolio">Portfolio</Link></nav></header>
- {error&&<p role="alert">{error}</p>}{message&&<p role="status">{message}</p>}
+ return <div className="learning-studio learning-planner engineering-career"><LearningPageHeader title="Engineering & career studio" description="Build, defend and improve your work. Plan applications with evidence you can explain." links={relatedPages} />
+ {error&&<StatusMessage tone="error" message={error} />}{message&&<StatusMessage tone="info" message={message} />}
+ {saved?.competencies&&<CompetencyEvidencePanel evidence={saved.competencies} />}
  <section className="learning-panel"><h2>Course and lab authoring previews</h2><p>{catalogue?.release??'Loading course previews…'}</p>{catalogue?.programmes.map(p=><details key={p.id}><summary>{p.title} — {p.lessons.length} units</summary><p>{p.summary}</p><p>{p.coverage}</p><p>{p.workload}</p><p>{p.tools}</p><p>{p.reviewStatus} Enrollment opens through the existing reviewed course catalogue after publication.</p>{p.lessons.map(l=><details key={l.id}><summary>{l.title}</summary><p>Prerequisites: {l.prerequisites}</p>{l.teach.map((s,i)=><p key={i}>{s}</p>)}<h3>Worked example</h3><p>{l.example.problem}</p><p>{l.example.answer}</p><h3>Try independently</h3><p>{p.tasks.find(t=>t.lessonId===l.id&&t.policy==='practice')?.problem}</p><h3>Review evidence</h3><ul>{p.rubrics.find(r=>r.id===p.tasks.find(t=>t.lessonId===l.id)?.rubricId)?.criteria.map(c=><li key={c}>{c}</li>)}</ul></details>)}</details>)}<p>After enrolling, use Studio attempts and delayed review, Path next actions and Mission Log. Capstone, change, incident and defense tasks can create private Incubator evidence through Practice, Labs & Projects.</p></section>
  <section className="learning-panel"><h2>Source and setup review</h2><ul>{catalogue?.sources.map(s=><li key={s.id}><a href={s.url} target="_blank" rel="noreferrer">{s.title}</a> — author checked {s.checkedAt}. {s.scope}</li>)}</ul><p>Free local tools form the required path. Optional AI provider usage, hosting, certificates and exams are not required purchases. Recheck any provider terms, costs and hardware needs before enabling an optional adapter.</p></section>
  {!signedIn?<AuthGate title="Keep your career plan private" description="Sign in to save a JD, map requirements to learning evidence and track applications."/>:<section className="learning-panel"><h2>Private role and application plan</h2><p>Paste only text you are authorized to store. Notes stay in this account and are excluded from public portfolio/resume. Saving a record does not apply for a job or contact an employer.</p><fieldset disabled={busy||!ready}><label>Target role<input maxLength={160} value={draft.role} onChange={e=>update({role:e.target.value})}/></label><label>Job description source URL<input type="url" maxLength={2048} placeholder="https://…" value={draft.sourceUrl} onChange={e=>update({sourceUrl:e.target.value})}/></label><label>Authorized JD notes<textarea maxLength={12000} value={draft.jd} onChange={e=>update({jd:e.target.value})}/></label>

@@ -302,6 +302,20 @@ unchanged. Migration 029 revokes backend access without deleting historical
 community records, so a future replacement requires an explicit reviewed design
 and migration rather than silently re-enabling the old workflow.
 
+## Shared design and competency foundations
+
+The web shell owns navigation, keyboard entry, typography and light/dark tokens.
+Learning pages share their header and status components, with workflow state kept
+in the owning page. The API owns evidence decisions and the shared types package
+owns skill identities and the response contract.
+
+The competency catalogue gives skills stable IDs, aliases and prerequisite links.
+Initial mappings attach to exact programme and objective versions. Programme
+previews show the mapping, and the private career workspace derives evidence
+from the learner’s existing attempts and reviews. It distinguishes absent,
+pending, stale and recent reviewed evidence. An objective supports only its
+mapped scope. Adding mappings for new versions requires deliberate review.
+
 ## Features
 
 - 📚 Curated learning paths across multiple domains

@@ -23,7 +23,7 @@ export interface ProgrammeDefinition {
   teachingCorrections?: {version:string;originalVersion:string;reviewedAt:string;reviewerId:string;moduleAssetId:string;correctionAssetId:string}[];
   courseSources?: { assetId:string; required:boolean; resourceId:string; url:string; title:string; taskIds:string[] }[];
   modules: { id: string; version: string; title: string; objectiveIds: string[] }[];
-  objectives: { id: string; version: string; text: string; taskIds: string[]; required: boolean }[];
+  objectives: { id: string; version: string; text: string; taskIds: string[]; required: boolean; skillId?: string }[];
   lessons: ProgrammeLesson[]; tasks: ProgrammeTask[];
   rubrics: { id: string; version: string; criteria: string[]; levels: string[] }[];
   placements: { id: string; kind: StepKind; targetId: string; requirement: Requirement; why: string; objectiveIds: string[] }[];

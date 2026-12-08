@@ -742,6 +742,8 @@ body { font-size: var(--text-body); line-height: 1.6; }
 .app-shell { height: calc(100dvh - var(--host-badge-clearance) - env(safe-area-inset-bottom, 0px)); min-height: calc(100dvh - var(--host-badge-clearance) - env(safe-area-inset-bottom, 0px)); }
 .app-content-scroll { flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; display: flex; flex-direction: column; scroll-padding-block: 1rem; }
 .app-main { flex: 1 0 auto; min-width: 0; overflow: visible; }
+.app-skip-link { position: fixed; inset-block-start: 12px; inset-inline-start: 12px; z-index: 100; padding: 10px 14px; background: var(--surface); color: var(--ink); border: 2px solid var(--red); }
+.app-skip-link:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .app-main :where(p,h1,h2,h3,a,button,label,legend) { overflow-wrap: anywhere; }
 .app-topbar { height: auto; flex: 0 0 auto; padding-top: env(safe-area-inset-top, 0px); container-type: inline-size; }
 .app-topbar-inner { min-height: 72px; height: auto; flex-wrap: wrap; gap: 12px 16px; padding: 8px clamp(12px, 2.5vw, 36px); }

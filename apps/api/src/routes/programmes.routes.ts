@@ -13,6 +13,7 @@ import { applyTeachingCorrections } from '../learning/teachingCorrections';
 import { importPreview } from '../learning/programmeRecords';
 import { learningNext } from '../learning/nextActions';
 import { connectionChecklist } from '../learning/connectionChecklist';
+import { objectiveSkill } from '../learning/competencies';
 
 const router = Router();
 const uuid = (v: unknown) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -36,11 +37,15 @@ function limitCursor(value: unknown) {
   if (typeof value !== 'string' || !/^[1-9]\d{0,15}$/.test(value) || !Number.isSafeInteger(Number(value))) throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid page cursor.');
   return Number(value);
 }
+function programmeWithSkills(programme: ProgrammeDefinition) {
+  const view = publicProgramme(programme);
+  return { ...view, objectives: view.objectives.map(objective => ({ ...objective, skillId: objectiveSkill(programme, objective)?.id })) };
+}
 router.get('/catalog', catchAsync(async (_req,res) => {
   const { data, error } = await supabase.from('learning_programme_versions').select('manifest').order('created_at',{ascending:false});
   if (error) throw error;
   const reviewed=await assets();
-  res.json({ success:true, data:(data ?? []).filter(r=>!String(r.manifest.id).startsWith('custom-')).map(r => {const approved=reviewed.find(a=>a.kind==='programme'&&currentReview(a)&&'sourceProgrammeId'in a.payload&&a.payload.sourceProgrammeId===r.manifest.id&&a.payload.sourceVersion===r.manifest.version);return {...publicProgramme(r.manifest as ProgrammeDefinition),publicationStatus:approved?'published':'review-required',reviewStatus:approved?`Human review recorded ${approved.reviewed_at}; responsible reviewer ${approved.reviewer_id}. Learner validation and independent competency remain separate.`:r.manifest.reviewStatus};}) });
+  res.json({ success:true, data:(data ?? []).filter(r=>!String(r.manifest.id).startsWith('custom-')).map(r => {const approved=reviewed.find(a=>a.kind==='programme'&&currentReview(a)&&'sourceProgrammeId'in a.payload&&a.payload.sourceProgrammeId===r.manifest.id&&a.payload.sourceVersion===r.manifest.version);return {...programmeWithSkills(r.manifest as ProgrammeDefinition),publicationStatus:approved?'published':'review-required',reviewStatus:approved?`Human review recorded ${approved.reviewed_at}; responsible reviewer ${approved.reviewer_id}. Learner validation and independent competency remain separate.`:r.manifest.reviewStatus};}) });
 }));
 router.use(requireAuth);
 router.use((_req,res,next)=>{res.set('Cache-Control','no-store');next();});
@@ -86,7 +91,7 @@ router.post('/enroll', catchAsync<AuthenticatedRequest>(async (req,res) => {
 router.get('/:id', catchAsync<AuthenticatedRequest>(async (req,res) => {
   const e=await enrollment(req.user.id,req.params.id), p=await definition(e);
   const status=await courseStatus(e,p);
-  res.json({success:true,data:{enrollment:e,programme:publicProgramme(p),checklist:[...await connectionChecklist(e,checklist(e,p)),...status.checks],summary:evidenceSummary(e,p),courseStatus:status}});
+  res.json({success:true,data:{enrollment:e,programme:programmeWithSkills(p),checklist:[...await connectionChecklist(e,checklist(e,p)),...status.checks],summary:evidenceSummary(e,p),courseStatus:status}});
 }));
 router.get('/:id/attempts', catchAsync<AuthenticatedRequest>(async (req,res) => {
   await enrollment(req.user.id,req.params.id);

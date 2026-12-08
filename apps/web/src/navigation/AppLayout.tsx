@@ -73,6 +73,13 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
 
   return (
     <div className="app-shell" style={{ background: theme.bgBase, color: theme.heading }}>
+      <a className="app-skip-link" href="#main-content" onClick={event => {
+        const main = document.getElementById('main-content');
+        if (!main) return;
+        event.preventDefault();
+        main.focus();
+        main.scrollIntoView({ block: 'start' });
+      }}>Skip to main content</a>
       <SignInModal initialMode={authMode} returnTo={returnTo} isOpen={showSignIn} onClose={() => setShowSignIn(false)} />
       {hasVerifiedFactors && needsMFA && checkedSession === session && <MFAChallenge key={user?.id} onSuccess={() => setMfaVersion(value => value + 1)} />}
       <Sidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} />

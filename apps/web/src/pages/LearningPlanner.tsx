@@ -7,7 +7,14 @@ import { api } from '../lib/api';
 import { programmeHref, type ProgrammeSummary } from '../lib/programmes';
 import { AuthGate } from '../components/ui/AuthGate';
 import { RevisionPreferences } from '../components/RevisionPreferences';
+import { LearningPageHeader } from '../components/ui/LearningPageHeader';
+import { StatusMessage } from '../components/ui/StatusMessage';
 import './LearningStudio.css';
+
+const relatedPages = [
+  { to: '/learn', label: 'Learning Studio' }, { to: '/learn/build', label: 'Course Maker' },
+  { to: '/path', label: 'Learning Path' }, { to: '/missions', label: 'Mission Log' },
+];
 
 export default function LearningPlanner(){const {user}=useAuth();return <Planner key={user?.id??'guest'} signedIn={Boolean(user)} owner={user?.id??'guest'}/>;}
 function Planner({signedIn,owner}:{signedIn:boolean;owner:string}){
@@ -41,9 +48,8 @@ function Planner({signedIn,owner}:{signedIn:boolean;owner:string}){
   const active=enrollments.filter(e=>!e.archived),zone=Intl.DateTimeFormat().resolvedOptions().timeZone;
   const monday=new Date();monday.setHours(0,0,0,0);monday.setDate(monday.getDate()-(monday.getDay()+6)%7);const end=new Date(monday);end.setDate(end.getDate()+7);
   const thisWeek=draft?.blocks.filter(b=>b.status==='scheduled'&&Date.parse(b.startsAt)>=monday.getTime()&&Date.parse(b.startsAt)<end.getTime()).reduce((n,b)=>n+b.minutes,0)??0;
-  return <div className="learning-studio learning-planner"><h1 className="text-3xl mb-4">Courses and study planner</h1><nav className="learning-actions"><Link to="/learn">Learning Studio</Link><Link to="/learn/build">Course Maker</Link><Link to="/path">Learning Path</Link><Link to="/missions">Mission Log</Link></nav>
-    <p>Explore the course roadmap, save interests and plan time for your enrolled courses. Planned courses require authoring and review before enrollment. Company routes do not promise employment, free exams or credentials.</p>
-    {error&&<p className="learning-alert" role="alert">{error}</p>}{message&&<p role="status">{message}</p>}
+  return <div className="learning-studio learning-planner"><LearningPageHeader title="Courses and study planner" description="Explore the course roadmap, save interests and plan time for your enrolled courses. Planned courses require authoring and review before enrollment. Company routes do not promise employment, free exams or credentials." links={relatedPages} />
+    {error&&<StatusMessage tone="error" message={error} />}{message&&<StatusMessage tone="info" message={message} />}
     {signedIn&&!saved&&<p role="status">Account planning is unavailable until loaded successfully. <button onClick={()=>setReload(v=>v+1)}>Retry</button></p>}
     {!signedIn&&<AuthGate title="Save your wishlist and schedule" description="Sign in to keep your plans on your account."/>}
     {draft&&<section className="learning-panel planner-save-bar"><p>{dirty?'You have unsaved changes.':'Saved account plan.'}</p><button disabled={busy||!dirty} onClick={()=>void save()}>{busy?'Saving…':'Save wishlist and schedule'}</button>{dirty&&<details><summary>Keep or discard unsaved changes</summary><button disabled={busy||!dirty} onClick={()=>{if(window.confirm('Discard unsaved planner changes and load the saved account plan?')){try{sessionStorage.removeItem('hm-planner:'+owner);}catch{/* Optional recovery. */}setDraft(null);setSaved(null);setReload(v=>v+1);}}}>Discard changes and reload saved plan</button><p>After a conflict, keep a copy of your draft before reloading. <button onClick={()=>{const file=new Blob([JSON.stringify(draft,null,2)],{type:'application/json'}),url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download='hailmary-planner-draft.json';a.click();URL.revokeObjectURL(url);}}>Download draft copy</button></p></details>}</section>}
