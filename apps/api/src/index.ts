@@ -27,7 +27,6 @@ import learningPlannerRoutes from './routes/learningPlanner.routes';
 import learningConnectionsRoutes from './routes/learningConnections.routes';
 import careerRoutes from './routes/career.routes';
 import specializationsRoutes from './routes/specializations.routes';
-import communityRoutes from './routes/community.routes';
 import learningPilotRoutes from './routes/learningPilot.routes';
 import learningReviewsRoutes from './routes/learningReviews.routes';
 
@@ -83,7 +82,6 @@ app.use('/api/learning-planner', learningPlannerRoutes);
 app.use('/api/learning-connections', learningConnectionsRoutes);
 app.use('/api/career', careerRoutes);
 app.use('/api/specializations', specializationsRoutes);
-app.use('/api/community', communityRoutes);
 app.use('/api/learning-pilot', learningPilotRoutes);
 app.use('/api/learning-reviews', learningReviewsRoutes);
 

@@ -1953,3 +1953,21 @@ REVOKE ALL ON FUNCTION public.community_available(),public.community_snapshot(uu
 GRANT EXECUTE ON FUNCTION public.community_available(),public.community_snapshot(uuid,uuid,bigint,jsonb,text),public.community_action(uuid,uuid,text,text,jsonb),public.community_view(uuid),public.community_queue(uuid),public.community_retention() TO service_role;
 
 INSERT INTO public.schema_migrations(version) VALUES ('028_private_project_community.sql');
+
+-- Project Community is retired from the application. Preserve historical rows
+-- but remove backend access until a future reviewed implementation reintroduces it.
+REVOKE ALL ON FUNCTION public.community_available(),
+  public.community_snapshot(uuid,uuid,bigint,jsonb,text),
+  public.community_action(uuid,uuid,text,text,jsonb),
+  public.community_view(uuid),
+  public.community_queue(uuid),
+  public.community_retention()
+FROM service_role;
+REVOKE ALL ON public.learning_community_moderators,
+  public.learning_community_rooms,
+  public.learning_community_members,
+  public.learning_community_notes,
+  public.learning_community_reports,
+  public.learning_community_receipts
+FROM service_role;
+INSERT INTO public.schema_migrations(version) VALUES ('029_retire_project_community.sql');

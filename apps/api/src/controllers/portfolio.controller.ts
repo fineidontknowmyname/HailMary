@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { supabase } from '../lib/supabase';
 import { catchAsync } from '../middleware/errorHandler';
 import { dbRowToApiProfile } from '../lib/profileFields';
+import { normalizePublicProjects } from '../lib/publicPortfolio';
 import type { AuthenticatedRequest } from '../types/express';
 
 const PUBLIC_PROFILE_FIELDS =
@@ -31,7 +32,7 @@ export const PortfolioController = {
     res.json({ success: true, data: {
       published: portfolio_published,
       profile: dbRowToApiProfile(publicProfile),
-      projects: projects ?? [],
+      projects: normalizePublicProjects(projects),
     } });
   }),
   getPublicPortfolio: catchAsync(async (req: Request, res: Response) => {
@@ -67,7 +68,7 @@ export const PortfolioController = {
       success: true,
       data: {
         profile: publicProfile,
-        projects: projects ?? []
+        projects: normalizePublicProjects(projects)
       }
     });
   })

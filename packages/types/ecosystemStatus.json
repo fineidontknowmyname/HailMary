@@ -11,7 +11,6 @@
   {"id":"labs","title":"Tutorials, labs and assessments","href":"/learn/connections","status":"Local integration; draft practice","remaining":"Actual human review and observed use of relevant practice/remediation."},
   {"id":"projects","title":"Incubator, portfolio and resume","href":"/learn/connections","status":"Local private project integration","remaining":"Observed implementation/defense and deployed opt-in publication/privacy checks."},
   {"id":"career","title":"Flagship and career workflows","href":"/learn/career","status":"Phases 9–10 authoring drafts","remaining":"Human setup/content review and real learner implementation, defense and career-workflow observations. Live opportunity discovery stays disabled."},
-  {"id":"specializations","title":"Further specializations","href":"/learn/specializations","status":"Phase 11 planning; nine courses planned","remaining":"Demand, staffing and actual teaching/project/affordability/learner acceptance for each additional course."},
-  {"id":"community","title":"Optional community","href":"/learn/community","status":"Phase 12 local implementation; paused by default","remaining":"Manual privacy/moderation/accessibility checks, agreed available moderators and operated retention before enabling participation. Peer opinion is not expert verification."}
+  {"id":"specializations","title":"Further specializations","href":"/learn/specializations","status":"Phase 11 planning; nine courses planned","remaining":"Demand, staffing and actual teaching/project/affordability/learner acceptance for each additional course."}
  ]
 }

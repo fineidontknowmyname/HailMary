@@ -34,7 +34,6 @@ const LearningPlanner = lazy(() => import('./pages/LearningPlanner'));
 const LearningConnections = lazy(() => import('./pages/LearningConnections'));
 const EngineeringCareer = lazy(() => import('./pages/EngineeringCareer'));
 const Specializations = lazy(() => import('./pages/Specializations'));
-const LearningCommunity = lazy(() => import('./pages/LearningCommunity'));
 const LearningPilot = lazy(() => import('./pages/LearningPilot'));
 const LearningReview = lazy(() => import('./pages/LearningReview'));
 
@@ -95,7 +94,6 @@ export function AppRouter() {
             <Route path="/learn/connections" element={<PageWrapper><LearningConnections /></PageWrapper>} /><Route path="/learn/pilot" element={<PageWrapper><LearningPilot /></PageWrapper>} />
             <Route path="/learn/career" element={<PageWrapper><EngineeringCareer /></PageWrapper>} />
             <Route path="/learn/specializations" element={<PageWrapper><Specializations /></PageWrapper>} />
-            <Route path="/learn/community" element={<PageWrapper><LearningCommunity /></PageWrapper>} />
             <Route path="/learn/review" element={<PageWrapper><LearningReview /></PageWrapper>} />
             <Route path="/learn/sql-legacy" element={<PageWrapper><LearningStudio /></PageWrapper>} />
             <Route path="/learn/enrollments/:enrollmentId" element={<PageWrapper><ProgrammeStudio /></PageWrapper>} />

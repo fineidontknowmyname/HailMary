@@ -293,37 +293,14 @@ Phases 4/5/8 and actual Phase 9–10 review/pilot gates remain open. This implem
 Phase 11 preparation; releasing additional courses still requires the recorded
 teaching, practice, project, revision, affordability, capacity and learner gates.
 
-## Optional private project community (Phase 12)
+## Project Community retirement
 
-`/learn/community` adds private asynchronous peer feedback, collaboration and
-self-declared mentorship notes around a permitted native project snapshot.
-Owners explicitly select artifact links and a question; private decisions,
-test/defense records, career notes and controlled task references are excluded.
-Invitation codes allow join requests only; each participant needs owner approval.
-Notes stay labelled unverified and pinned to the shared revision. Community never
-awards expert status, grades, objective support, credentials or public publication.
-
-Access can be revoked; participants can withdraw their notes; owners can close
-rooms or erase the community copy while preserving the original private project.
-Private reports are handled by separately provisioned community moderators, not
-automatically by every course reviewer. Reporter-facing resolutions, note hiding,
-room restriction, bounded capacities, expiring availability and retention are
-implemented. Receipt markers retain no shared text, links or raw invite codes.
-
-`LEARNING_COMMUNITY_OPEN=false` is the default. Opening also requires an available
-moderator with agreed capacity; no moderators are seeded. Keep participation
-paused until manual privacy/accessibility/moderation checks and daily retention
-operations are ready. Protective actions work while paused. Self-study remains
-independent; there is no public directory, automatic matching, shared editor or
-outgoing invitation/message service. Review migration 028 and run
-`pnpm check:community-assets`. The operator-run `pnpm community:retention` job logs
-aggregate removal counts under docs/community-operations/.
-
-The same page audits eleven selected ecosystem pillars and records prior partial,
-draft and planned scope. Phase 12's local engineering completion does not finish
-the 61 foundation lessons, earlier real-user/deployment acceptance or the full
-ecosystem. The manual checklist/results template are under docs/phase12/; real
-acceptance has not been manufactured. No production rollout is automatic.
+The optional Project Community experiment is retired from the application. Its
+page, navigation, API and operational jobs are no longer part of the supported
+product. Private Incubator projects and `/learn/connections` project evidence are
+unchanged. Migration 029 revokes backend access without deleting historical
+community records, so a future replacement requires an explicit reviewed design
+and migration rather than silently re-enabling the old workflow.
 
 ## Features
 

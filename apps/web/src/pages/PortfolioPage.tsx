@@ -28,6 +28,7 @@ export default function PortfolioPage() {
   const [savingTheme, setSavingTheme] = useState(false);
   const [preview, setPreview] = useState<PublicationPreview | null>(null);
   const [publicationBusy, setPublicationBusy] = useState(false);
+  const [publicationMessage, setPublicationMessage] = useState<string | null>(null);
 
   async function loadPreview() {
     setPublicationBusy(true);
@@ -45,10 +46,21 @@ export default function PortfolioPage() {
     if (published && !preview) return;
     setPublicationBusy(true);
     setError(null);
+    setPublicationMessage(null);
     try {
       await api.put('/api/profile', { portfolio_published: published });
       setProfile(current => ({ ...current, portfolio_published: published }));
       setPreview(null);
+      if (published) {
+        try {
+          await api.get<Omit<PublicationPreview, 'published'>>(`/api/portfolio/${encodeURIComponent(username)}`, { retry: true });
+          setPublicationMessage('Portfolio published and its public webpage is available.');
+        } catch {
+          setError('Portfolio was published, but its public webpage could not be verified. Retry opening it before sharing the link.');
+        }
+      } else {
+        setPublicationMessage('Portfolio unpublished. Its public webpage is no longer available.');
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not change portfolio visibility.');
     } finally {
@@ -162,6 +174,7 @@ export default function PortfolioPage() {
         <p className="mb-8" style={{ color: theme.muted }}>Choose when to publish your public profile and selected projects. Working notes and learning records stay private.</p>
 
         {error && <StatusMessage tone="error" message={error} onDismiss={() => setError(null)} />}
+        {publicationMessage && <StatusMessage tone="success" message={publicationMessage} onDismiss={() => setPublicationMessage(null)} />}
 
         <div className="reference-panel p-6 space-y-6">
           <section className="space-y-3" aria-label="Portfolio publication">
@@ -181,7 +194,7 @@ export default function PortfolioPage() {
             )}
           </section>
           <div>
-            <h3 className="font-semibold mb-2" style={{ color: theme.accentText }}>Your Public Link</h3>
+            <h3 className="font-semibold mb-2" style={{ color: theme.accentText }}>{profile?.portfolio_published ? 'Your Public Link' : 'Reserved portfolio address'}</h3>
             <div className="flex flex-col gap-3 p-3 border sm:flex-row sm:items-center" style={{ background: theme.inputBg, borderColor: theme.cardBorder }}>
               <code className="flex-1 break-all text-sm" style={{ color: theme.body }}>{shareableLink}</code>
               <button
@@ -194,6 +207,7 @@ export default function PortfolioPage() {
                 {copied ? 'Copied' : 'Copy'}
               </button>
             </div>
+            {!profile?.portfolio_published && <p className="mt-2 text-sm" style={{ color: theme.muted }}>This address will show a not-found page until you review the public fields and publish the portfolio.</p>}
           </div>
 
           <div className="pt-6 border-t" style={{ borderColor: theme.cardBorder }}>
@@ -273,15 +287,15 @@ export default function PortfolioPage() {
           </div>
 
           <div className="pt-6 border-t flex justify-end" style={{ borderColor: theme.cardBorder }}>
-            <a
-              href={shareableLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="reference-primary inline-flex items-center gap-2 px-6 py-3 font-bold"
-            >
-              Open Public Portfolio
-              <ExternalLink className="h-4 w-4" />
-            </a>
+            {profile?.portfolio_published ? <a
+                href={shareableLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="reference-primary inline-flex items-center gap-2 px-6 py-3 font-bold"
+              >
+                Open Public Portfolio
+                <ExternalLink className="h-4 w-4" />
+              </a> : <p className="text-sm" style={{ color: theme.muted }}>Publish the portfolio to enable its public webpage.</p>}
           </div>
         </div>
       </div>
