@@ -44,7 +44,6 @@ export const NAV_GROUPS: NavGroup[] = [
     { key: 'learning-connections', label: 'Practice & Projects', path: '/learn/connections', icon: Code2, description: 'Assessment follow-ups, practical labs and course projects' },
       { key: 'engineering-career', label: 'Engineering & Career', path: '/learn/career', icon: Code2, description: 'Full-stack course preview, engineering labs and private applications' },
       { key: 'specializations', label: 'Specializations', path: '/learn/specializations', icon: BookOpen, description: 'Planned course backlog and capacity-based release planning' },
-      { key: 'learning-community', label: 'Project Community', path: '/learn/community', icon: Code2, description: 'Optional permissioned project discussion and peer feedback' },
     { key: 'path', label: 'Learning Path', path: '/path', icon: Route, description: 'Your ordered route through the catalog' },
     { key: 'missions', label: 'Mission Log', path: '/missions', icon: Target, description: 'Saved study and evidence history' },
     { key: 'tutorials', label: 'Tutorials & Labs', path: '/tutorials', icon: BookOpen, description: 'Practical developer guides' },

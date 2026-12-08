@@ -2,7 +2,7 @@ name: Checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, v1]
   pull_request:
     branches: [main]
 
@@ -18,10 +18,10 @@ jobs:
         with:
           run_install: false
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'pnpm'
 
       - name: Install dependencies
@@ -53,9 +53,6 @@ jobs:
 
       - name: Check planned specialization coverage and schema
         run: pnpm run check:specializations
-
-      - name: Check private community policy and ecosystem scope
-        run: pnpm run check:community-assets
 
       - name: Build
         env:

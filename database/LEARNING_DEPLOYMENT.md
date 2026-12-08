@@ -453,42 +453,13 @@ runner under docs/phase11. Before deployment, verify actual reviewer/non-reviewe
 accounts, suppressed demand, save conflicts, history, account switching and narrow
 layouts. Earlier content/evaluator/provider/pilot release gates remain unresolved.
 
-### Phase 12: optional private community and scope audit
+### Phase 12 history and Phase 1 retirement of Project Community
 
-Review/apply 028_private_project_community.sql after 027 with a backup and the
-normal migration runner. The fresh snapshot and schema checker match the same
-tables/functions. No moderator, room, publication or learner credential is seeded.
-Browser roles have no direct table/function access: approved snapshot projections
-and all writes go through authenticated server/service-only functions.
-
-Keep LEARNING_COMMUNITY_OPEN=false initially. A separate actual community moderator
-must consent to a realistic weekly allocation and small max_open_rooms capacity.
-Provision the actual auth user ID through reviewed administration in
-learning_community_moderators. confirmed_at defaults to now; available_until must
-be later and at most seven days after confirmation. Renew agreed availability
-deliberately. The feature opens only with the API flag and current availability;
-new-room creation also checks aggregate declared open-room capacity. Course
-reviewer roles and profile metadata confer no community moderator permission.
-
-Before enabling actual participation, run docs/phase12/manual-checks.md with
-separate owner/peer/outsider/moderator accounts on staging. Verify selected-link
-sharing, approval/revocation, source and room revision conflicts, no protected
-references/JD leakage, plain-text rendering, code rotation/expiry, reports and
-case-only moderation. Peer/collaborator/mentor opinions must not become grades.
-Pause new participation with the environment flag; keep moderator roles available
-to handle existing cases. Closing, leaving, note withdrawal, erasure, revocation
-and reporting remain available while paused.
-
-Schedule the reviewed community-retention.mjs job daily using an approved
-DATABASE_URL, and monitor its aggregate log under docs/community-operations/.
-community_retention() removes resolved reports older than 30 days and eligible
-withdrawn room copies without touching private project/learning records. Pending
-reports still require human case handling. Do not open real participation without
-the retention/support operation. Raw invitation codes and shared text are never
-kept in action receipts, so retries do not restore erased content. Preserve schema
-on application rollback; pause participation instead of dropping the tables.
-
-The public protocol/scope audit is a dated implementation checkpoint, not a claim
-of live deployment or learner effectiveness. Earlier Phase 4/5/8/9/10 acceptance
-and additional-course release gates remain open. No remote migration, moderator
-provisioning, course publication, commit, push or deployment was performed here.
+Apply `029_retire_project_community.sql` immediately after migration 028 when
+upgrading an existing migration chain. Migration 028 is retained unchanged for
+ledger compatibility; 029 revokes service-role access to the old functions and
+tables without deleting historical rows. The supported application no longer
+mounts a community route, exposes a community page or runs its retention job.
+Do not provision moderators or restore the removed environment flag. A future
+community design must use a new reviewed migration and explicit privacy and
+operations acceptance.
