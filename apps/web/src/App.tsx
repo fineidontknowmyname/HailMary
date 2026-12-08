@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, lazy, Suspense } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { requestAuth } from './auth/authFlow';
 import { filterResources, featuredResource, type DiscoveryFilters } from './lib/discovery';
 import { ResourceMetadata } from './components/ResourceMetadata';
@@ -9,7 +9,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { FilterBar } from './components/FilterBar';
 import { IntelCard } from './components/IntelCard';
 import { SkeletonCard } from './components/SkeletonCard';
-import { NextAction } from './components/NextAction';
+import { LearningReturnPanel } from './components/LearningReturnPanel';
 import { OnboardingCard } from './components/OnboardingCard';
 import SessionManager from './components/SessionManager';
 import { KineticHeading } from './components/ui/KineticHeading';
@@ -168,12 +168,7 @@ export default function App() {
         <OnboardingCard completedCount={completed.size} />
         {requestedStudy && !isLoading && !error && !requestedResource && <StatusMessage tone="warning" message="The selected resource is no longer available in the catalog. Choose another resource." action={<button type="button" className="reference-outline p-2" onClick={() => { const next = new URLSearchParams(params); next.delete('study'); setParams(next, { replace: true }); }}>Clear selection</button>} />}
         {requestedResource && !user && <StatusMessage message={`Selected for tracking: ${requestedResource.title}. You can open it freely; sign in only to track your study.`} action={<button type="button" disabled={!initialized} className="reference-outline p-2" onClick={() => trackResource(requestedResource)}>Sign in to track</button>} />}
-        {isLoggedIn && <section id="my-learning" className="reference-panel p-5 mb-8" aria-labelledby="my-learning-title">
-          <h2 id="my-learning-title" className="text-xl mb-2">Your learning</h2>
-          <p className="text-sm mb-4">Use your saved path and study history to choose a next step. A saved completion does not by itself demonstrate correctness.</p>
-          <nav aria-label="Personal learning" className="flex flex-wrap gap-4 mb-4"><Link className="reference-outline p-3" to="/path">Learning Path</Link><Link className="reference-outline p-3" to="/missions">Mission Log</Link></nav>
-          <NextAction onStartResource={trackResource} />
-        </section>}
+        {isLoggedIn && <LearningReturnPanel key={user?.id} onStartResource={trackResource} />}
 
         <header className="resource-section-head">
           <div>

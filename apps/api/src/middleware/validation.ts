@@ -91,7 +91,7 @@ const schemas: Record<string, Schema> = {
   'POST /assessments/start': { variant: field(choice('mock', 'codevita'), true), request_id: field(uuid, true) },
   'POST /assessments': { attempt_id: field(uuid, true), answers: field(array(value => parseBody(value, { questionId: field(text(100,1), true), selectedOptionIndex: field(value => value === null ? null : number(-1,9)(value), true) }), 1000), true) },
   'POST /progress': { intelId: field(uuid, true) },
-  'POST /paths': { ...path, domain: field(text(100, 1), true) }, 'PUT /paths/:id': path,
+  'POST /paths': { ...path, domain: field(text(100, 1), true) }, 'PUT /paths/:id': { ...path, revision: field(number(0, 2147483646), true) },
   'POST /recommendations/sections': { sections: field(array(text(100, 1), 50), true) },
   'POST /ai/doubt': { intelId: field(uuid, true), question: field(text(1000, 1), true), context: field(context, true), mode: field(choice('tutor', 'debugger')) },
   'POST /ai/challenge': { intelId: field(uuid, true), request_id: field(uuid, true) },

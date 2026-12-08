@@ -36,6 +36,27 @@ jobs:
       - name: Check curriculum preservation
         run: pnpm run check:curriculum
 
+      - name: Check native teaching structure and version seeds
+        run: pnpm run check:teaching
+
+      - name: Check reviewed-course asset drafts and version seeds
+        run: pnpm run check:course-assets
+
+      - name: Check complete foundation source preservation and authoring counts
+        run: pnpm run check:foundation
+
+      - name: Check pilot, release-contract and practice-source assets
+        run: pnpm run check:pilot-assets
+
+      - name: Check engineering and career authoring drafts
+        run: pnpm run check:engineering-career
+
+      - name: Check planned specialization coverage and schema
+        run: pnpm run check:specializations
+
+      - name: Check private community policy and ecosystem scope
+        run: pnpm run check:community-assets
+
       - name: Build
         env:
           VITE_SUPABASE_URL: https://placeholder.supabase.co

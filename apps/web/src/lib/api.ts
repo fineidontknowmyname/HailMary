@@ -50,7 +50,7 @@ function httpFailure(response: Response, payload: Record<string, unknown> | null
     ? Object.fromEntries(Object.entries(payload.details).filter(([, value]) => typeof value === 'string').slice(0, 100)) as Record<string, string> : undefined;
   const fieldMessage = details ? Object.entries(details).slice(0, 3).map(([key, value]) => `${key}: ${value}`).join(' ') : '';
   const unknown = write && (status >= 500 || status === 408);
-  const message = status >= 500 ? 'The service is temporarily unavailable.' : status === 401 ? messages[401]
+  const message = payload?.code === 'SCHEMA_MIGRATION_REQUIRED' ? 'This feature needs a database update. Contact the administrator.' : status >= 500 ? 'The service is temporarily unavailable.' : status === 401 ? messages[401]
     : fieldMessage || (typeof payload?.error === 'string' ? payload.error.slice(0, 2000) : messages[status] || 'The request was rejected.');
   return new ApiError(message + (unknown ? ' It may already have been saved. Check saved state before retrying.' : ''), status,
     status === 401 ? 'AUTH_REQUIRED' : typeof payload?.code === 'string' ? payload.code : codes[status] || (status >= 500 ? 'SERVER_ERROR' : 'REQUEST_REJECTED'), details,

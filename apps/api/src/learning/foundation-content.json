@@ -1,0 +1,1790 @@
+{
+  "id": "independent-engineer",
+  "version": "foundation-slice-1.0.0",
+  "title": "Independent Engineer — Day 0–7 foundation slice",
+  "summary": "Learn to express, trace and defend small algorithms independently.",
+  "coverage": "Day 0 plus the original Days 1–7 only. The remaining 83 lessons, 30 new mixed revision tasks and full programme projects are not delivered by this slice.",
+  "reviewStatus": "Authoring preview: automated checks completed; human editorial approval and learner pilot pending.",
+  "workload": "Planning estimate: 6–10 hours across several sessions; not measured learner completion time. Optional diagnostic adds up to 60 minutes.",
+  "tools": "A browser and text input. No programming-language installation is required. The optional baseline SQL probe is not a taught SQL course.",
+  "modules": [
+    {
+      "id": "ie.module.orientation",
+      "version": "foundation-slice-1.0.0",
+      "title": "Orientation",
+      "objectiveIds": [
+        "ie.orientation.day0.objective"
+      ]
+    },
+    {
+      "id": "ie.module.p1.programming-foundations",
+      "version": "foundation-slice-1.0.0",
+      "title": "Programming foundations — first week",
+      "objectiveIds": [
+        "ie.lesson.001.objective",
+        "ie.lesson.002.objective",
+        "ie.lesson.003.objective",
+        "ie.lesson.004.objective",
+        "ie.lesson.005.objective",
+        "ie.lesson.006.objective",
+        "ie.lesson.007.objective"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "ie.orientation.day0.objective",
+      "version": "foundation-slice-1.0.0",
+      "text": "Read a contract, trace pseudocode and distinguish an attempt from evidence.",
+      "taskIds": [
+        "ie.orientation.task"
+      ],
+      "required": true
+    },
+    {
+      "id": "ie.lesson.001.objective",
+      "version": "foundation-slice-1.0.0",
+      "text": "Record what you can already explain without interpreting uncertainty as failure.",
+      "taskIds": [
+        "ie.task.original.001.01",
+        "ie.task.original.001.02",
+        "ie.task.original.001.03",
+        "ie.task.original.001.04"
+      ],
+      "required": false
+    },
+    {
+      "id": "ie.lesson.002.objective",
+      "version": "foundation-slice-1.0.0",
+      "text": "Translate numerical requirements into integer expressions and choose appropriate types.",
+      "taskIds": [
+        "ie.task.original.002.01",
+        "ie.task.original.002.02",
+        "ie.task.original.002.03"
+      ],
+      "required": true
+    },
+    {
+      "id": "ie.lesson.003.objective",
+      "version": "foundation-slice-1.0.0",
+      "text": "Validate inputs, choose branches and preserve a valid state.",
+      "taskIds": [
+        "ie.task.original.003.01",
+        "ie.task.original.003.02",
+        "ie.task.original.003.03"
+      ],
+      "required": true
+    },
+    {
+      "id": "ie.lesson.004.objective",
+      "version": "foundation-slice-1.0.0",
+      "text": "Use iteration, accumulators and termination conditions.",
+      "taskIds": [
+        "ie.task.original.004.01",
+        "ie.task.original.004.02",
+        "ie.task.original.004.03"
+      ],
+      "required": true
+    },
+    {
+      "id": "ie.lesson.005.objective",
+      "version": "foundation-slice-1.0.0",
+      "text": "Define pure functions, validate preconditions and compose small operations.",
+      "taskIds": [
+        "ie.task.original.005.01",
+        "ie.task.original.005.02",
+        "ie.task.original.005.03"
+      ],
+      "required": true
+    },
+    {
+      "id": "ie.lesson.006.objective",
+      "version": "foundation-slice-1.0.0",
+      "text": "Traverse ordered sequences, create copies and reason about indices.",
+      "taskIds": [
+        "ie.task.original.006.01",
+        "ie.task.original.006.02",
+        "ie.task.original.006.03"
+      ],
+      "required": true
+    },
+    {
+      "id": "ie.lesson.007.objective",
+      "version": "foundation-slice-1.0.0",
+      "text": "Combine contracts, conditions, iteration and sequence handling independently.",
+      "taskIds": [
+        "ie.task.original.007.01",
+        "ie.task.original.007.02",
+        "ie.task.original.007.03"
+      ],
+      "required": true
+    }
+  ],
+  "lessons": [
+    {
+      "id": "ie.orientation.day0",
+      "version": "foundation-slice-1.0.0",
+      "title": "Day 0 — How to learn and show your work",
+      "objectiveIds": [
+        "ie.orientation.day0.objective"
+      ],
+      "prerequisites": "No prior programming knowledge; read the conventions above.",
+      "minutes": 20,
+      "teach": [
+        "A problem contract tells you what information enters, what result must leave, and which inputs are allowed. Before choosing steps, rewrite that contract in your own words. A test case is one concrete input and expected output; it is not the entire definition of correctness.",
+        "Our pseudocode uses SET x TO value for assignment, IF / ELSE / END IF for a branch, FOR EACH item IN collection for traversal, WHILE condition for repetition, and RETURN for a function result. Indentation marks a block. Lists use zero-based indices. DIV means whole-number quotient, MOD means remainder. These are conventions for expressing reasoning, not a programming language you must install.",
+        "Learn first, trace a complete example, try guided practice and then attempt a different task. State your assumptions, write your steps, trace a normal and boundary case, and explain the cost or limitation. A saved answer means attempted. A matching executable output checks only the declared tests. Neither reading nor AI feedback demonstrates independent competency.",
+        "Use Assistance for concepts or prerequisite help whenever you are practising. Task-specific hints and references require an attempt. After viewing a reference, close it, reconstruct your answer and return to a changed problem later. Controlled checkpoints have platform assistance disabled; this is not proctoring. You can report a confusing task without losing your draft."
+      ],
+      "example": {
+        "problem": "A cinema has 6 seats and 4 guests. Return the number of empty seats; inputs are nonnegative and guests do not exceed seats.",
+        "answer": "FUNCTION emptySeats(seats, guests)\n  RETURN seats - guests\nEND FUNCTION",
+        "trace": [
+          "Inputs: seats=6, guests=4.",
+          "Subtract the used seats: 6-4=2.",
+          "Return 2; the original inputs remain unchanged."
+        ],
+        "verify": "With 6 guests return 0; with no guests return 6. Invalid inputs are outside this example contract.",
+        "mistakes": "Do not treat assignment as mathematical equality, or a sample as proof for all inputs.",
+        "tradeoff": "Subtracting is constant work; adding input validation is needed if callers cannot guarantee the contract."
+      },
+      "guided": {
+        "prompt": "A tray holds 8 cups and currently has 3 cups. Complete RETURN capacity ___ used and trace the result.",
+        "scaffold": "RETURN capacity ___ used",
+        "reference": "RETURN capacity - used; 8 - 3 = 5."
+      },
+      "taskIds": [
+        "ie.orientation.task"
+      ]
+    },
+    {
+      "id": "ie.lesson.001",
+      "version": "foundation-slice-1.0.0",
+      "title": "Day 1 — Optional starting-point diagnostic",
+      "objectiveIds": [
+        "ie.lesson.001.objective"
+      ],
+      "prerequisites": "Use Day 0 conventions. Diagnostic is optional.",
+      "minutes": 60,
+      "teach": [
+        "This diagnostic is optional. Choose it if you are unsure which prerequisites need help. Its four original tasks sample counting, strings, debugging and SQL; they do not certify readiness and are not required for this slice to finish. You may skip unfamiliar topics and record that you do not know where to start.",
+        "For an unfamiliar task, identify the input, expected output and a smallest example before choosing a method. A list preserves order and may repeat values. A mapping associates each distinct key with one value. A string is a sequence of characters. A database table is a collection of rows with named columns; SQL is the query language used to retrieve and aggregate them.",
+        "For the diagnostic, attempt first using only what you already know. A response such as “I can trace this example but cannot yet design a general method” is useful self-report. SQL grouping here is an optional baseline probe; this foundation slice does not claim to teach all of SQL. Normal lessons below provide the instruction before required practice."
+      ],
+      "example": {
+        "problem": "Record an attempt to identify whether a room has enough chairs for 3 visitors when it has 5 chairs.",
+        "answer": "Known: 5 chairs, 3 visitors.\nExpected: enough chairs.\nApproach: compare chairs >= visitors.\nUncertainty: what should happen for negative inputs?",
+        "trace": [
+          "State known inputs.",
+          "Compute 5 >= 3: true.",
+          "Record uncertainty separately from the result."
+        ],
+        "verify": "Check equality: 3 chairs and 3 visitors is also enough.",
+        "mistakes": "Do not guess a confidence score from whether a sample looks familiar.",
+        "tradeoff": "A short baseline saves time; it cannot measure all practical engineering skills."
+      },
+      "guided": {
+        "prompt": "For 2 chairs and 4 visitors, write the expected result and one assumption without searching for a solution.",
+        "scaffold": "Expected result: ___\nAssumption: ___",
+        "reference": "Not enough chairs; assume both counts are nonnegative."
+      },
+      "taskIds": [
+        "ie.task.original.001.01",
+        "ie.task.original.001.02",
+        "ie.task.original.001.03",
+        "ie.task.original.001.04"
+      ]
+    },
+    {
+      "id": "ie.lesson.002",
+      "version": "foundation-slice-1.0.0",
+      "title": "Day 2 — Values, expressions and types",
+      "objectiveIds": [
+        "ie.lesson.002.objective"
+      ],
+      "prerequisites": "Review the preceding required lesson if its terms are unfamiliar.",
+      "minutes": 45,
+      "teach": [
+        "A value is a piece of information, such as an integer count or a Boolean decision. A variable names a current value. An expression combines values and operators to compute another value. Units matter: do not subtract rupees from paise or confuse a monthly amount with a total target.",
+        "For nonnegative integers n and positive b, n DIV b counts complete groups, while n MOD b is the leftover. The identity n = b * (n DIV b) + (n MOD b) explains why the remainder is smaller than b. Ceiling division counts groups needed when a partial group still occupies a whole container.",
+        "If a target is zero, zero periods may be needed; a positive target with no positive surplus cannot be reached under the fixed assumptions. Read each task’s assumptions instead of inventing hidden cases. Represent money in integer smallest units when exact whole-unit arithmetic is required; decimal display and arithmetic representation are different choices."
+      ],
+      "example": {
+        "problem": "A bus holds 8 people. How many buses are needed for 19 people, assuming the number of people is nonnegative?",
+        "answer": "full = 19 DIV 8\nleft = 19 MOD 8\nneeded = full\nIF left > 0 THEN needed = needed + 1 END IF\nRETURN needed",
+        "trace": [
+          "19 DIV 8 = 2 complete buses.",
+          "19 MOD 8 = 3 people remain.",
+          "One more bus is needed, so return 3."
+        ],
+        "verify": "For 0 people return 0; for 16 people return 2, not 3.",
+        "mistakes": "Rounding to the nearest integer can leave people behind; blindly adding one overcounts exact divisions.",
+        "tradeoff": "A compact ceiling expression is shorter; quotient plus remainder makes the units and edge cases clearer."
+      },
+      "guided": {
+        "prompt": "A team has 23 badges and packets hold 6 badges. Fill in complete packets and leftover badges.",
+        "scaffold": "full = 23 DIV ___\nleft = 23 MOD ___",
+        "reference": "full=3, left=5; verify 23 = 6*3+5."
+      },
+      "taskIds": [
+        "ie.task.original.002.01",
+        "ie.task.original.002.02",
+        "ie.task.original.002.03"
+      ]
+    },
+    {
+      "id": "ie.lesson.003",
+      "version": "foundation-slice-1.0.0",
+      "title": "Day 3 — Conditions and invariants",
+      "objectiveIds": [
+        "ie.lesson.003.objective"
+      ],
+      "prerequisites": "Review the preceding required lesson if its terms are unfamiliar.",
+      "minutes": 45,
+      "teach": [
+        "A condition is an expression that evaluates to true or false. A branch selects which instructions to execute. AND requires both conditions; OR accepts either. NOT reverses a Boolean. Write parentheses when grouping makes a business rule easier to read.",
+        "An invariant is a property that must remain true, such as available seats never becoming negative. Validate a requested change before changing the state. Put invalid-input guards first so the ordinary path can assume its prerequisites. Boundary values, such as equality at a threshold, belong in the tests.",
+        "For ordered categories, test higher thresholds first or define disjoint intervals. Otherwise a broad earlier branch can swallow a later one. Keep output categories explicit: rejected is different from a legitimate numeric zero."
+      ],
+      "example": {
+        "problem": "A wallet starts with a nonnegative balance. A withdrawal must be positive and no greater than the balance. Return the new balance or REJECTED.",
+        "answer": "FUNCTION withdraw(balance, amount)\n  IF amount <= 0 OR amount > balance THEN RETURN REJECTED END IF\n  RETURN balance - amount\nEND FUNCTION",
+        "trace": [
+          "For balance=20 and amount=7, both rejection conditions are false.",
+          "Compute 20-7=13.",
+          "Invariant: the returned balance remains nonnegative."
+        ],
+        "verify": "Test amount=20, amount=21 and amount=0. Only the first is a valid withdrawal.",
+        "mistakes": "Subtracting before checking can temporarily create invalid state; using > instead of >= in the wrong place rejects equality.",
+        "tradeoff": "Guard clauses reduce nesting; several small checks can give more specific feedback than one combined condition."
+      },
+      "guided": {
+        "prompt": "A booking allows positive guests up to available seats. With available=7 and guests=9, fill the rejection condition and explain the unchanged state.",
+        "scaffold": "IF guests <= 0 OR ___ THEN RETURN REJECTED END IF",
+        "reference": "guests > available; reject 9 > 7 and retain 7 available seats."
+      },
+      "taskIds": [
+        "ie.task.original.003.01",
+        "ie.task.original.003.02",
+        "ie.task.original.003.03"
+      ]
+    },
+    {
+      "id": "ie.lesson.004",
+      "version": "foundation-slice-1.0.0",
+      "title": "Day 4 — Loops and tracing",
+      "objectiveIds": [
+        "ie.lesson.004.objective"
+      ],
+      "prerequisites": "Review the preceding required lesson if its terms are unfamiliar.",
+      "minutes": 45,
+      "teach": [
+        "A loop repeats a block. FOR EACH visits each element of a finite collection. WHILE rechecks a condition before each repetition. Every WHILE loop needs a change that makes the condition eventually false; a trace table exposes a missing update.",
+        "An accumulator carries a partial result from one iteration to the next. Initialize it before the loop. A sum begins at zero, a count begins at zero, and a collected sequence begins empty. State the invariant: after processing the first k inputs, the accumulator summarizes exactly those k inputs.",
+        "A traversal of n items takes work proportional to n when each step takes constant work. Empty collections execute zero iterations. Integer division by ten removes the final decimal digit of a positive integer, but zero needs a separate convention when counting digits."
+      ],
+      "example": {
+        "problem": "Compute the product of positive quantities [2,3,4] without a built-in product function.",
+        "answer": "product = 1\nFOR EACH value IN quantities\n  product = product * value\nEND FOR\nRETURN product",
+        "trace": [
+          "Before the loop: product=1.",
+          "After 2: product=2; after 3: product=6; after 4: product=24.",
+          "Each iteration includes exactly one additional quantity."
+        ],
+        "verify": "One item [5] returns 5. For an empty list the declared empty-product convention returns 1.",
+        "mistakes": "Initializing a product at zero destroys every result. Resetting the accumulator inside the loop loses previous work.",
+        "tradeoff": "One traversal uses constant extra space; storing all intermediate products enables audit traces but uses more space."
+      },
+      "guided": {
+        "prompt": "Track the total length of pieces [3,5,1]. Complete the initialization and update, and show all three partial totals.",
+        "scaffold": "total = ___\nFOR EACH length IN pieces\n  total = ___\nEND FOR",
+        "reference": "Initialize 0, then add length; partial totals are 3,8,9."
+      },
+      "taskIds": [
+        "ie.task.original.004.01",
+        "ie.task.original.004.02",
+        "ie.task.original.004.03"
+      ]
+    },
+    {
+      "id": "ie.lesson.005",
+      "version": "foundation-slice-1.0.0",
+      "title": "Day 5 — Functions and contracts",
+      "objectiveIds": [
+        "ie.lesson.005.objective"
+      ],
+      "prerequisites": "Review the preceding required lesson if its terms are unfamiliar.",
+      "minutes": 45,
+      "teach": [
+        "A function names an operation with inputs and a returned result. Its contract states valid inputs, output meaning and failure behavior. A pure function depends only on its arguments and has no observable state changes, making repeated tests straightforward.",
+        "A precondition is what a caller must establish before calling a function. A postcondition describes what a correct return guarantees. A function that assumes valid inputs may be composed with a separate validator. Keep the distinction between a function returning a value and printing it for display.",
+        "Composition passes the result of one operation into another. Validate first, compute second, and define a clear failure sentinel such as NONE. Separate responsibilities can improve reuse, but too many tiny functions without useful contracts can make an otherwise simple computation harder to follow."
+      ],
+      "example": {
+        "problem": "Write a pure function that returns the fare for a nonnegative number of rides at an integer price per ride, rejecting negative inputs.",
+        "answer": "FUNCTION valid(rides, price)\n  RETURN rides >= 0 AND price >= 0\nEND FUNCTION\nFUNCTION fare(rides, price)\n  IF NOT valid(rides, price) THEN RETURN NONE END IF\n  RETURN rides * price\nEND FUNCTION",
+        "trace": [
+          "fare(3,12) first checks both nonnegative inputs.",
+          "The validator returns true, so compute 36.",
+          "fare(-1,12) returns NONE without computing a valid fare."
+        ],
+        "verify": "Test zero rides, zero price and a negative input. The caller receives a result, not merely a printed line.",
+        "mistakes": "Do not confuse a precondition with an input that the function itself promises to validate.",
+        "tradeoff": "Keeping validation separate supports reuse; a single guarded function is enough when the validator has no other role."
+      },
+      "guided": {
+        "prompt": "Define validDays(days) for nonnegative integer days, then use it to return days*24 or NONE.",
+        "scaffold": "FUNCTION hours(days)\n  IF NOT validDays(days) THEN RETURN ___ END IF\n  RETURN ___\nEND FUNCTION",
+        "reference": "Return NONE for invalid days; otherwise return days*24."
+      },
+      "taskIds": [
+        "ie.task.original.005.01",
+        "ie.task.original.005.02",
+        "ie.task.original.005.03"
+      ]
+    },
+    {
+      "id": "ie.lesson.006",
+      "version": "foundation-slice-1.0.0",
+      "title": "Day 6 — Lists and strings",
+      "objectiveIds": [
+        "ie.lesson.006.objective"
+      ],
+      "prerequisites": "Review the preceding required lesson if its terms are unfamiliar.",
+      "minutes": 45,
+      "teach": [
+        "A list is an ordered sequence of values; a string is an ordered sequence of characters. For length n with zero-based indexing, valid indices run from 0 through n-1. The final index is not n. An empty sequence has no valid index, so handle emptiness before modulo or direct access.",
+        "To build a filtered sequence, start an empty output, visit inputs in order and append only matching values. This preserves relative order. Creating a new output avoids changing the caller’s input; changing the original may save memory but needs a different contract.",
+        "Rotation moves elements around a circular sequence. For a nonempty sequence, shifts that differ by its length have the same effect, so reduce k with MOD n. Explain which direction you mean and trace one complete example; words like “shift” alone are ambiguous."
+      ],
+      "example": {
+        "problem": "Return the even values from [5,2,8,3] in their original order, without modifying the input.",
+        "answer": "output = []\nFOR EACH value IN values\n  IF value MOD 2 = 0 THEN APPEND value TO output END IF\nEND FOR\nRETURN output",
+        "trace": [
+          "5 is odd, so output remains empty.",
+          "Append 2 and then 8.",
+          "Skip 3; return [2,8]."
+        ],
+        "verify": "Empty input returns []; [2,2] keeps both copies and their order.",
+        "mistakes": "A set would lose duplicate counts and may not preserve the required sequence order.",
+        "tradeoff": "A new list uses space proportional to the matches; an in-place filter changes the caller’s data."
+      },
+      "guided": {
+        "prompt": "Collect digits from the string “a1b2” in order. Write the output and the membership test you would use.",
+        "scaffold": "IF character IN \"0123456789\" THEN ___",
+        "reference": "Append the character; output is \"12\"."
+      },
+      "taskIds": [
+        "ie.task.original.006.01",
+        "ie.task.original.006.02",
+        "ie.task.original.006.03"
+      ]
+    },
+    {
+      "id": "ie.lesson.007",
+      "version": "foundation-slice-1.0.0",
+      "title": "Day 7 — Week 1 comprehension checkpoint",
+      "objectiveIds": [
+        "ie.lesson.007.objective"
+      ],
+      "prerequisites": "Review the preceding required lesson if its terms are unfamiliar.",
+      "minutes": 45,
+      "teach": [
+        "This checkpoint asks you to transfer ideas from Days 2–6. Before starting, revisit integer arithmetic, input guards, accumulators, function results and sequence order. Required tasks below are the three preserved checkpoint problems, not replacements with easier exercises.",
+        "For each task, explain the contract, give a general algorithm, trace at least one normal and one boundary case, and identify a limitation or alternative. Work without platform assistance during the checkpoint. Your answer is saved even when there is no executable evaluator; a submission alone does not establish correctness.",
+        "The following worked example and guided practice are preparation in a different setting. They are available before you begin independent checkpoint mode. Once a checkpoint task is open, return to the lesson to end controlled mode before requesting help; that exposure is then recorded and later practice must be interpreted accordingly."
+      ],
+      "example": {
+        "problem": "Starting with 5 parcels, record the remaining parcels after deliveries [2,1], assuming deliveries are nonnegative and never exceed the remaining count.",
+        "answer": "remaining = start\nrecord = []\nFOR EACH delivered IN deliveries\n  remaining = remaining - delivered\n  APPEND remaining TO record\nEND FOR\nRETURN record",
+        "trace": [
+          "Start with remaining=5 and record=[].",
+          "Deliver 2: remaining=3; record=[3].",
+          "Deliver 1: remaining=2; record=[3,2]."
+        ],
+        "verify": "No deliveries gives an empty record. A final delivery of all remaining parcels appends zero.",
+        "mistakes": "The output is a sequence of intermediate states, not only the final state.",
+        "tradeoff": "Keeping every intermediate result supports traceability but requires space proportional to deliveries."
+      },
+      "guided": {
+        "prompt": "Explain the difference between returning the final occupancy and recording occupancy after every arrival. Trace a room starting at 1 with arrivals [2,3].",
+        "scaffold": "Final: ___\nTrace: ___\nWhy they differ: ___",
+        "reference": "Final occupancy is 6; the trace is [3,6]. The trace preserves intermediate states."
+      },
+      "taskIds": [
+        "ie.task.original.007.01",
+        "ie.task.original.007.02",
+        "ie.task.original.007.03"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "ie.orientation.task",
+      "version": "foundation-slice-1.0.0",
+      "title": "Learning contract",
+      "problem": "Write pseudocode to return the number of unoccupied bicycle stands for capacity 9 and parked bicycles 4. State nonnegative inputs and parked<=capacity; explain a boundary case.",
+      "examples": "9,4 => 5; 9,9 => 0",
+      "format": "pseudocode",
+      "objectiveIds": [
+        "ie.orientation.day0.objective"
+      ],
+      "rubricId": "ie.orientation.task.rubric",
+      "lessonId": "ie.orientation.day0",
+      "preparation": [],
+      "requirement": "required",
+      "policy": "practice",
+      "reference": "RETURN capacity - parked",
+      "hints": [
+        "Subtract occupied from capacity."
+      ],
+      "source": "new orientation task"
+    },
+    {
+      "id": "ie.task.original.001.01",
+      "version": "foundation-slice-1.0.0",
+      "title": "Frequency counter (15 min)",
+      "problem": "Count occurrences of each integer in a list. Return a mapping; empty input returns an empty mapping.",
+      "examples": "[2,4,2,5] → {2:2,4:1,5:1}; [] → {}",
+      "format": "pseudocode",
+      "objectiveIds": [
+        "ie.lesson.001.objective"
+      ],
+      "rubricId": "ie.task.original.001.01.rubric",
+      "lessonId": "ie.lesson.001",
+      "preparation": [],
+      "requirement": "optional",
+      "policy": "controlled",
+      "reference": "counts = empty mapping\nFOR EACH value IN values\n  IF value NOT IN counts THEN SET counts[value] TO 0 END IF\n  SET counts[value] TO counts[value] + 1\nEND FOR\nRETURN counts",
+      "hints": [
+        "Track one count per distinct value."
+      ],
+      "source": "original task identity and problem retained"
+    },
+    {
+      "id": "ie.task.original.001.02",
+      "version": "foundation-slice-1.0.0",
+      "title": "Palindrome (15 min)",
+      "problem": "Determine whether a lowercase string reads identically backwards. Empty string is valid.",
+      "examples": "level → true; apple → false; empty → true",
+      "format": "pseudocode",
+      "objectiveIds": [
+        "ie.lesson.001.objective"
+      ],
+      "rubricId": "ie.task.original.001.02.rubric",
+      "lessonId": "ie.lesson.001",
+      "preparation": [],
+      "requirement": "optional",
+      "policy": "controlled",
+      "reference": "left = 0\nright = LENGTH(text) - 1\nWHILE left < right\n  IF text[left] != text[right] THEN RETURN false END IF\n  left = left + 1\n  right = right - 1\nEND WHILE\nRETURN true",
+      "hints": [
+        "Compare opposite ends."
+      ],
+      "source": "original task identity and problem retained"
+    },
+    {
+      "id": "ie.task.original.001.03",
+      "version": "foundation-slice-1.0.0",
+      "title": "Debugging (15 min)",
+      "problem": "A loop visits indices 0 through n−2 of a list of length n. Explain the missing element and correct the bound.",
+      "examples": "n=3: visits 0,1; should visit 0,1,2",
+      "format": "pseudocode",
+      "objectiveIds": [
+        "ie.lesson.001.objective"
+      ],
+      "rubricId": "ie.task.original.001.03.rubric",
+      "lessonId": "ie.lesson.001",
+      "preparation": [],
+      "requirement": "optional",
+      "policy": "controlled",
+      "reference": "The final valid index is n - 1. A loop visiting 0 through n - 2 misses that index. Use FOR index FROM 0 THROUGH n - 1. An exclusive upper-bound loop instead uses upper bound n.",
+      "hints": [
+        "The upper bound of range is excluded."
+      ],
+      "source": "original task identity and problem retained"
+    },
+    {
+      "id": "ie.task.original.001.04",
+      "version": "foundation-slice-1.0.0",
+      "title": "SQL grouping (15 min)",
+      "problem": "Given expenses(category, amount), return total amount per category.",
+      "examples": "food 10, travel 20, food 5 → food 15, travel 20",
+      "format": "sql",
+      "objectiveIds": [
+        "ie.lesson.001.objective"
+      ],
+      "rubricId": "ie.task.original.001.04.rubric",
+      "lessonId": "ie.lesson.001",
+      "preparation": [],
+      "requirement": "optional",
+      "policy": "controlled",
+      "reference": "SELECT category, SUM(amount) FROM expenses GROUP BY category;",
+      "hints": [
+        "Group rows by category."
+      ],
+      "source": "original task identity and problem retained"
+    },
+    {
+      "id": "ie.task.original.002.01",
+      "version": "foundation-slice-1.0.0",
+      "title": "Similar: savings timeline",
+      "problem": "Income 12000, expenses 7000, target 12001. Compute surplus and whole months required. Assume positive surplus.",
+      "examples": "5000; 3 months",
+      "format": "pseudocode",
+      "objectiveIds": [
+        "ie.lesson.002.objective"
+      ],
+      "rubricId": "ie.task.original.002.01.rubric",
+      "lessonId": "ie.lesson.002",
+      "preparation": [
+        "ie.lesson.002"
+      ],
+      "requirement": "required",
+      "policy": "practice",
+      "reference": "surplus = 12000 - 7000\nmonths = 12001 DIV surplus\nIF 12001 MOD surplus > 0 THEN months = months + 1 END IF\nRETURN surplus, months\nTrace: surplus=5000; 2 full periods plus a partial period => 3 months.",
+      "hints": [
+        "Round upward, not to nearest."
+      ],
+      "source": "original task identity and problem retained"
+    },
+    {
+      "id": "ie.task.original.002.02",
+      "version": "foundation-slice-1.0.0",
+      "title": "Variation: packing",
+      "problem": "Pack n items into boxes holding b items. n≥0, b>0. Return full boxes and leftover items.",
+      "examples": "17,5 → 3,2; 0,5 → 0,0",
+      "format": "pseudocode",
+      "objectiveIds": [
+        "ie.lesson.002.objective"
+      ],
+      "rubricId": "ie.task.original.002.02.rubric",
+      "lessonId": "ie.lesson.002",
+      "preparation": [
+        "ie.lesson.002"
+      ],
+      "requirement": "required",
+      "policy": "practice",
+      "reference": "full = n DIV b\nleft = n MOD b\nRETURN full, left\nThe contract guarantees n >= 0 and b > 0.",
+      "hints": [
+        "Use quotient and remainder."
+      ],
+      "source": "original task identity and problem retained"
+    },
+    {
+      "id": "ie.task.original.002.03",
+      "version": "foundation-slice-1.0.0",
+      "title": "Application: money conversion",
+      "problem": "Given nonnegative integer paise, produce rupees and remaining paise.",
+      "examples": "12345 → 123 rupees,45 paise; 99 → 0,99",
+      "format": "pseudocode",
+      "objectiveIds": [
+        "ie.lesson.002.objective"
+      ],
+      "rubricId": "ie.task.original.002.03.rubric",
+      "lessonId": "ie.lesson.002",
+      "preparation": [
+        "ie.lesson.002"
+      ],
+      "requirement": "required",
+      "policy": "practice",
+      "reference": "rupees = paise DIV 100\nremainder = paise MOD 100\nRETURN rupees, remainder",
+      "hints": [
+        "One rupee contains 100 paise."
+      ],
+      "source": "original task identity and problem retained"
+    },
+    {
+      "id": "ie.task.original.003.01",
+      "version": "foundation-slice-1.0.0",
+      "title": "Similar: stock reservation",
+      "problem": "Given stock and requested quantity, reject nonpositive quantity or quantity greater than stock; otherwise return remaining stock.",
+      "examples": "5,5 → 0; 5,6 → rejected; 5,0 → rejected",
+      "format": "pseudocode",
+      "objectiveIds": [
+        "ie.lesson.003.objective"
+      ],
+      "rubricId": "ie.task.original.003.01.rubric",
+      "lessonId": "ie.lesson.003",
+      "preparation": [
+        "ie.lesson.003"
+      ],
+      "requirement": "required",
+      "policy": "practice",
+      "reference": "IF quantity <= 0 OR quantity > stock THEN RETURN REJECTED END IF\nRETURN stock - quantity",
+      "hints": [
+        "Validate before subtracting."
+      ],
+      "source": "original task identity and problem retained"
+    },
+    {
+      "id": "ie.task.original.003.02",
+      "version": "foundation-slice-1.0.0",
+      "title": "Variation: grade bands",
+      "problem": "For integer marks 0–100 return A for ≥80, B for ≥60, C for ≥40, otherwise F. Reject invalid marks.",
+      "examples": "80→A; 59→C; 101→invalid",
+      "format": "pseudocode",
+      "objectiveIds": [
+        "ie.lesson.003.objective"
+      ],
+      "rubricId": "ie.task.original.003.02.rubric",
+      "lessonId": "ie.lesson.003",
+      "preparation": [
+        "ie.lesson.003"
+      ],
+      "requirement": "required",
+      "policy": "practice",
+      "reference": "IF marks < 0 OR marks > 100 THEN RETURN INVALID END IF\nIF marks >= 80 THEN RETURN A END IF\nIF marks >= 60 THEN RETURN B END IF\nIF marks >= 40 THEN RETURN C END IF\nRETURN F",
+      "hints": [
+        "Check higher thresholds first."
+      ],
+      "source": "original task identity and problem retained"
+    },
+    {
+      "id": "ie.task.original.003.03",
+      "version": "foundation-slice-1.0.0",
+      "title": "Application: shipping",
+      "problem": "Order total nonnegative; free shipping at ≥500, otherwise 50; members receive free shipping at ≥300. Return fee.",
+      "examples": "member,300→0; nonmember,300→50",
+      "format": "pseudocode",
+      "objectiveIds": [
+        "ie.lesson.003.objective"
+      ],
+      "rubricId": "ie.task.original.003.03.rubric",
+      "lessonId": "ie.lesson.003",
+      "preparation": [
+        "ie.lesson.003"
+      ],
+      "requirement": "required",
+      "policy": "practice",
+      "reference": "IF total >= 500 OR (member AND total >= 300) THEN RETURN 0 END IF\nRETURN 50",
+      "hints": [
+        "Combine two free-shipping conditions."
+      ],
+      "source": "original task identity and problem retained"
+    },
+    {
+      "id": "ie.task.original.004.01",
+      "version": "foundation-slice-1.0.0",
+      "title": "Similar: sum sales",
+      "problem": "Sum a list of nonnegative sales without sum().",
+      "examples": "[4,8,2]→14; []→0",
+      "format": "pseudocode",
+      "objectiveIds": [
+        "ie.lesson.004.objective"
+      ],
+      "rubricId": "ie.task.original.004.01.rubric",
+      "lessonId": "ie.lesson.004",
+      "preparation": [
+        "ie.lesson.004"
+      ],
+      "requirement": "required",
+      "policy": "practice",
+      "reference": "total = 0\nFOR EACH sale IN sales\n  total = total + sale\nEND FOR\nRETURN total",
+      "hints": [
+        "Initialize before iteration."
+      ],
+      "source": "original task identity and problem retained"
+    },
+    {
+      "id": "ie.task.original.004.02",
+      "version": "foundation-slice-1.0.0",
+      "title": "Variation: count expensive items",
+      "problem": "Count expenses strictly above 200 and compute their total.",
+      "examples": "[100,250,200,450]→2,700",
+      "format": "pseudocode",
+      "objectiveIds": [
+        "ie.lesson.004.objective"
+      ],
+      "rubricId": "ie.task.original.004.02.rubric",
+      "lessonId": "ie.lesson.004",
+      "preparation": [
+        "ie.lesson.004"
+      ],
+      "requirement": "required",
+      "policy": "practice",
+      "reference": "count = 0\ntotal = 0\nFOR EACH expense IN expenses\n  IF expense > 200 THEN\n    count = count + 1\n    total = total + expense\n  END IF\nEND FOR\nRETURN count, total",
+      "hints": [
+        "Maintain two accumulators."
+      ],
+      "source": "original task identity and problem retained"
+    },
+    {
+      "id": "ie.task.original.004.03",
+      "version": "foundation-slice-1.0.0",
+      "title": "Application: digit count",
+      "problem": "Count decimal digits of a nonnegative integer using repeated integer division; zero has one digit.",
+      "examples": "1200→4; 0→1",
+      "format": "pseudocode",
+      "objectiveIds": [
+        "ie.lesson.004.objective"
+      ],
+      "rubricId": "ie.task.original.004.03.rubric",
+      "lessonId": "ie.lesson.004",
+      "preparation": [
+        "ie.lesson.004"
+      ],
+      "requirement": "required",
+      "policy": "practice",
+      "reference": "IF n = 0 THEN RETURN 1 END IF\ncount = 0\nWHILE n > 0\n  count = count + 1\n  n = n DIV 10\nEND WHILE\nRETURN count",
+      "hints": [
+        "Divide by ten each iteration."
+      ],
+      "source": "original task identity and problem retained"
+    },
+    {
+      "id": "ie.task.original.005.01",
+      "version": "foundation-slice-1.0.0",
+      "title": "Similar: remaining stock",
+      "problem": "Write a pure function taking stock and sold quantity; valid inputs satisfy 0≤sold≤stock. Return remaining stock.",
+      "examples": "(9,4) → 5; (4,4) → 0",
+      "format": "pseudocode",
+      "objectiveIds": [
+        "ie.lesson.005.objective"
+      ],
+      "rubricId": "ie.task.original.005.01.rubric",
+      "lessonId": "ie.lesson.005",
+      "preparation": [
+        "ie.lesson.005"
+      ],
+      "requirement": "required",
+      "policy": "practice",
+      "reference": "FUNCTION remaining(stock, sold)\n  RETURN stock - sold\nEND FUNCTION",
+      "hints": [
+        "Return the difference."
+      ],
+      "source": "original task identity and problem retained"
+    },
+    {
+      "id": "ie.task.original.005.02",
+      "version": "foundation-slice-1.0.0",
+      "title": "Variation: validation",
+      "problem": "Write a separate function that returns whether a sale is valid; reject negative stock or quantity.",
+      "examples": "(5,6) → False; (5,0) → True",
+      "format": "pseudocode",
+      "objectiveIds": [
+        "ie.lesson.005.objective"
+      ],
+      "rubricId": "ie.task.original.005.02.rubric",
+      "lessonId": "ie.lesson.005",
+      "preparation": [
+        "ie.lesson.005"
+      ],
+      "requirement": "required",
+      "policy": "practice",
+      "reference": "FUNCTION valid(stock, sold)\n  RETURN stock >= 0 AND sold >= 0 AND sold <= stock\nEND FUNCTION",
+      "hints": [
+        "Combine comparisons."
+      ],
+      "source": "original task identity and problem retained"
+    },
+    {
+      "id": "ie.task.original.005.03",
+      "version": "foundation-slice-1.0.0",
+      "title": "Application: compose",
+      "problem": "Combine both functions into a sale function returning None for invalid inputs.",
+      "examples": "(5,6) → None; (5,2) → 3",
+      "format": "pseudocode",
+      "objectiveIds": [
+        "ie.lesson.005.objective"
+      ],
+      "rubricId": "ie.task.original.005.03.rubric",
+      "lessonId": "ie.lesson.005",
+      "preparation": [
+        "ie.lesson.005"
+      ],
+      "requirement": "required",
+      "policy": "practice",
+      "reference": "FUNCTION sale(stock, sold)\n  IF NOT valid(stock, sold) THEN RETURN NONE END IF\n  RETURN remaining(stock, sold)\nEND FUNCTION",
+      "hints": [
+        "Call validation first."
+      ],
+      "source": "original task identity and problem retained"
+    },
+    {
+      "id": "ie.task.original.006.01",
+      "version": "foundation-slice-1.0.0",
+      "title": "Similar: reverse",
+      "problem": "Return a reversed copy of a list without slicing or reverse.",
+      "examples": "[1,2,3] → [3,2,1]; [] → []",
+      "format": "pseudocode",
+      "objectiveIds": [
+        "ie.lesson.006.objective"
+      ],
+      "rubricId": "ie.task.original.006.01.rubric",
+      "lessonId": "ie.lesson.006",
+      "preparation": [
+        "ie.lesson.006"
+      ],
+      "requirement": "required",
+      "policy": "practice",
+      "reference": "output = []\ni = LENGTH(values) - 1\nWHILE i >= 0\n  APPEND values[i] TO output\n  i = i - 1\nEND WHILE\nRETURN output",
+      "hints": [
+        "Visit indices from len(a)-1 down to 0."
+      ],
+      "source": "original task identity and problem retained"
+    },
+    {
+      "id": "ie.task.original.006.02",
+      "version": "foundation-slice-1.0.0",
+      "title": "Variation: vowels",
+      "problem": "Count lowercase vowels in a string.",
+      "examples": "\"banana\" → 3; \"\" → 0",
+      "format": "pseudocode",
+      "objectiveIds": [
+        "ie.lesson.006.objective"
+      ],
+      "rubricId": "ie.task.original.006.02.rubric",
+      "lessonId": "ie.lesson.006",
+      "preparation": [
+        "ie.lesson.006"
+      ],
+      "requirement": "required",
+      "policy": "practice",
+      "reference": "count = 0\nFOR EACH character IN text\n  IF character IN \"aeiou\" THEN count = count + 1 END IF\nEND FOR\nRETURN count",
+      "hints": [
+        "Use membership in a string."
+      ],
+      "source": "original task identity and problem retained"
+    },
+    {
+      "id": "ie.task.original.006.03",
+      "version": "foundation-slice-1.0.0",
+      "title": "Application: rotation",
+      "problem": "Return a list rotated right by nonnegative k, handling empty lists.",
+      "examples": "[1,2,3],4 → [3,1,2]; [],2 → []",
+      "format": "pseudocode",
+      "objectiveIds": [
+        "ie.lesson.006.objective"
+      ],
+      "rubricId": "ie.task.original.006.03.rubric",
+      "lessonId": "ie.lesson.006",
+      "preparation": [
+        "ie.lesson.006"
+      ],
+      "requirement": "required",
+      "policy": "practice",
+      "reference": "IF LENGTH(values) = 0 THEN RETURN [] END IF\nn = LENGTH(values)\nk = k MOD n\noutput = []\nFOR i FROM 0 THROUGH n - 1\n  APPEND values[(i - k + n) MOD n] TO output\nEND FOR\nRETURN output",
+      "hints": [
+        "Reduce k modulo length."
+      ],
+      "source": "original task identity and problem retained"
+    },
+    {
+      "id": "ie.task.original.007.01",
+      "version": "foundation-slice-1.0.0",
+      "title": "Budget",
+      "problem": "Return remaining money or None if income or spending is negative or spending exceeds income.",
+      "examples": "(100,70)→30; (10,11)→None",
+      "format": "pseudocode",
+      "objectiveIds": [
+        "ie.lesson.007.objective"
+      ],
+      "rubricId": "ie.task.original.007.01.rubric",
+      "lessonId": "ie.lesson.007",
+      "preparation": [
+        "ie.lesson.002",
+        "ie.lesson.003",
+        "ie.lesson.004",
+        "ie.lesson.005",
+        "ie.lesson.006",
+        "ie.lesson.007"
+      ],
+      "requirement": "required",
+      "policy": "controlled",
+      "reference": "IF income < 0 OR spending < 0 OR spending > income THEN RETURN NONE END IF\nRETURN income - spending",
+      "hints": [
+        "Review validation after the test."
+      ],
+      "source": "original task identity and problem retained"
+    },
+    {
+      "id": "ie.task.original.007.02",
+      "version": "foundation-slice-1.0.0",
+      "title": "Running balance",
+      "problem": "Given starting balance and signed changes, return the balance after each change.",
+      "examples": "10,[2,-3,4]→[12,9,13]; 10,[]→[]",
+      "format": "pseudocode",
+      "objectiveIds": [
+        "ie.lesson.007.objective"
+      ],
+      "rubricId": "ie.task.original.007.02.rubric",
+      "lessonId": "ie.lesson.007",
+      "preparation": [
+        "ie.lesson.002",
+        "ie.lesson.003",
+        "ie.lesson.004",
+        "ie.lesson.005",
+        "ie.lesson.006",
+        "ie.lesson.007"
+      ],
+      "requirement": "required",
+      "policy": "controlled",
+      "reference": "balance = starting\noutput = []\nFOR EACH change IN changes\n  balance = balance + change\n  APPEND balance TO output\nEND FOR\nRETURN output",
+      "hints": [
+        "Maintain an accumulator."
+      ],
+      "source": "original task identity and problem retained"
+    },
+    {
+      "id": "ie.task.original.007.03",
+      "version": "foundation-slice-1.0.0",
+      "title": "String filter",
+      "problem": "Return lowercase vowels in their original order.",
+      "examples": "\"team\"→\"ea\"; \"xyz\"→\"\"",
+      "format": "pseudocode",
+      "objectiveIds": [
+        "ie.lesson.007.objective"
+      ],
+      "rubricId": "ie.task.original.007.03.rubric",
+      "lessonId": "ie.lesson.007",
+      "preparation": [
+        "ie.lesson.002",
+        "ie.lesson.003",
+        "ie.lesson.004",
+        "ie.lesson.005",
+        "ie.lesson.006",
+        "ie.lesson.007"
+      ],
+      "requirement": "required",
+      "policy": "controlled",
+      "reference": "output = empty string\nFOR EACH character IN text\n  IF character IN \"aeiou\" THEN APPEND character TO output END IF\nEND FOR\nRETURN output",
+      "hints": [
+        "Collect matching characters."
+      ],
+      "source": "original task identity and problem retained"
+    }
+  ],
+  "rubrics": [
+    {
+      "id": "ie.orientation.day0.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "States the task inputs, output and assumptions.",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.lesson.001.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "States the task inputs, output and assumptions.",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.lesson.002.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "States the task inputs, output and assumptions.",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.lesson.003.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "States the task inputs, output and assumptions.",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.lesson.004.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "States the task inputs, output and assumptions.",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.lesson.005.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "States the task inputs, output and assumptions.",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.lesson.006.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "States the task inputs, output and assumptions.",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.lesson.007.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "States the task inputs, output and assumptions.",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.orientation.task.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "Preserves this task contract: Write pseudocode to return the number of unoccupied bicycle stands for capacity 9 and parked bicycles 4. State nonnegative inputs and parked<=capacity; explain a boundary case.",
+        "Explains the declared examples: 9,4 => 5; 9,9 => 0",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.task.original.001.01.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "Preserves this task contract: Count occurrences of each integer in a list. Return a mapping; empty input returns an empty mapping.",
+        "Explains the declared examples: [2,4,2,5] → {2:2,4:1,5:1}; [] → {}",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.task.original.001.02.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "Preserves this task contract: Determine whether a lowercase string reads identically backwards. Empty string is valid.",
+        "Explains the declared examples: level → true; apple → false; empty → true",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.task.original.001.03.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "Preserves this task contract: A loop visits indices 0 through n−2 of a list of length n. Explain the missing element and correct the bound.",
+        "Explains the declared examples: n=3: visits 0,1; should visit 0,1,2",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.task.original.001.04.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "Preserves this task contract: Given expenses(category, amount), return total amount per category.",
+        "Explains the declared examples: food 10, travel 20, food 5 → food 15, travel 20",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.task.original.002.01.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "Preserves this task contract: Income 12000, expenses 7000, target 12001. Compute surplus and whole months required. Assume positive surplus.",
+        "Explains the declared examples: 5000; 3 months",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.task.original.002.02.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "Preserves this task contract: Pack n items into boxes holding b items. n≥0, b>0. Return full boxes and leftover items.",
+        "Explains the declared examples: 17,5 → 3,2; 0,5 → 0,0",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.task.original.002.03.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "Preserves this task contract: Given nonnegative integer paise, produce rupees and remaining paise.",
+        "Explains the declared examples: 12345 → 123 rupees,45 paise; 99 → 0,99",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.task.original.003.01.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "Preserves this task contract: Given stock and requested quantity, reject nonpositive quantity or quantity greater than stock; otherwise return remaining stock.",
+        "Explains the declared examples: 5,5 → 0; 5,6 → rejected; 5,0 → rejected",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.task.original.003.02.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "Preserves this task contract: For integer marks 0–100 return A for ≥80, B for ≥60, C for ≥40, otherwise F. Reject invalid marks.",
+        "Explains the declared examples: 80→A; 59→C; 101→invalid",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.task.original.003.03.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "Preserves this task contract: Order total nonnegative; free shipping at ≥500, otherwise 50; members receive free shipping at ≥300. Return fee.",
+        "Explains the declared examples: member,300→0; nonmember,300→50",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.task.original.004.01.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "Preserves this task contract: Sum a list of nonnegative sales without sum().",
+        "Explains the declared examples: [4,8,2]→14; []→0",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.task.original.004.02.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "Preserves this task contract: Count expenses strictly above 200 and compute their total.",
+        "Explains the declared examples: [100,250,200,450]→2,700",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.task.original.004.03.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "Preserves this task contract: Count decimal digits of a nonnegative integer using repeated integer division; zero has one digit.",
+        "Explains the declared examples: 1200→4; 0→1",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.task.original.005.01.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "Preserves this task contract: Write a pure function taking stock and sold quantity; valid inputs satisfy 0≤sold≤stock. Return remaining stock.",
+        "Explains the declared examples: (9,4) → 5; (4,4) → 0",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.task.original.005.02.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "Preserves this task contract: Write a separate function that returns whether a sale is valid; reject negative stock or quantity.",
+        "Explains the declared examples: (5,6) → False; (5,0) → True",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.task.original.005.03.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "Preserves this task contract: Combine both functions into a sale function returning None for invalid inputs.",
+        "Explains the declared examples: (5,6) → None; (5,2) → 3",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.task.original.006.01.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "Preserves this task contract: Return a reversed copy of a list without slicing or reverse.",
+        "Explains the declared examples: [1,2,3] → [3,2,1]; [] → []",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.task.original.006.02.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "Preserves this task contract: Count lowercase vowels in a string.",
+        "Explains the declared examples: \"banana\" → 3; \"\" → 0",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.task.original.006.03.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "Preserves this task contract: Return a list rotated right by nonnegative k, handling empty lists.",
+        "Explains the declared examples: [1,2,3],4 → [3,1,2]; [],2 → []",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.task.original.007.01.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "Preserves this task contract: Return remaining money or None if income or spending is negative or spending exceeds income.",
+        "Explains the declared examples: (100,70)→30; (10,11)→None",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.task.original.007.02.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "Preserves this task contract: Given starting balance and signed changes, return the balance after each change.",
+        "Explains the declared examples: 10,[2,-3,4]→[12,9,13]; 10,[]→[]",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    },
+    {
+      "id": "ie.task.original.007.03.rubric",
+      "version": "foundation-slice-1.0.0",
+      "criteria": [
+        "Preserves this task contract: Return lowercase vowels in their original order.",
+        "Explains the declared examples: \"team\"→\"ea\"; \"xyz\"→\"\"",
+        "A general algorithm covers the stated cases and preserves the relevant invariant.",
+        "Traces a normal and boundary case against the expected result.",
+        "Explains why the method works and a relevant limitation or alternative."
+      ],
+      "levels": [
+        "Unassessed: no authoritative evaluation is available.",
+        "Developing: a trace or general rule is incomplete or contradicts the task contract.",
+        "Meets task criteria: a reviewer verifies all declared cases, reasoning and constraints.",
+        "Transfer evidence: later solves a changed aligned task without platform help; separate review required."
+      ]
+    }
+  ],
+  "placements": [
+    {
+      "id": "ie.orientation.day0.placement",
+      "kind": "lesson",
+      "targetId": "ie.orientation.day0",
+      "requirement": "required",
+      "why": "Read a contract, trace pseudocode and distinguish an attempt from evidence. This supports your chosen goal by making the next independent task understandable.",
+      "objectiveIds": [
+        "ie.orientation.day0.objective"
+      ]
+    },
+    {
+      "id": "ie.orientation.task.placement",
+      "kind": "practice",
+      "targetId": "ie.orientation.task",
+      "requirement": "required",
+      "why": "Apply the lesson objective to a different input and explain the result; an attempt is not a pass.",
+      "objectiveIds": [
+        "ie.orientation.day0.objective"
+      ]
+    },
+    {
+      "id": "ie.lesson.001.placement",
+      "kind": "lesson",
+      "targetId": "ie.lesson.001",
+      "requirement": "optional",
+      "why": "Record what you can already explain without interpreting uncertainty as failure. This supports your chosen goal by making the next independent task understandable.",
+      "objectiveIds": [
+        "ie.lesson.001.objective"
+      ]
+    },
+    {
+      "id": "ie.task.original.001.01.placement",
+      "kind": "practice",
+      "targetId": "ie.task.original.001.01",
+      "requirement": "optional",
+      "why": "Apply the lesson objective to a different input and explain the result; an attempt is not a pass.",
+      "objectiveIds": [
+        "ie.lesson.001.objective"
+      ]
+    },
+    {
+      "id": "ie.task.original.001.02.placement",
+      "kind": "practice",
+      "targetId": "ie.task.original.001.02",
+      "requirement": "optional",
+      "why": "Apply the lesson objective to a different input and explain the result; an attempt is not a pass.",
+      "objectiveIds": [
+        "ie.lesson.001.objective"
+      ]
+    },
+    {
+      "id": "ie.task.original.001.03.placement",
+      "kind": "practice",
+      "targetId": "ie.task.original.001.03",
+      "requirement": "optional",
+      "why": "Apply the lesson objective to a different input and explain the result; an attempt is not a pass.",
+      "objectiveIds": [
+        "ie.lesson.001.objective"
+      ]
+    },
+    {
+      "id": "ie.task.original.001.04.placement",
+      "kind": "practice",
+      "targetId": "ie.task.original.001.04",
+      "requirement": "optional",
+      "why": "Apply the lesson objective to a different input and explain the result; an attempt is not a pass.",
+      "objectiveIds": [
+        "ie.lesson.001.objective"
+      ]
+    },
+    {
+      "id": "ie.lesson.002.placement",
+      "kind": "lesson",
+      "targetId": "ie.lesson.002",
+      "requirement": "required",
+      "why": "Translate numerical requirements into integer expressions and choose appropriate types. This supports your chosen goal by making the next independent task understandable.",
+      "objectiveIds": [
+        "ie.lesson.002.objective"
+      ]
+    },
+    {
+      "id": "ie.task.original.002.01.placement",
+      "kind": "practice",
+      "targetId": "ie.task.original.002.01",
+      "requirement": "required",
+      "why": "Apply the lesson objective to a different input and explain the result; an attempt is not a pass.",
+      "objectiveIds": [
+        "ie.lesson.002.objective"
+      ]
+    },
+    {
+      "id": "ie.task.original.002.02.placement",
+      "kind": "practice",
+      "targetId": "ie.task.original.002.02",
+      "requirement": "required",
+      "why": "Apply the lesson objective to a different input and explain the result; an attempt is not a pass.",
+      "objectiveIds": [
+        "ie.lesson.002.objective"
+      ]
+    },
+    {
+      "id": "ie.task.original.002.03.placement",
+      "kind": "practice",
+      "targetId": "ie.task.original.002.03",
+      "requirement": "required",
+      "why": "Apply the lesson objective to a different input and explain the result; an attempt is not a pass.",
+      "objectiveIds": [
+        "ie.lesson.002.objective"
+      ]
+    },
+    {
+      "id": "ie.lesson.003.placement",
+      "kind": "lesson",
+      "targetId": "ie.lesson.003",
+      "requirement": "required",
+      "why": "Validate inputs, choose branches and preserve a valid state. This supports your chosen goal by making the next independent task understandable.",
+      "objectiveIds": [
+        "ie.lesson.003.objective"
+      ]
+    },
+    {
+      "id": "ie.task.original.003.01.placement",
+      "kind": "practice",
+      "targetId": "ie.task.original.003.01",
+      "requirement": "required",
+      "why": "Apply the lesson objective to a different input and explain the result; an attempt is not a pass.",
+      "objectiveIds": [
+        "ie.lesson.003.objective"
+      ]
+    },
+    {
+      "id": "ie.task.original.003.02.placement",
+      "kind": "practice",
+      "targetId": "ie.task.original.003.02",
+      "requirement": "required",
+      "why": "Apply the lesson objective to a different input and explain the result; an attempt is not a pass.",
+      "objectiveIds": [
+        "ie.lesson.003.objective"
+      ]
+    },
+    {
+      "id": "ie.task.original.003.03.placement",
+      "kind": "practice",
+      "targetId": "ie.task.original.003.03",
+      "requirement": "required",
+      "why": "Apply the lesson objective to a different input and explain the result; an attempt is not a pass.",
+      "objectiveIds": [
+        "ie.lesson.003.objective"
+      ]
+    },
+    {
+      "id": "ie.lesson.004.placement",
+      "kind": "lesson",
+      "targetId": "ie.lesson.004",
+      "requirement": "required",
+      "why": "Use iteration, accumulators and termination conditions. This supports your chosen goal by making the next independent task understandable.",
+      "objectiveIds": [
+        "ie.lesson.004.objective"
+      ]
+    },
+    {
+      "id": "ie.task.original.004.01.placement",
+      "kind": "practice",
+      "targetId": "ie.task.original.004.01",
+      "requirement": "required",
+      "why": "Apply the lesson objective to a different input and explain the result; an attempt is not a pass.",
+      "objectiveIds": [
+        "ie.lesson.004.objective"
+      ]
+    },
+    {
+      "id": "ie.task.original.004.02.placement",
+      "kind": "practice",
+      "targetId": "ie.task.original.004.02",
+      "requirement": "required",
+      "why": "Apply the lesson objective to a different input and explain the result; an attempt is not a pass.",
+      "objectiveIds": [
+        "ie.lesson.004.objective"
+      ]
+    },
+    {
+      "id": "ie.task.original.004.03.placement",
+      "kind": "practice",
+      "targetId": "ie.task.original.004.03",
+      "requirement": "required",
+      "why": "Apply the lesson objective to a different input and explain the result; an attempt is not a pass.",
+      "objectiveIds": [
+        "ie.lesson.004.objective"
+      ]
+    },
+    {
+      "id": "ie.lesson.005.placement",
+      "kind": "lesson",
+      "targetId": "ie.lesson.005",
+      "requirement": "required",
+      "why": "Define pure functions, validate preconditions and compose small operations. This supports your chosen goal by making the next independent task understandable.",
+      "objectiveIds": [
+        "ie.lesson.005.objective"
+      ]
+    },
+    {
+      "id": "ie.task.original.005.01.placement",
+      "kind": "practice",
+      "targetId": "ie.task.original.005.01",
+      "requirement": "required",
+      "why": "Apply the lesson objective to a different input and explain the result; an attempt is not a pass.",
+      "objectiveIds": [
+        "ie.lesson.005.objective"
+      ]
+    },
+    {
+      "id": "ie.task.original.005.02.placement",
+      "kind": "practice",
+      "targetId": "ie.task.original.005.02",
+      "requirement": "required",
+      "why": "Apply the lesson objective to a different input and explain the result; an attempt is not a pass.",
+      "objectiveIds": [
+        "ie.lesson.005.objective"
+      ]
+    },
+    {
+      "id": "ie.task.original.005.03.placement",
+      "kind": "practice",
+      "targetId": "ie.task.original.005.03",
+      "requirement": "required",
+      "why": "Apply the lesson objective to a different input and explain the result; an attempt is not a pass.",
+      "objectiveIds": [
+        "ie.lesson.005.objective"
+      ]
+    },
+    {
+      "id": "ie.lesson.006.placement",
+      "kind": "lesson",
+      "targetId": "ie.lesson.006",
+      "requirement": "required",
+      "why": "Traverse ordered sequences, create copies and reason about indices. This supports your chosen goal by making the next independent task understandable.",
+      "objectiveIds": [
+        "ie.lesson.006.objective"
+      ]
+    },
+    {
+      "id": "ie.task.original.006.01.placement",
+      "kind": "practice",
+      "targetId": "ie.task.original.006.01",
+      "requirement": "required",
+      "why": "Apply the lesson objective to a different input and explain the result; an attempt is not a pass.",
+      "objectiveIds": [
+        "ie.lesson.006.objective"
+      ]
+    },
+    {
+      "id": "ie.task.original.006.02.placement",
+      "kind": "practice",
+      "targetId": "ie.task.original.006.02",
+      "requirement": "required",
+      "why": "Apply the lesson objective to a different input and explain the result; an attempt is not a pass.",
+      "objectiveIds": [
+        "ie.lesson.006.objective"
+      ]
+    },
+    {
+      "id": "ie.task.original.006.03.placement",
+      "kind": "practice",
+      "targetId": "ie.task.original.006.03",
+      "requirement": "required",
+      "why": "Apply the lesson objective to a different input and explain the result; an attempt is not a pass.",
+      "objectiveIds": [
+        "ie.lesson.006.objective"
+      ]
+    },
+    {
+      "id": "ie.lesson.007.placement",
+      "kind": "lesson",
+      "targetId": "ie.lesson.007",
+      "requirement": "required",
+      "why": "Combine contracts, conditions, iteration and sequence handling independently. This supports your chosen goal by making the next independent task understandable.",
+      "objectiveIds": [
+        "ie.lesson.007.objective"
+      ]
+    },
+    {
+      "id": "ie.task.original.007.01.placement",
+      "kind": "practice",
+      "targetId": "ie.task.original.007.01",
+      "requirement": "required",
+      "why": "Apply the lesson objective to a different input and explain the result; an attempt is not a pass.",
+      "objectiveIds": [
+        "ie.lesson.007.objective"
+      ]
+    },
+    {
+      "id": "ie.task.original.007.02.placement",
+      "kind": "practice",
+      "targetId": "ie.task.original.007.02",
+      "requirement": "required",
+      "why": "Apply the lesson objective to a different input and explain the result; an attempt is not a pass.",
+      "objectiveIds": [
+        "ie.lesson.007.objective"
+      ]
+    },
+    {
+      "id": "ie.task.original.007.03.placement",
+      "kind": "practice",
+      "targetId": "ie.task.original.007.03",
+      "requirement": "required",
+      "why": "Apply the lesson objective to a different input and explain the result; an attempt is not a pass.",
+      "objectiveIds": [
+        "ie.lesson.007.objective"
+      ]
+    }
+  ]
+}

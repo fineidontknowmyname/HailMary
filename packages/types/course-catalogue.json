@@ -1,0 +1,197 @@
+[
+  {
+    "id": "independent-engineer",
+    "title": "Independent Engineer foundation",
+    "category": "Foundation",
+    "prerequisites": "Day 0 orientation",
+    "outcome": "Reason about systems, trace solutions and explain trade-offs.",
+    "status": "preview",
+    "href": "/learn"
+  },
+  {
+    "id": "sql",
+    "title": "SQL foundation",
+    "category": "Foundation",
+    "prerequisites": "Basic tables and browser access",
+    "outcome": "Write and explain queries using guided and independent practice.",
+    "status": "preview",
+    "href": "/learn"
+  },
+  {
+    "id": "python",
+    "title": "Python fundamentals",
+    "category": "Languages",
+    "prerequisites": "No coding experience",
+    "outcome": "Build small programs using functions, collections and debugging.",
+    "status": "planned"
+  },
+  {
+    "id": "java",
+    "title": "Java fundamentals",
+    "category": "Languages",
+    "prerequisites": "Basic programming logic",
+    "outcome": "Use types, classes, collections and exception handling.",
+    "status": "planned"
+  },
+  {
+    "id": "cpp",
+    "title": "C++ fundamentals",
+    "category": "Languages",
+    "prerequisites": "Basic programming logic",
+    "outcome": "Use value semantics, standard containers and memory safely.",
+    "status": "planned"
+  },
+  {
+    "id": "rust",
+    "title": "Rust fundamentals",
+    "category": "Languages",
+    "prerequisites": "Functions, types and basic memory concepts",
+    "outcome": "Apply ownership, borrowing and error handling.",
+    "status": "planned"
+  },
+  {
+    "id": "dsa",
+    "title": "DSA and problem-solving foundations",
+    "category": "Problem solving",
+    "prerequisites": "One programming language",
+    "outcome": "Derive, trace and compare data structures and algorithms.",
+    "status": "planned"
+  },
+  {
+    "id": "competitive-programming",
+    "title": "Competitive programming and interview patterns",
+    "category": "Problem solving",
+    "prerequisites": "DSA fundamentals",
+    "outcome": "Interpret constraints, choose a strategy and test edge cases for HackerRank and LeetCode style problems.",
+    "status": "planned"
+  },
+  {
+    "id": "python-full-stack",
+    "title": "Python Full Stack with bounded Gen AI",
+    "category": "Specializations",
+    "prerequisites": "Python, SQL and web foundations",
+    "outcome": "Authoring preview: Flask/Jinja/SQLite task planner, tests, recovery and bounded optional AI; human review and pilot required.",
+    "status": "preview",
+    "href": "/learn/career"
+  },
+  {
+    "id": "frontend",
+    "title": "Frontend engineering",
+    "category": "Specializations",
+    "prerequisites": "HTML, CSS and JavaScript",
+    "outcome": "Build accessible responsive interfaces.",
+    "status": "planned"
+  },
+  {
+    "id": "backend",
+    "title": "Backend engineering",
+    "category": "Specializations",
+    "prerequisites": "One language, HTTP and SQL",
+    "outcome": "Build authenticated APIs with safe persistence.",
+    "status": "planned"
+  },
+  {
+    "id": "devops",
+    "title": "DevOps and Cloud Engineering",
+    "category": "Specializations",
+    "prerequisites": "Linux and networking; Git; One deployable application",
+    "outcome": "Reproduce a delivery/monitoring workflow and demonstrate incident diagnosis, backup and recovery.",
+    "status": "planned"
+  },
+  {
+    "id": "data-analysis",
+    "title": "Data Analytics",
+    "category": "Specializations",
+    "prerequisites": "SQL; Python fundamentals; Descriptive statistics",
+    "outcome": "Produce a reproducible cleaning, analysis and visualization project with data provenance and explicit uncertainty.",
+    "status": "planned"
+  },
+  {
+    "id": "data-science",
+    "title": "Data Science with Python",
+    "category": "Specializations",
+    "prerequisites": "Python; SQL and data analysis; Probability and statistics",
+    "outcome": "Defend an end-to-end data investigation, feature decisions, validation and limitations.",
+    "status": "planned"
+  },
+  {
+    "id": "genai",
+    "title": "Generative AI Engineering",
+    "category": "Specializations",
+    "prerequisites": "Backend development; Model evaluation; Privacy and authorization",
+    "outcome": "Build and defend an authorized AI workflow with evaluation cases, cost controls, failure behavior and human control.",
+    "status": "planned"
+  },
+  {
+    "id": "security",
+    "title": "Cybersecurity",
+    "category": "Specializations",
+    "prerequisites": "Networking and Linux; Programming and HTTP; Explicit permission for lab targets",
+    "outcome": "Investigate and document defensive controls in authorized disposable labs, including evidence and remediation.",
+    "status": "planned"
+  },
+  {
+    "id": "company-aws",
+    "title": "AWS learning route",
+    "category": "Company routes",
+    "prerequisites": "Cloud and networking basics",
+    "outcome": "Planned HailMary application work around reviewed AWS sections.",
+    "status": "planned"
+  },
+  {
+    "id": "company-microsoft",
+    "title": "Microsoft learning route",
+    "category": "Company routes",
+    "prerequisites": "Programming and cloud basics",
+    "outcome": "Planned application work around reviewed Microsoft sections.",
+    "status": "planned"
+  },
+  {
+    "id": "company-google",
+    "title": "Google learning route",
+    "category": "Company routes",
+    "prerequisites": "Programming and data basics",
+    "outcome": "Planned application work around reviewed Google sections.",
+    "status": "planned"
+  },
+  {
+    "id": "company-ibm",
+    "title": "IBM learning route",
+    "category": "Company routes",
+    "prerequisites": "Basic digital and programming skills",
+    "outcome": "Planned application work around reviewed IBM sections.",
+    "status": "planned"
+  },
+  {
+    "id": "java-full-stack",
+    "category": "Specializations",
+    "title": "Java Full Stack",
+    "prerequisites": "Java fundamentals; HTTP and accessible web UI; SQL and Git",
+    "outcome": "Build and defend an accessible Java-backed application with persistence, identity, tests and recovery.",
+    "status": "planned"
+  },
+  {
+    "id": "mern-full-stack",
+    "category": "Specializations",
+    "title": "MERN Full Stack",
+    "prerequisites": "JavaScript fundamentals; HTTP and accessible web UI; Git and data modeling",
+    "outcome": "Build and defend a MongoDB/Express/React/Node application with ownership, testing and recovery.",
+    "status": "planned"
+  },
+  {
+    "id": "machine-learning",
+    "category": "Specializations",
+    "title": "Machine Learning",
+    "prerequisites": "Python and data analysis; Probability and statistics; Linear algebra",
+    "outcome": "Evaluate models against baselines while checking leakage, validation design, error behavior and reproducibility.",
+    "status": "planned"
+  },
+  {
+    "id": "deep-learning",
+    "category": "Specializations",
+    "title": "Deep Learning",
+    "prerequisites": "Machine learning; Python; Linear algebra and gradients",
+    "outcome": "Train and evaluate a bounded neural-network project with resource, error-analysis and reproducibility evidence.",
+    "status": "planned"
+  }
+]

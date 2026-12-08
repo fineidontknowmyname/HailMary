@@ -27,7 +27,16 @@ const IncubatorPage = lazy(() => import('./pages/IncubatorPage'));
 const PortfolioPage = lazy(() => import('./pages/PortfolioPage'));
 const PublicProfileView = lazy(() => import('./pages/PublicProfileView'));
 const ResumeBuilder = lazy(() => import('./pages/ResumeBuilder'));
-const LearningStudio = lazy(() => import('./pages/LearningStudio'));
+const LearningStudio = lazy(() => import('./pages/LegacyLearningArchive'));
+const ProgrammeStudio = lazy(() => import('./pages/ProgrammeStudio'));
+const CourseBuilder = lazy(() => import('./pages/CourseBuilder'));
+const LearningPlanner = lazy(() => import('./pages/LearningPlanner'));
+const LearningConnections = lazy(() => import('./pages/LearningConnections'));
+const EngineeringCareer = lazy(() => import('./pages/EngineeringCareer'));
+const Specializations = lazy(() => import('./pages/Specializations'));
+const LearningCommunity = lazy(() => import('./pages/LearningCommunity'));
+const LearningPilot = lazy(() => import('./pages/LearningPilot'));
+const LearningReview = lazy(() => import('./pages/LearningReview'));
 
 function RouteFallback() {
   const { theme } = useAppTheme();
@@ -80,7 +89,18 @@ export function AppRouter() {
         <Routes location={location} key={location.pathname}>
 
           <Route element={<DashboardLayout />}>
-            <Route path="/learn" element={<PageWrapper><LearningStudio /></PageWrapper>} />
+            <Route path="/learn" element={<PageWrapper><ProgrammeStudio /></PageWrapper>} />
+            <Route path="/learn/build" element={<PageWrapper><CourseBuilder /></PageWrapper>} />
+            <Route path="/learn/planner" element={<PageWrapper><LearningPlanner /></PageWrapper>} />
+            <Route path="/learn/connections" element={<PageWrapper><LearningConnections /></PageWrapper>} /><Route path="/learn/pilot" element={<PageWrapper><LearningPilot /></PageWrapper>} />
+            <Route path="/learn/career" element={<PageWrapper><EngineeringCareer /></PageWrapper>} />
+            <Route path="/learn/specializations" element={<PageWrapper><Specializations /></PageWrapper>} />
+            <Route path="/learn/community" element={<PageWrapper><LearningCommunity /></PageWrapper>} />
+            <Route path="/learn/review" element={<PageWrapper><LearningReview /></PageWrapper>} />
+            <Route path="/learn/sql-legacy" element={<PageWrapper><LearningStudio /></PageWrapper>} />
+            <Route path="/learn/enrollments/:enrollmentId" element={<PageWrapper><ProgrammeStudio /></PageWrapper>} />
+            <Route path="/learn/enrollments/:enrollmentId/lessons/:lessonId" element={<PageWrapper><ProgrammeStudio /></PageWrapper>} />
+            <Route path="/learn/enrollments/:enrollmentId/lessons/:lessonId/tasks/:taskId" element={<PageWrapper><ProgrammeStudio /></PageWrapper>} />
             {/* ── Dashboard (existing App component) ─────────────── */}
             <Route path="/" element={<PageWrapper><App /></PageWrapper>} />
 

@@ -9,7 +9,7 @@ export interface LearningContent {
   version: string; fixtures: Fixture; lessons: LearningLesson[]; project: LearningTask;
   sources: { title: string; url: string; mapping: string; verification: string; cost: string; credential?: string }[];
 }
-export interface QueryResult { ok: boolean; passed?: boolean; error?: string; preview?: { columns: string[]; rows: (string | number | null)[][] } }
+export interface QueryResult { ok: boolean; passed?: boolean; error?: string; evaluator?:string; preview?: { columns: string[]; rows: (string | number | null)[][] } }
 export interface LearningAttempt {
   id: string; requestId: string; taskId: string; version: string; query: string; reasoning: string; submittedAt: string;
   mode: string; assistance: Record<string, number | boolean>; referencePreviouslyViewed: boolean; result: QueryResult;

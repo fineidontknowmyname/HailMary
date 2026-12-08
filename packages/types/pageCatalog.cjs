@@ -1,4 +1,10 @@
 const PAGES = [
+  ['/learn/community', 'Private Project Community', 'Optional permissioned peer discussion, moderation and ecosystem scope audit.', true],
+  ['/learn/specializations', 'Specialization Backlog', 'Planned courses, shared prerequisites and reviewer release planning.', true],
+  ['/learn/career', 'Engineering & Career Studio', 'Draft Python full-stack instruction, engineering labs and private career planning.', true],
+  ['/learn/pilot', 'Learning Experience Pilot', 'Optional private learner pilot participation and session reports.', true],
+  ['/learn/connections', 'Practice, Labs & Projects', 'Connect assessment follow-ups, practical labs and private course projects.', true],
+  ['/learn/planner', 'Courses & Study Planner', 'Explore course plans, save a wishlist and schedule enrolled learning.', true],
   ['/learn', 'Learning Studio', 'Learn through worked examples, guided practice and independent SQL challenges.', true],
   ['/', 'Library', 'Browse public developer resources, courses, documentation and practice materials.'],
   ['/path', 'Learning Path', 'Organize your next learning steps and review your saved path.', true],
@@ -30,7 +36,11 @@ function portfolioHandle(pathname) {
   return /^[a-z0-9][a-z0-9_-]{2,29}$/i.test(handle) && (explicit || ['legal', 'resources'].includes(handle.toLowerCase()) || !RESERVED_HANDLES.includes(handle.toLowerCase())) ? handle : null;
 }
 function portfolioPath(handle) { return `${RESERVED_HANDLES.includes(handle.toLowerCase()) ? '/u/' : '/'}${encodeURIComponent(handle)}`; }
-function pageForPath(pathname) { return PAGES.find(page => page.path === normalizedPath(pathname)) || null; }
+function pageForPath(pathname) {
+  const path = normalizedPath(pathname);
+  if (path.startsWith('/learn/enrollments/') || ['/learn/sql-legacy','/learn/build','/learn/review'].includes(path)) return { path, title: 'Learning Studio', description: 'Private version-pinned lessons, attempts and learning evidence.', privatePage: true };
+  return PAGES.find(page => page.path === path) || null;
+}
 exports.PAGES = PAGES;
 exports.RESERVED_HANDLES = RESERVED_HANDLES;
 exports.normalizedPath = normalizedPath;

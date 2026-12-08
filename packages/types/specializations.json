@@ -1,0 +1,202 @@
+{
+  "version": "specialization-backlog-1",
+  "demand": {
+    "windowDays": 90,
+    "minimumCount": 5,
+    "meaning": "Distinct accounts currently wishlisting a course in a planner updated within 90 days. This measures intent, not learning outcomes. Small counts are suppressed. Wishlist intent may predate refined course titles; confirm specific demand before choosing an order."
+  },
+  "gates": [
+    {
+      "id": "foundation",
+      "title": "Shared foundation release",
+      "why": "Resolve relevant Phase 4/5/8 content, evaluation, deployment and actual learner acceptance gates."
+    },
+    {
+      "id": "flagship",
+      "title": "Observed flagship outcomes",
+      "why": "Use actual Phase 9 implementation, project-defense and follow-up evidence before expanding delivery."
+    },
+    {
+      "id": "mapping",
+      "title": "Prerequisite and source mapping",
+      "why": "Map required objectives and reusable reviewed modules; record missing prerequisites and source maintenance."
+    },
+    {
+      "id": "teaching",
+      "title": "Teaching review",
+      "why": "Review actual explanations, worked cases, guided practice, workload and accessibility."
+    },
+    {
+      "id": "practice",
+      "title": "Independent practice and feedback",
+      "why": "Review aligned tasks, evaluator or human rubric capacity, failures and fresh independent transfer."
+    },
+    {
+      "id": "project",
+      "title": "Practical project and defense",
+      "why": "Observe reproducible implementation, boundary tests, decisions and a changed-requirement defense."
+    },
+    {
+      "id": "revision",
+      "title": "Revision and continuity",
+      "why": "Validate version-pinned shared evidence, delayed review, recovery and explicit substantial-change previews."
+    },
+    {
+      "id": "affordability",
+      "title": "Affordability and local alternatives",
+      "why": "Separate optional paid services/exams and verify a practical free/local route and setup requirements."
+    },
+    {
+      "id": "learners",
+      "title": "Actual learner validation",
+      "why": "Observe beginners and experienced learners, assistance, time and delayed outcomes; unknown observations stay unknown."
+    },
+    {
+      "id": "maintenance",
+      "title": "Reviewer and maintenance capacity",
+      "why": "Name responsible owners, substantiate available capacity and rehearse ongoing support/freshness/rollback."
+    }
+  ],
+  "courses": [
+    {
+      "id": "java-full-stack",
+      "title": "Java Full Stack",
+      "prerequisites": [
+        "Java fundamentals",
+        "HTTP and accessible web UI",
+        "SQL and Git"
+      ],
+      "shared": [
+        "Git",
+        "SQL",
+        "HTTP and authorization"
+      ],
+      "outcome": "Build and defend an accessible Java-backed application with persistence, identity, tests and recovery."
+    },
+    {
+      "id": "mern-full-stack",
+      "title": "MERN Full Stack",
+      "prerequisites": [
+        "JavaScript fundamentals",
+        "HTTP and accessible web UI",
+        "Git and data modeling"
+      ],
+      "shared": [
+        "Git",
+        "HTTP and authorization",
+        "MongoDB lab"
+      ],
+      "outcome": "Build and defend a MongoDB/Express/React/Node application with ownership, testing and recovery."
+    },
+    {
+      "id": "data-analysis",
+      "title": "Data Analytics",
+      "prerequisites": [
+        "SQL",
+        "Python fundamentals",
+        "Descriptive statistics"
+      ],
+      "shared": [
+        "Python",
+        "SQL",
+        "Git",
+        "Statistics"
+      ],
+      "outcome": "Produce a reproducible cleaning, analysis and visualization project with data provenance and explicit uncertainty."
+    },
+    {
+      "id": "data-science",
+      "title": "Data Science with Python",
+      "prerequisites": [
+        "Python",
+        "SQL and data analysis",
+        "Probability and statistics"
+      ],
+      "shared": [
+        "Python",
+        "SQL",
+        "Git",
+        "Statistics"
+      ],
+      "outcome": "Defend an end-to-end data investigation, feature decisions, validation and limitations."
+    },
+    {
+      "id": "machine-learning",
+      "title": "Machine Learning",
+      "prerequisites": [
+        "Python and data analysis",
+        "Probability and statistics",
+        "Linear algebra"
+      ],
+      "shared": [
+        "Python",
+        "Git",
+        "Statistics",
+        "Data preparation"
+      ],
+      "outcome": "Evaluate models against baselines while checking leakage, validation design, error behavior and reproducibility."
+    },
+    {
+      "id": "deep-learning",
+      "title": "Deep Learning",
+      "prerequisites": [
+        "Machine learning",
+        "Python",
+        "Linear algebra and gradients"
+      ],
+      "shared": [
+        "Python",
+        "Git",
+        "Statistics",
+        "Model evaluation"
+      ],
+      "outcome": "Train and evaluate a bounded neural-network project with resource, error-analysis and reproducibility evidence."
+    },
+    {
+      "id": "genai",
+      "title": "Generative AI Engineering",
+      "prerequisites": [
+        "Backend development",
+        "Model evaluation",
+        "Privacy and authorization"
+      ],
+      "shared": [
+        "Python",
+        "Git",
+        "API boundaries",
+        "Bounded AI evaluation"
+      ],
+      "outcome": "Build and defend an authorized AI workflow with evaluation cases, cost controls, failure behavior and human control."
+    },
+    {
+      "id": "devops",
+      "title": "DevOps and Cloud Engineering",
+      "prerequisites": [
+        "Linux and networking",
+        "Git",
+        "One deployable application"
+      ],
+      "shared": [
+        "Git",
+        "Docker lab",
+        "Testing and recovery"
+      ],
+      "outcome": "Reproduce a delivery/monitoring workflow and demonstrate incident diagnosis, backup and recovery."
+    },
+    {
+      "id": "security",
+      "title": "Cybersecurity",
+      "prerequisites": [
+        "Networking and Linux",
+        "Programming and HTTP",
+        "Explicit permission for lab targets"
+      ],
+      "shared": [
+        "Git",
+        "HTTP and authorization",
+        "Isolated incident labs"
+      ],
+      "outcome": "Investigate and document defensive controls in authorized disposable labs, including evidence and remediation."
+    }
+  ]
+}

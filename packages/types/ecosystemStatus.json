@@ -1,0 +1,17 @@
+{
+ "checkpoint":"2026-12-07",
+ "claim":"Local implementation checkpoint. This is not a live deployment, learning-effectiveness or full-ecosystem release claim.",
+ "pillars":[
+  {"id":"library","title":"Library and resources","href":"/","status":"Local integration; acceptance pending","remaining":"Actual provider/source review, freshness, affordability and deployed checks."},
+  {"id":"path","title":"Learning Path and planner","href":"/learn/planner","status":"Locally verified","remaining":"Real account/device journeys and observed learner validation."},
+  {"id":"studio","title":"Learning Studio and assistance","href":"/learn","status":"Bounded implementation; Phase 4 partial","remaining":"Production evaluator containment and scoped live AI validation. Studio AI remains disabled."},
+  {"id":"foundation","title":"Independent Engineer foundation","href":"/learn","status":"Phase 5 partial; Phase 8 not ready","remaining":"Expand/review 61 source-adapted lessons, human acceptance and actual learner follow-ups."},
+  {"id":"course-maker","title":"Custom courses and provider mappings","href":"/learn/build","status":"Local controls; provider approval pending","remaining":"Actual mapped-source review, responsible reviewers and maintained provider acceptance."},
+  {"id":"log","title":"Mission Log and evidence","href":"/missions","status":"Locally verified","remaining":"Observed deployed continuity, accessibility and retention workflows; activity is not competency."},
+  {"id":"labs","title":"Tutorials, labs and assessments","href":"/learn/connections","status":"Local integration; draft practice","remaining":"Actual human review and observed use of relevant practice/remediation."},
+  {"id":"projects","title":"Incubator, portfolio and resume","href":"/learn/connections","status":"Local private project integration","remaining":"Observed implementation/defense and deployed opt-in publication/privacy checks."},
+  {"id":"career","title":"Flagship and career workflows","href":"/learn/career","status":"Phases 9–10 authoring drafts","remaining":"Human setup/content review and real learner implementation, defense and career-workflow observations. Live opportunity discovery stays disabled."},
+  {"id":"specializations","title":"Further specializations","href":"/learn/specializations","status":"Phase 11 planning; nine courses planned","remaining":"Demand, staffing and actual teaching/project/affordability/learner acceptance for each additional course."},
+  {"id":"community","title":"Optional community","href":"/learn/community","status":"Phase 12 local implementation; paused by default","remaining":"Manual privacy/moderation/accessibility checks, agreed available moderators and operated retention before enabling participation. Peer opinion is not expert verification."}
+ ]
+}

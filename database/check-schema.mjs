@@ -1,0 +1,88 @@
+#!/usr/bin/env node
+// Read-only deployment gate: inspect metadata, never apply migrations or read learner rows.
+import pg from 'pg';
+import dotenv from 'dotenv';
+import { readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
+
+export async function checkSchema(client) {
+  const failures = [];
+  const required = {
+    library: { resources: ['id', 'status', 'type', 'depth', 'submitted_by', 'file_url', 'file_path', 'content_type'], resource_link_reports: ['resource_id', 'reporter_id'] },
+    paths: { user_paths: ['id', 'user_id', 'path_order', 'revision'] },
+    progress: { user_progress: ['resource_id', 'completed_at', 'evidence_type', 'evidence_id'], assessment_attempts: ['id'], assessment_secrets: ['attempt_id'] },
+    sessions: { study_sessions: ['id', 'request_id', 'last_heartbeat_at', 'elapsed_seconds'] },
+    studio: { learning_workspaces: ['user_id', 'state', 'revision'] },
+    programmes: { learning_programme_versions: ['programme_id','version','manifest'], learning_enrollments: ['id','user_id','programme_id','version','state','revision'], learning_attempt_records: ['sequence','enrollment_id','user_id','body'], learning_activity_records: ['enrollment_id','user_id','kind','occurred_at'], learning_task_reports: ['content_version','shared_attempt_id'], learning_action_receipts: ['request_id','fingerprint','response'] },
+    courseBuilder: { learning_review_staff:['user_id','can_author','can_review','active'],learning_course_assets:['kind','status','revision','payload','reviewer_id','reviewed_at'],learning_asset_health:['asset_id','status','checked_at'],learning_course_plans:['user_id','config','preview','revision','enrollment_id'],learning_course_proposals:['user_id','request_id','fingerprint','manifest','applied'],learning_review_audit:['actor_id','asset_id','action'],learning_task_reports:['triage_status','reviewer_note'] },
+    attemptReview: {learning_review_requests:['user_id','attempt_id','enrollment_id','revision','status'],learning_review_decisions:['user_id','request_id','reviewer_id','body','rubric_version']},
+    community: {learning_community_moderators:['user_id','active','confirmed_at','available_until','max_open_rooms'],learning_community_rooms:['owner_id','project_id','snapshot','revision','status','invite_hash'],learning_community_members:['room_id','user_id','role','status'],learning_community_notes:['room_id','author_id','based_on_revision','body','removed_at','hidden'],learning_community_reports:['room_id','note_id','reporter_id','status','moderator_id'],learning_community_receipts:['user_id','request_id','fingerprint','response']},
+    specializations: {learning_specialization_plans:['course_id','revision','state','updated_by'],learning_specialization_history:['course_id','revision','actor_id','state'],learning_specialization_receipts:['actor_id','request_id','fingerprint','response']},
+    career: {learning_career_workspaces:['user_id','revision','state'],learning_career_receipts:['user_id','request_id','fingerprint','response']},
+    pilot: {learning_pilot_consents:['user_id','protocol','consent_at','withdrawn_at','share'],learning_pilot_observations:['user_id','consent_id','origin','eligible_delayed','shared'],learning_pilot_reviews:['observation_id','user_id','reviewer_id','observed','rubric'],learning_pilot_receipts:['user_id','request_id','fingerprint','response']},
+    connections: {learning_project_links:['project_id','user_id','enrollment_id','source','state','revision','shared_revision'],learning_project_history:['project_id','user_id','revision','state'],learning_project_reviews:['project_id','user_id','revision','reviewer_id','verdict'],learning_remediations:['user_id','assessment_id','practice_task','fresh_task','enrollment_id'],learning_connection_receipts:['user_id','request_id','fingerprint','response']},
+    visits: {learning_visit_checkpoints:['user_id','snapshot'],learning_visit_receipts:['user_id','request_id','response']},
+    planner: {learning_planners:['user_id','revision','state'],learning_planner_receipts:['user_id','request_id','fingerprint','response']},
+    recordImport: {learning_record_imports:['user_id','enrollment_id','request_id','raw']},
+    publication: { public_profiles: ['username'], public_projects: ['id'] },
+  };
+  await client.query('BEGIN READ ONLY');
+  try {
+    const { rows } = await client.query("SELECT table_name,column_name FROM information_schema.columns WHERE table_schema='public'");
+    const columns = new Set(rows.map(r => `${r.table_name}.${r.column_name}`));
+    for (const [feature, tables] of Object.entries(required)) for (const [table, names] of Object.entries(tables)) {
+      for (const name of names) if (!columns.has(`${table}.${name}`)) failures.push(`${feature}: missing ${table}.${name}`);
+    }
+    const ledger = await client.query("SELECT relrowsecurity FROM pg_class WHERE oid=to_regclass('public.schema_migrations')");
+    if (!ledger.rowCount) failures.push('deployment: migration ledger missing');
+    else {
+      if (!ledger.rows[0].relrowsecurity) failures.push('deployment: migration ledger RLS disabled');
+      const grants = await client.query("SELECT has_table_privilege('anon','public.schema_migrations','SELECT,INSERT,UPDATE,DELETE') OR has_table_privilege('authenticated','public.schema_migrations','SELECT,INSERT,UPDATE,DELETE') AS exposed");
+      if (grants.rows[0].exposed) failures.push('deployment: migration ledger exposed to browser roles');
+      const applied = new Set((await client.query('SELECT version FROM public.schema_migrations')).rows.map(r => r.version));
+      for (const file of readdirSync(new URL('./migrations/', import.meta.url)).filter(f => f.endsWith('.sql'))) if (!applied.has(file)) failures.push(`deployment: pending ${file}`);
+    }
+    const rpc = await client.query("SELECT to_regprocedure('public.set_resource_completion(uuid,uuid,boolean)') AS completion,to_regprocedure('public.save_learning_workspace(uuid,bigint,jsonb)') AS workspace");
+    if (!rpc.rows[0].completion) failures.push('progress: completion function missing');
+    if (!rpc.rows[0].workspace) failures.push('studio: workspace function missing');
+    for (const [feature, signature] of [['progress', rpc.rows[0].completion], ['studio', rpc.rows[0].workspace]]) {
+      if (!signature) continue;
+      const permissions = await client.query("SELECT has_function_privilege('anon',$1,'EXECUTE') OR has_function_privilege('authenticated',$1,'EXECUTE') AS exposed, has_function_privilege('service_role',$1,'EXECUTE') AS service", [signature]);
+      if (permissions.rows[0].exposed || !permissions.rows[0].service) failures.push(`${feature}: RPC execution grants need correction`);
+    }
+    for (const table of ['user_paths', 'user_progress', 'learning_workspaces','learning_programme_versions','learning_enrollments','learning_attempt_records','learning_activity_records','learning_task_reports','learning_action_receipts','learning_review_staff','learning_course_assets','learning_asset_health','learning_course_plans','learning_course_proposals','learning_review_audit','learning_review_requests','learning_review_decisions','learning_record_imports','learning_planners','learning_planner_receipts','learning_visit_checkpoints','learning_visit_receipts','learning_project_links','learning_project_history','learning_project_reviews','learning_remediations','learning_connection_receipts','learning_pilot_consents','learning_pilot_observations','learning_pilot_reviews','learning_pilot_receipts','learning_career_workspaces','learning_career_receipts','learning_specialization_plans','learning_specialization_history','learning_specialization_receipts','learning_community_moderators','learning_community_rooms','learning_community_members','learning_community_notes','learning_community_reports','learning_community_receipts']) {
+      const result = await client.query('SELECT relrowsecurity FROM pg_class WHERE oid=to_regclass($1)', [`public.${table}`]);
+      if (result.rowCount && !result.rows[0].relrowsecurity) failures.push(`privacy: ${table} RLS disabled`);
+    }
+    const trigger = await client.query("SELECT 1 FROM pg_trigger WHERE tgrelid=to_regclass('public.user_paths') AND tgname='user_paths_revision' AND tgenabled='O' AND NOT tgisinternal");
+    if (!trigger.rowCount) failures.push('paths: revision trigger missing or disabled');
+    for (const signature of ['public.community_available()','public.community_snapshot(uuid,uuid,bigint,jsonb,text)','public.community_action(uuid,uuid,text,text,jsonb)','public.community_view(uuid)','public.community_queue(uuid)','public.community_retention()','public.specialization_demand(uuid)','public.specialization_plan_save(uuid,text,bigint,uuid,text,jsonb)','public.save_learning_career(uuid,bigint,uuid,text,jsonb)','public.enroll_learning_programme(uuid,text,text,jsonb)','public.save_programme_action(uuid,uuid,bigint,uuid,text,jsonb,text,text,jsonb,jsonb,jsonb,boolean)','public.learning_timeline(uuid,timestamp with time zone,text,integer)','public.transition_course_asset(uuid,uuid,integer,text,jsonb,text,boolean)','public.apply_course_proposal(uuid,uuid,boolean)','public.learning_attempt_review(uuid,uuid,text,jsonb)','public.learning_pilot_action(uuid,uuid,text,text,jsonb)','public.learning_connection_action(uuid,uuid,text,text,jsonb)','public.record_learning_visit(uuid,uuid,jsonb)','public.save_learning_planner(uuid,bigint,uuid,text,jsonb)','public.export_learning_programme(uuid,uuid)','public.apply_learning_record_import(uuid,uuid,bigint,uuid,text,jsonb,jsonb,uuid,jsonb)']) {
+      const result=await client.query('SELECT to_regprocedure($1) AS rpc',[signature]);
+      if (!result.rows[0].rpc) { failures.push(`programmes: missing ${signature}`); continue; }
+      const grants=await client.query("SELECT has_function_privilege('anon',$1,'EXECUTE') OR has_function_privilege('authenticated',$1,'EXECUTE') AS exposed,has_function_privilege('service_role',$1,'EXECUTE') AS service",[signature]);
+      if (grants.rows[0].exposed || !grants.rows[0].service) failures.push('programmes: RPC execution grants need correction');
+    }
+    if(columns.has('learning_course_proposals.manifest')){
+      const result=await client.query("SELECT has_column_privilege('authenticated','public.learning_course_proposals','manifest','SELECT') OR has_column_privilege('anon','public.learning_course_proposals','manifest','SELECT') AS exposed");
+      if(result.rows[0].exposed)failures.push('courseBuilder: private grading manifest exposed through proposal column grants');
+    }
+    return failures;
+  } finally { await client.query('ROLLBACK'); }
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  dotenv.config({ path: fileURLToPath(new URL('../.env', import.meta.url)), quiet: true });
+  dotenv.config({ path: fileURLToPath(new URL('../apps/api/.env', import.meta.url)), quiet: true });
+  if (!process.env.DATABASE_URL) { console.error('DATABASE_URL is required for the read-only schema check.'); process.exitCode = 1; }
+  else {
+    const client = new pg.Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 10000, statement_timeout: 10000 });
+    try {
+      await client.connect();
+      const failures = await checkSchema(client);
+      if (failures.length) { console.error(failures.join('\n')); process.exitCode = 1; }
+      else console.log('Required learning schema capabilities and migration ledger checks passed.');
+    } catch (error) { console.error(`Schema check could not complete (${error.code || 'connection/check error'}).`); process.exitCode = 1; }
+    finally { await client.end(); }
+  }
+}

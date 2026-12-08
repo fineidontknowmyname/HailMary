@@ -21,6 +21,15 @@ import knowledgeRoutes from './routes/knowledge.routes';
 import recommendationsRoutes from './routes/recommendations.routes';
 import pathsRoutes from './routes/paths.routes';
 import learningRoutes from './routes/learning.routes';
+import programmesRoutes from './routes/programmes.routes';
+import courseBuilderRoutes from './routes/courseBuilder.routes';
+import learningPlannerRoutes from './routes/learningPlanner.routes';
+import learningConnectionsRoutes from './routes/learningConnections.routes';
+import careerRoutes from './routes/career.routes';
+import specializationsRoutes from './routes/specializations.routes';
+import communityRoutes from './routes/community.routes';
+import learningPilotRoutes from './routes/learningPilot.routes';
+import learningReviewsRoutes from './routes/learningReviews.routes';
 
 
 const app = express();
@@ -42,6 +51,9 @@ app.use(cors({
   credentials: true
 }));
 
+app.use('/api/course-builder/review/sources',express.json({limit:'2mb'}));
+app.use('/api/programmes/:id/import-preview',express.json({limit:'1100kb'}));
+app.use('/api/programmes/:id/actions',express.json({limit:'1100kb'}));
 app.use(express.json({ limit: '256kb' }));
 app.use(rateLimit);
 app.use('/api', validateRequest);
@@ -65,6 +77,15 @@ app.use('/api/knowledge-state', knowledgeRoutes);
 app.use('/api/recommendations', recommendationsRoutes);
 app.use('/api/paths', pathsRoutes);
 app.use('/api/learning', learningRoutes);
+app.use('/api/programmes', programmesRoutes);
+app.use('/api/course-builder', courseBuilderRoutes);
+app.use('/api/learning-planner', learningPlannerRoutes);
+app.use('/api/learning-connections', learningConnectionsRoutes);
+app.use('/api/career', careerRoutes);
+app.use('/api/specializations', specializationsRoutes);
+app.use('/api/community', communityRoutes);
+app.use('/api/learning-pilot', learningPilotRoutes);
+app.use('/api/learning-reviews', learningReviewsRoutes);
 
 app.use('/api', (_req, res) => { res.status(404).json({ success: false, error: 'API route not found.', code: 'NOT_FOUND' }); });
 app.use(globalErrorHandler);

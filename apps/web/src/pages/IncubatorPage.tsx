@@ -1,4 +1,5 @@
 import { requestAuth } from '../auth/authFlow';
+import { Link } from 'react-router-dom';
 import { useState, useEffect, useMemo } from 'react';
 import {
   Plus, Search, FolderOpen, AlertCircle, Loader2, Pencil, Trash2,
@@ -363,7 +364,7 @@ export default function IncubatorPage() {
   };
 
   return (
-    <div className="min-h-full" style={{ color: theme.heading }}>
+    <div className="min-h-full" style={{ color: theme.heading }}><p className="reference-panel p-4"><Link to="/learn/connections">Course project briefs, private artifacts and human review</Link>. Finished is a workflow state, not a grade or employment claim.</p>
 
       <div className="mb-8">
         <div className="flex items-end justify-between gap-4">

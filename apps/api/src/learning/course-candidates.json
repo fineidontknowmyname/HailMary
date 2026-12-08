@@ -1,0 +1,682 @@
+{
+  "sections": [
+    {
+      "id": "0c57e2a1-9fbf-5180-8fd8-3b67ec1c8805",
+      "kind": "section",
+      "resourceId": "78334d8d-ba35-5bb3-93e5-a0a36076df2e",
+      "payload": {
+        "provider": "Microsoft",
+        "title": "Use inner joins — Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/training/modules/query-multiple-tables-with-joins/3a-inner-joins",
+        "resourceId": "78334d8d-ba35-5bb3-93e5-a0a36076df2e",
+        "section": "Use inner joins",
+        "sourceProgrammeId": "sql-foundation",
+        "sourceVersion": "sql-pilot-1.0.0",
+        "objectiveIds": [
+          "inner.objective"
+        ],
+        "taskIds": [
+          "match"
+        ],
+        "prerequisites": [
+          "SELECT and filtering before joins"
+        ],
+        "coverage": "Candidate reading for matching rows using a relationship. HailMary aliases, exercise dataset and explanation still need a reviewed application bridge.",
+        "gaps": "Proposed mapping only. A human must verify this exact section against the task, preparation and rubric; use a reviewed bridge for any gap.",
+        "provenance": "Assistant research proposal from official public pages; not human approval. No provider content was copied into HailMary lessons or AI context.",
+        "access": "Provider-hosted reading; account and lab conditions may differ.",
+        "restrictions": "Confirm regional, age, language, account and time conditions with the provider. No endorsement or credential equivalence is implied.",
+        "costs": {
+          "learning": {
+            "status": "free",
+            "detail": "Microsoft Learn FAQ states training is free. This does not make a certification exam free."
+          },
+          "credential": {
+            "status": "unknown",
+            "detail": "A badge/achievement claim is not evidence of a free professional certification; confirm current terms."
+          },
+          "exam": {
+            "status": "unknown",
+            "detail": "No certification exam price or inclusion verified."
+          },
+          "lab": {
+            "status": "unknown",
+            "detail": "Do not assume provider labs or cloud accounts are free."
+          }
+        },
+        "license": "link-only",
+        "researchedAt": "2026-12-05",
+        "evidenceUrls": [
+          "https://learn.microsoft.com/en-us/training/modules/query-multiple-tables-with-joins/3a-inner-joins",
+          "https://learn.microsoft.com/en-us/training/support/faq"
+        ],
+        "studyHours": [
+          0.1,
+          0.25
+        ]
+      }
+    },
+    {
+      "id": "6d7e5b99-a989-5240-8e45-d9eb79201800",
+      "kind": "section",
+      "resourceId": "9cbc5efb-f8ac-59ea-a0af-bd146fe942fc",
+      "payload": {
+        "provider": "Microsoft",
+        "title": "Use outer joins — Microsoft Learn",
+        "url": "https://learn.microsoft.com/en-us/training/modules/query-multiple-tables-with-joins/3b-outer-joins",
+        "resourceId": "9cbc5efb-f8ac-59ea-a0af-bd146fe942fc",
+        "section": "Use outer joins",
+        "sourceProgrammeId": "sql-foundation",
+        "sourceVersion": "sql-pilot-1.0.0",
+        "objectiveIds": [
+          "left.objective"
+        ],
+        "taskIds": [
+          "missing"
+        ],
+        "prerequisites": [
+          "SELECT and filtering before joins"
+        ],
+        "coverage": "Candidate reading for retaining unmatched rows. The NULL-identifier anti-join task needs explicit human coverage verification.",
+        "gaps": "Proposed mapping only. A human must verify this exact section against the task, preparation and rubric; use a reviewed bridge for any gap.",
+        "provenance": "Assistant research proposal from official public pages; not human approval. No provider content was copied into HailMary lessons or AI context.",
+        "access": "Provider-hosted reading; account and lab conditions may differ.",
+        "restrictions": "Confirm regional, age, language, account and time conditions with the provider. No endorsement or credential equivalence is implied.",
+        "costs": {
+          "learning": {
+            "status": "free",
+            "detail": "Microsoft Learn FAQ states training is free. This does not make a certification exam free."
+          },
+          "credential": {
+            "status": "unknown",
+            "detail": "A badge/achievement claim is not evidence of a free professional certification; confirm current terms."
+          },
+          "exam": {
+            "status": "unknown",
+            "detail": "No certification exam price or inclusion verified."
+          },
+          "lab": {
+            "status": "unknown",
+            "detail": "Do not assume provider labs or cloud accounts are free."
+          }
+        },
+        "license": "link-only",
+        "researchedAt": "2026-12-05",
+        "evidenceUrls": [
+          "https://learn.microsoft.com/en-us/training/modules/query-multiple-tables-with-joins/3b-outer-joins",
+          "https://learn.microsoft.com/en-us/training/support/faq"
+        ],
+        "studyHours": [
+          0.1,
+          0.25
+        ]
+      }
+    },
+    {
+      "id": "7637cedb-11ec-5335-8a00-389c1ae7ceb4",
+      "kind": "section",
+      "resourceId": "a191ce95-4cb4-526c-803e-81961c7268ea",
+      "payload": {
+        "provider": "IBM",
+        "title": "IBM SkillsBuild AI learning — discovery candidate",
+        "url": "https://skillsbuild.org/learning-catalog",
+        "resourceId": "a191ce95-4cb4-526c-803e-81961c7268ea",
+        "section": "AI catalogue; exact course section still requires review",
+        "sourceProgrammeId": "",
+        "sourceVersion": "",
+        "objectiveIds": [],
+        "taskIds": [],
+        "prerequisites": [],
+        "coverage": "The older AI route redirected to a general catalogue. Do not claim an exact current course section or assessment mapping.",
+        "gaps": "Proposed mapping only. A human must verify this exact section against the task, preparation and rubric; use a reviewed bridge for any gap.",
+        "provenance": "Assistant research proposal from official public pages; not human approval. No provider content was copied into HailMary lessons or AI context.",
+        "access": "Provider-hosted reading; account and lab conditions may differ.",
+        "restrictions": "Confirm regional, age, language, account and time conditions with the provider. No endorsement or credential equivalence is implied.",
+        "costs": {
+          "learning": {
+            "status": "unknown",
+            "detail": "Specific offering access/cost not confirmed from the inspected public page."
+          },
+          "credential": {
+            "status": "unknown",
+            "detail": "A badge/achievement claim is not evidence of a free professional certification; confirm current terms."
+          },
+          "exam": {
+            "status": "unknown",
+            "detail": "No certification exam price or inclusion verified."
+          },
+          "lab": {
+            "status": "unknown",
+            "detail": "Do not assume provider labs or cloud accounts are free."
+          }
+        },
+        "license": "link-only",
+        "researchedAt": "2026-12-05",
+        "evidenceUrls": [
+          "https://skillsbuild.org/learning-catalog"
+        ],
+        "studyHours": null
+      }
+    },
+    {
+      "id": "79d2ac9b-28a6-5aba-839e-f0e87b9a737a",
+      "kind": "section",
+      "resourceId": "15dac982-91c1-5ae5-ab10-6140956380f2",
+      "payload": {
+        "provider": "Amazon / AWS",
+        "title": "AWS Cloud Essentials Learning Plan — discovery candidate",
+        "url": "https://aws.amazon.com/training/learn-about/cloud-practitioner/",
+        "resourceId": "15dac982-91c1-5ae5-ab10-6140956380f2",
+        "section": "Cloud practitioner learning-plan overview",
+        "sourceProgrammeId": "",
+        "sourceVersion": "",
+        "objectiveIds": [],
+        "taskIds": [],
+        "prerequisites": [],
+        "coverage": "Current official page links a cloud-essentials plan; authenticated sections and specific credential/lab terms have not been inspected.",
+        "gaps": "Proposed mapping only. A human must verify this exact section against the task, preparation and rubric; use a reviewed bridge for any gap.",
+        "provenance": "Assistant research proposal from official public pages; not human approval. No provider content was copied into HailMary lessons or AI context.",
+        "access": "Provider-hosted reading; account and lab conditions may differ.",
+        "restrictions": "Confirm regional, age, language, account and time conditions with the provider. No endorsement or credential equivalence is implied.",
+        "costs": {
+          "learning": {
+            "status": "unknown",
+            "detail": "Specific offering access/cost not confirmed from the inspected public page."
+          },
+          "credential": {
+            "status": "unknown",
+            "detail": "A badge/achievement claim is not evidence of a free professional certification; confirm current terms."
+          },
+          "exam": {
+            "status": "unknown",
+            "detail": "No certification exam price or inclusion verified."
+          },
+          "lab": {
+            "status": "unknown",
+            "detail": "Do not assume provider labs or cloud accounts are free."
+          }
+        },
+        "license": "link-only",
+        "researchedAt": "2026-12-05",
+        "evidenceUrls": [
+          "https://aws.amazon.com/training/learn-about/cloud-practitioner/"
+        ],
+        "studyHours": null
+      }
+    },
+    {
+      "id": "020d5a69-64ce-5f79-b38d-c24a7d3b710a",
+      "kind": "section",
+      "resourceId": "cf62af6f-a10d-5bba-ba3e-f7d384c8a9af",
+      "payload": {
+        "provider": "Google",
+        "title": "Introduction to Generative AI — discovery candidate",
+        "url": "https://www.skills.google/course_templates/536",
+        "resourceId": "cf62af6f-a10d-5bba-ba3e-f7d384c8a9af",
+        "section": "Course overview; authenticated activities unverified",
+        "sourceProgrammeId": "",
+        "sourceVersion": "",
+        "objectiveIds": [],
+        "taskIds": [],
+        "prerequisites": [],
+        "coverage": "Public course overview describes generative-AI concepts. No claim of SQL/practical engineering coverage, a free exam or free lab is made.",
+        "gaps": "Proposed mapping only. A human must verify this exact section against the task, preparation and rubric; use a reviewed bridge for any gap.",
+        "provenance": "Assistant research proposal from official public pages; not human approval. No provider content was copied into HailMary lessons or AI context.",
+        "access": "Provider-hosted reading; account and lab conditions may differ.",
+        "restrictions": "Confirm regional, age, language, account and time conditions with the provider. No endorsement or credential equivalence is implied.",
+        "costs": {
+          "learning": {
+            "status": "unknown",
+            "detail": "Specific offering access/cost not confirmed from the inspected public page."
+          },
+          "credential": {
+            "status": "unknown",
+            "detail": "A badge/achievement claim is not evidence of a free professional certification; confirm current terms."
+          },
+          "exam": {
+            "status": "unknown",
+            "detail": "No certification exam price or inclusion verified."
+          },
+          "lab": {
+            "status": "unknown",
+            "detail": "Do not assume provider labs or cloud accounts are free."
+          }
+        },
+        "license": "link-only",
+        "researchedAt": "2026-12-05",
+        "evidenceUrls": [
+          "https://www.skills.google/course_templates/536"
+        ],
+        "studyHours": null
+      }
+    }
+  ],
+  "modules": [
+    {
+      "id": "db64de4b-5799-549d-9303-7b1f2d98a313",
+      "kind": "module",
+      "payload": {
+        "title": "Day 0 orientation bridge",
+        "sourceProgrammeId": "independent-engineer",
+        "sourceVersion": "foundation-slice-1.0.0",
+        "lessonIds": [
+          "ie.orientation.day0"
+        ],
+        "taskIds": [
+          "ie.orientation.task"
+        ],
+        "objectiveIds": [
+          "ie.orientation.day0.objective"
+        ],
+        "prerequisiteModules": [],
+        "requiredSections": [],
+        "tools": [
+          "browser"
+        ],
+        "goals": [
+          "general-engineering",
+          "data-analysis",
+          "backend-development"
+        ],
+        "bridge": true,
+        "deliverable": "An independently explained solution, normal/boundary traces and rubric self-review; correctness and transfer may remain unassessed.",
+        "effort": {
+          "setup": [
+            0.25,
+            0.5
+          ],
+          "instruction": [
+            0.5,
+            1.0
+          ],
+          "practice": [
+            0.5,
+            1.5
+          ],
+          "retries": [
+            0.25,
+            0.75
+          ],
+          "assessment": [
+            0.25,
+            0.75
+          ],
+          "project": [
+            0,
+            0.5
+          ],
+          "revision": [
+            0.5,
+            1.0
+          ]
+        }
+      }
+    },
+    {
+      "id": "e97a0724-bf9d-5622-a749-c38e6b62bc51",
+      "kind": "module",
+      "payload": {
+        "title": "First-week engineering foundation",
+        "sourceProgrammeId": "independent-engineer",
+        "sourceVersion": "foundation-slice-1.0.0",
+        "lessonIds": [
+          "ie.lesson.001",
+          "ie.lesson.002",
+          "ie.lesson.003",
+          "ie.lesson.004",
+          "ie.lesson.005",
+          "ie.lesson.006",
+          "ie.lesson.007"
+        ],
+        "taskIds": [
+          "ie.task.original.001.01",
+          "ie.task.original.001.02",
+          "ie.task.original.001.03",
+          "ie.task.original.001.04",
+          "ie.task.original.002.01",
+          "ie.task.original.002.02",
+          "ie.task.original.002.03",
+          "ie.task.original.003.01",
+          "ie.task.original.003.02",
+          "ie.task.original.003.03",
+          "ie.task.original.004.01",
+          "ie.task.original.004.02",
+          "ie.task.original.004.03",
+          "ie.task.original.005.01",
+          "ie.task.original.005.02",
+          "ie.task.original.005.03",
+          "ie.task.original.006.01",
+          "ie.task.original.006.02",
+          "ie.task.original.006.03",
+          "ie.task.original.007.01",
+          "ie.task.original.007.02",
+          "ie.task.original.007.03"
+        ],
+        "objectiveIds": [
+          "ie.lesson.001.objective",
+          "ie.lesson.002.objective",
+          "ie.lesson.003.objective",
+          "ie.lesson.004.objective",
+          "ie.lesson.005.objective",
+          "ie.lesson.006.objective",
+          "ie.lesson.007.objective"
+        ],
+        "prerequisiteModules": [
+          "db64de4b-5799-549d-9303-7b1f2d98a313"
+        ],
+        "requiredSections": [],
+        "tools": [
+          "browser"
+        ],
+        "goals": [
+          "general-engineering",
+          "data-analysis",
+          "backend-development"
+        ],
+        "bridge": false,
+        "deliverable": "An independently explained solution, normal/boundary traces and rubric self-review; correctness and transfer may remain unassessed.",
+        "effort": {
+          "setup": [
+            0.25,
+            0.5
+          ],
+          "instruction": [
+            0.5,
+            1.0
+          ],
+          "practice": [
+            0.5,
+            1.5
+          ],
+          "retries": [
+            0.25,
+            0.75
+          ],
+          "assessment": [
+            0.25,
+            0.75
+          ],
+          "project": [
+            0,
+            0.5
+          ],
+          "revision": [
+            0.5,
+            1.0
+          ]
+        }
+      }
+    },
+    {
+      "id": "ea3b8a96-5435-57ea-84d3-21cd6f168702",
+      "kind": "module",
+      "payload": {
+        "title": "SQL selection and filtering",
+        "sourceProgrammeId": "sql-foundation",
+        "sourceVersion": "sql-pilot-1.0.0",
+        "lessonIds": [
+          "select"
+        ],
+        "taskIds": [
+          "filter"
+        ],
+        "objectiveIds": [
+          "select.objective"
+        ],
+        "prerequisiteModules": [],
+        "requiredSections": [],
+        "tools": [
+          "browser"
+        ],
+        "goals": [
+          "general-engineering",
+          "data-analysis",
+          "backend-development"
+        ],
+        "bridge": false,
+        "deliverable": "An independently explained solution, normal/boundary traces and rubric self-review; correctness and transfer may remain unassessed.",
+        "effort": {
+          "setup": [
+            0.25,
+            0.5
+          ],
+          "instruction": [
+            0.5,
+            1.0
+          ],
+          "practice": [
+            0.5,
+            1.5
+          ],
+          "retries": [
+            0.25,
+            0.75
+          ],
+          "assessment": [
+            0.25,
+            0.75
+          ],
+          "project": [
+            0,
+            0.5
+          ],
+          "revision": [
+            0.5,
+            1.0
+          ]
+        }
+      }
+    },
+    {
+      "id": "457e135b-1456-530d-abc3-e174f4451cf4",
+      "kind": "module",
+      "payload": {
+        "title": "SQL inner-join application bridge",
+        "sourceProgrammeId": "sql-foundation",
+        "sourceVersion": "sql-pilot-1.0.0",
+        "lessonIds": [
+          "inner"
+        ],
+        "taskIds": [
+          "match"
+        ],
+        "objectiveIds": [
+          "inner.objective"
+        ],
+        "prerequisiteModules": [
+          "ea3b8a96-5435-57ea-84d3-21cd6f168702"
+        ],
+        "requiredSections": [],
+        "tools": [
+          "browser"
+        ],
+        "goals": [
+          "general-engineering",
+          "data-analysis",
+          "backend-development"
+        ],
+        "bridge": true,
+        "deliverable": "An independently explained solution, normal/boundary traces and rubric self-review; correctness and transfer may remain unassessed.",
+        "effort": {
+          "setup": [
+            0.25,
+            0.5
+          ],
+          "instruction": [
+            0.5,
+            1.0
+          ],
+          "practice": [
+            0.5,
+            1.5
+          ],
+          "retries": [
+            0.25,
+            0.75
+          ],
+          "assessment": [
+            0.25,
+            0.75
+          ],
+          "project": [
+            0,
+            0.5
+          ],
+          "revision": [
+            0.5,
+            1.0
+          ]
+        }
+      }
+    },
+    {
+      "id": "8103d6b3-c163-5de3-9310-2ae86bda2ad8",
+      "kind": "module",
+      "payload": {
+        "title": "SQL outer-join application bridge",
+        "sourceProgrammeId": "sql-foundation",
+        "sourceVersion": "sql-pilot-1.0.0",
+        "lessonIds": [
+          "left"
+        ],
+        "taskIds": [
+          "missing"
+        ],
+        "objectiveIds": [
+          "left.objective"
+        ],
+        "prerequisiteModules": [
+          "ea3b8a96-5435-57ea-84d3-21cd6f168702"
+        ],
+        "requiredSections": [],
+        "tools": [
+          "browser"
+        ],
+        "goals": [
+          "general-engineering",
+          "data-analysis",
+          "backend-development"
+        ],
+        "bridge": true,
+        "deliverable": "An independently explained solution, normal/boundary traces and rubric self-review; correctness and transfer may remain unassessed.",
+        "effort": {
+          "setup": [
+            0.25,
+            0.5
+          ],
+          "instruction": [
+            0.5,
+            1.0
+          ],
+          "practice": [
+            0.5,
+            1.5
+          ],
+          "retries": [
+            0.25,
+            0.75
+          ],
+          "assessment": [
+            0.25,
+            0.75
+          ],
+          "project": [
+            0,
+            0.5
+          ],
+          "revision": [
+            0.5,
+            1.0
+          ]
+        }
+      }
+    },
+    {
+      "id": "0eb94432-706a-58f7-a319-675a236d939a",
+      "kind": "module",
+      "payload": {
+        "title": "SQL practical project",
+        "sourceProgrammeId": "sql-foundation",
+        "sourceVersion": "sql-pilot-1.0.0",
+        "lessonIds": [
+          "select",
+          "inner",
+          "left"
+        ],
+        "taskIds": [
+          "filter",
+          "match",
+          "missing",
+          "project"
+        ],
+        "objectiveIds": [
+          "select.objective",
+          "inner.objective",
+          "left.objective"
+        ],
+        "prerequisiteModules": [],
+        "requiredSections": [],
+        "tools": [
+          "browser"
+        ],
+        "goals": [
+          "general-engineering",
+          "data-analysis",
+          "backend-development"
+        ],
+        "bridge": false,
+        "deliverable": "An independently explained solution, normal/boundary traces and rubric self-review; correctness and transfer may remain unassessed.",
+        "effort": {
+          "setup": [
+            0.25,
+            0.5
+          ],
+          "instruction": [
+            0.5,
+            1.0
+          ],
+          "practice": [
+            0.5,
+            1.5
+          ],
+          "retries": [
+            0.25,
+            0.75
+          ],
+          "assessment": [
+            0.25,
+            0.75
+          ],
+          "project": [
+            0,
+            0.5
+          ],
+          "revision": [
+            0.5,
+            1.0
+          ]
+        }
+      }
+    }
+  ],
+  "programmes": [
+    {
+      "id": "39e6c56d-d6e7-5994-92f4-4aeb46f84cde",
+      "kind": "programme",
+      "payload": {
+        "title": "Independent Engineer — Day 0–7 foundation slice",
+        "sourceProgrammeId": "independent-engineer",
+        "sourceVersion": "foundation-slice-1.0.0"
+      }
+    },
+    {
+      "id": "b1159822-2536-5986-9c44-3349daeb4f02",
+      "kind": "programme",
+      "payload": {
+        "title": "SQL foundation — preserved pilot",
+        "sourceProgrammeId": "sql-foundation",
+        "sourceVersion": "sql-pilot-1.0.0"
+      }
+    }
+  ]
+}

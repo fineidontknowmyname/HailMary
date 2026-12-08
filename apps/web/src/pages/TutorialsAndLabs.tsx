@@ -28,7 +28,7 @@ export default function TutorialsAndLabs() {
   const { theme } = useAppTheme();
 
   return (
-    <div className="mx-auto max-w-5xl py-8 px-4 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-5xl py-8 px-4 sm:px-6 lg:px-8"><p className="reference-panel p-4"><Link to="/learn/connections">Open structured labs with briefs, deliverables, rubrics and verification evidence</Link></p>
       <div className="mb-10 flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
         <div>
           <p className="reference-label">[ LEARN ]</p>

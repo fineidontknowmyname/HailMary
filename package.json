@@ -10,9 +10,20 @@
     "type-check": "turbo run type-check",
     "check:curriculum": "node curriculum/independent-engineer/tools/build-inventory.cjs --check",
     "migrate": "node database/migrate.mjs",
+    "check:schema": "node database/check-schema.mjs",
+    "check:foundation": "node curriculum/independent-engineer/tools/build-foundation.cjs --check && node curriculum/independent-engineer/tools/check-foundation.cjs",
+    "check:teaching": "node curriculum/independent-engineer/tools/check-teaching.cjs",
+    "check:course-assets": "node database/validate-course-assets.cjs",
     "migrate:status": "node database/migrate.mjs --status",
     "deploy": "git add . && git commit -m 'chore: automated deployment' && git push origin main",
-    "deploy:ask": "read -p 'Commit message: ' msg && git add . && git commit -m \"$msg\" && git push origin main"
+    "deploy:ask": "read -p 'Commit message: ' msg && git add . && git commit -m \"$msg\" && git push origin main",
+    "check:pilot-assets": "node curriculum/career-practice/build.cjs --check && node curriculum/release/check-assets.cjs",
+    "check:release": "node curriculum/release/check-readiness.cjs",
+    "check:engineering-career": "node curriculum/engineering-career/build.cjs --check",
+    "check:career-release": "node curriculum/engineering-career/check-release.cjs",
+    "check:specializations": "node curriculum/specializations/check.cjs",
+    "check:community-assets": "node curriculum/community/check.cjs",
+    "community:retention": "node database/community-retention.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
