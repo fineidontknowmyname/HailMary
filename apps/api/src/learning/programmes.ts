@@ -3,7 +3,7 @@ import type { Enrollment, ProgrammeAttempt, ProgrammeChecklist, ProgrammeDefinit
 import { ApiError } from '../middleware/errorHandler';
 import { evaluate } from './evaluate';
 import { applyRecordImport, publicLibrary } from './programmeRecords';
-import { recentFreshSupport } from './reviewPolicy';
+import { isProtectedTask, recentFreshSupport } from './reviewPolicy';
 
 const invalid = (message: string, status = 400): never => { throw new ApiError(status, 'PROGRAMME_REQUEST', message); };
 export function inputText(value: unknown, max: number, min = 0): string {
@@ -67,6 +67,8 @@ export async function programmeTransition(enrollment: Enrollment, p: ProgrammeDe
   let result: unknown = { saved: true }, attempt: ProgrammeAttempt | null = null;
   let report: Record<string, unknown> | null = null, archive: boolean | null = null;
   const currentTask = p.tasks.find(t => t.id === s.resume?.taskId);
+  const protectedAttempt = s.resume?.stage === 'attempt' && isProtectedTask(currentTask);
+  const reconstructing = Object.values(s.reconstruction ?? {}).some(record => record.status === 'active');
   switch (action) {
     case 'position': {
       if (!lesson || !['learn','example','guided','attempt'].includes(String(b.stage))) invalid('Unknown lesson or stage.');
@@ -90,7 +92,7 @@ export async function programmeTransition(enrollment: Enrollment, p: ProgrammeDe
         ? await evaluate(answer, task!.reference!, p.fixtures, local,{ownerId:enrollment.user_id,enrollmentId:enrollment.id,taskId:task!.id,taskVersion:task!.version,requestId})
         : { ok: false, error: 'Saved for rubric self-review. No authoritative evaluator is available for this answer format; no correctness awarded.' };
       attempt = { id: randomUUID(), requestId, taskId: task!.id, taskVersion: task!.version, answer, reasoning, submittedAt: now,
-        mode: reconstruct?'unaided reconstruction; not proctored':task!.policy === 'controlled' ? 'platform-help-disabled; not proctored' : 'practice', assistance: reconstruct?{}:{ ...s.exposure[task!.id] },
+        mode: reconstruct?'unaided reconstruction; not proctored':isProtectedTask(task) ? 'platform-help-disabled; not proctored' : 'practice', assistance: reconstruct?{}:{ ...s.exposure[task!.id] },
         verification,kind:task!.transferFor&&!s.taskEvidence[task!.id]?.attempts?'transfer':reconstruct?'reconstruction':'practice',priorReferenceExposure:Boolean(s.exposure[task!.id]?.reference),
         result: checked, evaluator: checked.ok ? checked.evaluator??'Restricted SQLite fixture checks' : 'Not evaluated', explanationStatus: 'Human review pending' };
       if(reconstruct)s.reconstruction![task!.id]={...s.reconstruction![task!.id],status:'submitted',attemptId:attempt.id};
@@ -103,15 +105,14 @@ export async function programmeTransition(enrollment: Enrollment, p: ProgrammeDe
       result = attempt; break;
     }
     case 'assist': {
-      if(Object.values(s.reconstruction??{}).some(r=>r.status==='active'))invalid('End unaided reconstruction before requesting assistance.',403);
-      if (currentTask?.policy === 'controlled' && s.resume?.stage === 'attempt') invalid('Platform assistance is disabled during this checkpoint. Return to the lesson to end checkpoint mode.', 403);
+      if (reconstructing) invalid('End unaided reconstruction before requesting assistance.',403);
+      if (protectedAttempt || isProtectedTask(task)) invalid('Platform assistance is disabled for checkpoints and fresh transfer tasks. Open the lesson for prerequisite teaching.', 403);
       if (!task) invalid('Unknown task.');
       const exposure = s.exposure[task!.id] ||= {};
       const teaching = p.lessons.find(l => l.id === task!.lessonId)!;
       if (b.mode === 'concept') { exposure.concept = true; result = { source: 'HailMary teaching; see programme review status', text: teaching.teach.join('\n\n') }; }
       else if (b.mode === 'review') result = { source: 'Rubric self-review; not a grade', text: p.rubrics.find(r => r.id === task!.rubricId)!.criteria.join('\n') };
       else if (b.mode === 'hint' || b.mode === 'reference') {
-        if(task!.policy==='controlled'||task!.transferFor)invalid('Task hints and references are unavailable for controlled or fresh transfer tasks. Use prerequisite teaching outside the assessment.',403);
         if (!s.taskEvidence[task!.id]?.attempts) invalid('Submit an attempt before opening task hints or a reference. Concept help is available in practice.', 403);
         if (b.mode === 'hint') { result = { source: 'HailMary task hint', text: task!.hints?.[Math.min(exposure.hints??0,Math.max(0,(task!.hints?.length??1)-1))] ?? 'Trace a normal and boundary input against the contract.' }; exposure.hints = (exposure.hints ?? 0)+1; }
         else { exposure.reference = true; result = { source: 'Reference; reconstruct afterward', text: task!.reference + '\n\nClose the reference, reconstruct unaided, then solve a changed aligned problem. You may return later.' }; }
@@ -119,8 +120,7 @@ export async function programmeTransition(enrollment: Enrollment, p: ProgrammeDe
       break;
     }
     case 'guided':
-      if(Object.values(s.reconstruction??{}).some(r=>r.status==='active'))invalid('End unaided reconstruction before requesting guided help.',403);
-      if (currentTask?.policy === 'controlled' && s.resume?.stage === 'attempt') invalid('End checkpoint mode before requesting guided help.', 403);
+      if (reconstructing || protectedAttempt) invalid('End unaided work before requesting guided help.',403);
       if (!lesson || inputText(b.answer, 12000, 1).length === 0) invalid('Try the guided exercise first.');
       result = { source: 'Guided comparison, not a correctness award', text: lesson!.guided.reference }; break;
     case 'reconstruction-plan': {
@@ -183,8 +183,10 @@ export async function programmeTransition(enrollment: Enrollment, p: ProgrammeDe
       result={saved:true,message:'Provider study is self-reported. No verified provider completion, credential or HailMary competency was awarded.'};break;
     }
     case 'journal-add': {
+      if (reconstructing || protectedAttempt || isProtectedTask(task)) invalid('Finish or leave unaided work before saving a note.', 403);
+      if ((b.lessonId !== undefined && !lesson) || (b.taskId !== undefined && (!task || task.lessonId !== lesson?.id))) invalid('Choose a lesson and task from this programme version.');
       s.journal??=[];if(s.journal.length>=1000)invalid('The 1,000-entry journal capacity is reached. Keep your current draft and export saved records; additional storage is needed.',409);
-      const entry={id:randomUUID(),text:inputText(b.text,6000,1),createdAt:now,provenance:'Account-owned reflection; not a grade'};
+      const entry={id:randomUUID(),text:inputText(b.text,6000,1),createdAt:now,provenance:'Account-owned reflection; not a grade',...(lesson && {lessonId:lesson.id}),...(task && {taskId:task.id})};
       s.journal.push(entry);result=entry;break;
     }
     case 'bookmark': {

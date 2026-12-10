@@ -52,7 +52,7 @@ export interface ProgrammeState {
   externalStudy?: Record<string,{status:'self-reported';at:string}>;
   reconstruction?: Record<string,{dueAt:string;status:'scheduled'|'active'|'submitted';attemptId?:string;originalDueAt?:string;scheduleChanges?:{from:string;to:string;at:string}[]}>;
   humanReviews?: Record<string, HumanReview>;
-  journal?:{id:string;text:string;createdAt:string;provenance?:string}[];
+  journal?:{id:string;text:string;createdAt:string;provenance?:string;lessonId?:string;taskId?:string}[];
   bookmarks?:string[];
   preferences?:{startingLevel:string;interest:string;dailyHours:number};
   importRecoveries?:{id:string;fingerprint:string;importedAt:string;summary:string}[];
@@ -78,4 +78,12 @@ export interface TimelineItem {
 }
 export interface ProgrammeChecklist {
   id: string; title: string; status: 'not attempted' | 'attempted' | 'passed' | 'unassessed' | 'review pending' | 'reviewed'; href: string; why: string;
+}
+export interface ProgrammeFocus {
+  objectiveId: string;
+  objectiveTitle: string;
+  skillTitle: string;
+  evidence: 'supported' | 'stale' | 'review-pending' | 'unknown';
+  reason: string;
+  next?: { title: string; href: string };
 }

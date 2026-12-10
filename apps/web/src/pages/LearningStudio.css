@@ -20,6 +20,10 @@
 .planner-save-bar{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:16px}
 .planner-save-bar p{margin:0}
 .planner-save-bar details{flex-basis:100%}
+.learning-studio .learning-focus-list{list-style:none;padding-left:0}
+.learning-focus-list>li+li{border-top:1px solid var(--line);padding-top:8px}
+.learning-work-notes textarea{min-height:100px}
+.learning-work-notes article p{white-space:pre-wrap}
 @media(max-width:640px){.learning-catalogue-grid{grid-template-columns:1fr}}
 
 .engineering-career details{margin:1rem 0;border:1px solid var(--border-color,#7775);border-radius:.6rem;padding:.8rem}.engineering-career summary{cursor:pointer;font-weight:600}.engineering-career p,.engineering-career a,.engineering-career summary{overflow-wrap:anywhere}.engineering-career select{max-width:100%}.engineering-career fieldset{min-width:0}.career-record{border:1px solid #7775;border-radius:.6rem;padding:1rem;margin:1rem 0}.career-record button{margin:.5rem}.career-dates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.75rem}

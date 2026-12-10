@@ -14,6 +14,7 @@ import { importPreview } from '../learning/programmeRecords';
 import { learningNext } from '../learning/nextActions';
 import { connectionChecklist } from '../learning/connectionChecklist';
 import { objectiveSkill } from '../learning/competencies';
+import { programmeFocus } from '../learning/programmeFocus';
 
 const router = Router();
 const uuid = (v: unknown) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -90,8 +91,7 @@ router.post('/enroll', catchAsync<AuthenticatedRequest>(async (req,res) => {
 }));
 router.get('/:id', catchAsync<AuthenticatedRequest>(async (req,res) => {
   const e=await enrollment(req.user.id,req.params.id), p=await definition(e);
-  const status=await courseStatus(e,p);
-  res.json({success:true,data:{enrollment:e,programme:programmeWithSkills(p),checklist:[...await connectionChecklist(e,checklist(e,p)),...status.checks],summary:evidenceSummary(e,p),courseStatus:status}});
+  res.json({success:true,data:{programme:programmeWithSkills(p),...await workspaceState(e,p)}});
 }));
 router.get('/:id/attempts', catchAsync<AuthenticatedRequest>(async (req,res) => {
   await enrollment(req.user.id,req.params.id);
@@ -149,11 +149,20 @@ router.post('/:id/actions', catchAsync<AuthenticatedRequest>(async (req,res) => 
         p_state:next.state,p_action:action,p_subject:String(b.payload.taskId ?? b.payload.lessonId ?? ''),p_result:next.result,p_attempt:next.attempt,p_report:next.report,p_archive:next.archive});
   }
   const latest=await enrollment(req.user.id,e.id),p=await definition(latest);
-  res.json({success:true,data:{enrollment:latest,result:saved.result,checklist:await connectionChecklist(latest,checklist(latest,p)),summary:evidenceSummary(latest,p)}});
+  res.json({success:true,data:{result:saved.result,...await workspaceState(latest,p)}});
 }));
 export default router;
 
 function programmePublished(programme:string,version:string,all:CourseAsset[]){return all.some(a=>a.kind==='programme'&&currentReview(a)&&'sourceProgrammeId'in a.payload&&a.payload.sourceProgrammeId===programme&&a.payload.sourceVersion===version);}
+async function workspaceState(enrollment: Enrollment, programme: ProgrammeDefinition) {
+  const [status, rows] = await Promise.all([
+    courseStatus(enrollment,programme),
+    connectionChecklist(enrollment,checklist(enrollment,programme)),
+  ]);
+  const blocked = status.checks.filter(check => check.required).flatMap(check => check.taskIds);
+  return { enrollment, checklist: [...rows,...status.checks], summary: evidenceSummary(enrollment,programme),
+    courseStatus: status, focus: programmeFocus(enrollment,programme,Date.now(),status.paused,blocked) };
+}
 async function courseStatus(e:Enrollment,p:ProgrammeDefinition){
   const {data,error}=await supabase.from('learning_course_plans').select('id,config').eq('user_id',e.user_id).eq('enrollment_id',e.id).maybeSingle();if(error)throw error;
   const all=p.courseSources?.length?await assets():[];

@@ -2,6 +2,7 @@ import { supabase } from '../lib/supabase';
 import { ApiError, catchAsync } from '../middleware/errorHandler';
 import type { AuthenticatedRequest } from '../types/express';
 import type { ProgrammeDefinition, ProgrammeState } from '@hailmary/types/src/programmes';
+import { isProtectedTask } from './reviewPolicy';
 
 // Apply this to the general AI routes as well: a different endpoint must not
 // bypass an active programme checkpoint or unaided reconstruction.
@@ -18,7 +19,7 @@ export async function assertLearningAiAllowed(owner:string){
     if(sourceError)throw sourceError;
     const task=(source?.manifest as ProgrammeDefinition|undefined)?.tasks.find(t=>t.id===state.resume!.taskId);
     if(!task)throw new ApiError(503,'AI_POLICY_UNAVAILABLE','Pinned assessment rules are unavailable. AI assistance is paused; saved learning remains available.');
-    if(task.policy==='controlled'||task.transferFor)throw new ApiError(403,'AI_DISABLED_FOR_ASSESSMENT','AI assistance is disabled during a controlled task. Return to the lesson to end checkpoint mode.');
+    if(isProtectedTask(task))throw new ApiError(403,'AI_DISABLED_FOR_ASSESSMENT','AI assistance is disabled during a controlled task. Return to the lesson to end checkpoint mode.');
   }
   // Match the objective assessment's submission grace period.
   const graceCutoff = new Date(Date.now() - 15000).toISOString();

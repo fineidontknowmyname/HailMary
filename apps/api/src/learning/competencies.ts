@@ -25,6 +25,13 @@ const mappings: Record<string, Record<string, string>> = {
     'ie.lesson.005.objective@foundation-slice-1.0.0': 'programming.fundamentals',
     'ie.lesson.006.objective@foundation-slice-1.0.0': 'algorithms.sequences',
   },
+  'independent-engineer/foundation-native-1.0.0': {
+    'ie.lesson.002.objective@foundation-native-1.0.0': 'programming.fundamentals',
+    'ie.lesson.003.objective@foundation-native-1.0.0': 'programming.fundamentals',
+    'ie.lesson.004.objective@foundation-native-1.0.0': 'programming.fundamentals',
+    'ie.lesson.005.objective@foundation-native-1.0.0': 'programming.fundamentals',
+    'ie.lesson.006.objective@foundation-native-1.0.0': 'algorithms.sequences',
+  },
   'python-full-stack/python-full-stack-1.0.0': {
     'python-full-stack.python.objective@1': 'programming.python',
     'python-full-stack.http.objective@1': 'web.http',
@@ -45,13 +52,21 @@ export function objectiveEvidence(enrollment: Enrollment, programme: ProgrammeDe
     const reviewed = Date.parse(review.reviewedAt);
     return Number.isFinite(submitted) && Number.isFinite(reviewed) && submitted <= reviewed && reviewed <= now;
   });
+  const keyFor = (review: (typeof eligible)[number][1]) => JSON.stringify([review.taskId, review.taskVersion]);
+  const lastAdverse = new Map<string, number>();
+  for (const [, review] of eligible) {
+    if (!review.disputed && review.verdict !== 'revise') continue;
+    const key = keyFor(review);
+    lastAdverse.set(key, Math.max(lastAdverse.get(key) ?? -Infinity, Date.parse(review.reviewedAt)));
+  }
+  const usable = eligible.filter(([, review]) => Date.parse(review.reviewedAt) > (lastAdverse.get(keyFor(review)) ?? -Infinity));
   const definitions = { ...programme, objectives: programme.objectives.map(objective => ({ ...objective, required: true })) };
   const support = (reviews: typeof eligible) => new Set(supportedObjectives({
     ...enrollment, state: { ...enrollment.state, humanReviews: Object.fromEntries(reviews) },
   }, definitions));
   return {
-    historical: support(eligible),
-    fresh: support(eligible.filter(([, review]) => now - Date.parse(review.submittedAt) <= freshnessMs)),
+    historical: support(usable),
+    fresh: support(usable.filter(([, review]) => now - Date.parse(review.submittedAt) <= freshnessMs)),
   };
 }
 
