@@ -316,6 +316,25 @@ from the learner’s existing attempts and reviews. It distinguishes absent,
 pending, stale and recent reviewed evidence. An objective supports only its
 mapped scope. Adding mappings for new versions requires deliberate review.
 
+## Assessment and AI routing
+
+PostgreSQL grades objective assessments against the saved question snapshot.
+Expired results remain available for practice review without generating weak
+section recommendations. Both AI entry points check the same programme
+assessment policy before requesting feedback.
+
+Reflection prompts use a bounded process-local cache and deterministic generation.
+Doubt feedback, session tutoring and reflection evaluation use bounded context
+and task-specific completion limits. The API logs routing, provider outcomes,
+latency and available provider token counts without recording prompts or responses
+in those logs. Reflection feedback failures are saved as ungraded outcomes.
+
+Production provider calls require Redis. Adjust `AI_USER_DAILY_TOKENS` and
+`AI_PLATFORM_DAILY_TOKENS` for the deployment. These are conservative reservations
+against UTC-day budgets. Reservations are separate from measured usage in logs.
+Set a ceiling to zero to pause provider calls. Use a separate `AI_BUDGET_NAMESPACE`
+for environments that share a Redis store.
+
 ## Features
 
 - 📚 Curated learning paths across multiple domains

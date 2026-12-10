@@ -12,6 +12,10 @@ function checkLimitInMemory(
   const entry = store.get(userId);
 
   if (!entry || entry.resetAt <= now) {
+    if (!entry && store.size >= 10_000) {
+      for (const [owner, bucket] of store) if (bucket.resetAt <= now) store.delete(owner);
+      if (store.size >= 10_000) return { allowed: false, retryAfterSeconds: 60 };
+    }
     store.set(userId, { count: 1, resetAt: now + windowSeconds * 1000 });
     return { allowed: true, retryAfterSeconds: 0 };
   }
@@ -55,14 +59,16 @@ async function checkLimit(
  * Redis-backed (shared across instances) with an in-memory fallback for
  * local development without Redis. Redis outages deny calls to preserve budgets.
  */
-export function createUserRateLimit(keyPrefix: string, maxRequests: number, windowSeconds: number) {
+export function createUserRateLimit(keyPrefix: string, maxRequests: number, windowSeconds: number, shared = true) {
   const memoryStore = new Map<string, { count: number; resetAt: number }>();
 
   return async function userRateLimit(req: Request, res: Response, next: NextFunction) {
     const userId = (req as AuthenticatedRequest).user?.id;
     if (!userId) return next();
 
-    const { allowed, retryAfterSeconds } = await checkLimit(memoryStore, keyPrefix, userId, maxRequests, windowSeconds);
+    const { allowed, retryAfterSeconds } = shared
+      ? await checkLimit(memoryStore, keyPrefix, userId, maxRequests, windowSeconds)
+      : checkLimitInMemory(memoryStore, userId, maxRequests, windowSeconds);
     if (!allowed) {
       res.setHeader('Retry-After', String(retryAfterSeconds));
       return res.status(429).json({

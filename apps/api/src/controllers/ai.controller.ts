@@ -1,4 +1,3 @@
-import { Request, Response } from 'express';
 import { aiService, FEYNMAN_EVALUATOR } from '../services/aiService';
 import type { AiMode } from '../services/aiService';
 import { ApiError, catchAsync } from '../middleware/errorHandler';
@@ -12,7 +11,7 @@ const MAX_QUESTION_LENGTH = 1000;
 
 
 export const AIController = {
-  askDoubt: catchAsync(async (req: Request, res: Response) => {
+  askDoubt: catchAsync<AuthenticatedRequest>(async (req, res) => {
     const { intelId, question, mode } = req.body;
 
     if (typeof intelId!=='string' || !/^[0-9a-f-]{36}$/i.test(intelId) || !question) {
@@ -36,7 +35,8 @@ export const AIController = {
     if(!resource)throw new ApiError(400,'INVALID_REFERENCE','Resource not available.');
     const context={title:resource.title,description:resource.description??'',tags:resource.tags??[]};
 
-    const answer = await aiService.resolveDoubt(intelId, question, context, resolvedMode);
+    const answer = await aiService.resolveDoubt(req.user.id, question, context, resolvedMode);
+    if (answer === null) throw new ApiError(503, 'AI_UNAVAILABLE', 'AI feedback is temporarily unavailable. You can continue studying without it.');
 
     res.set('Cache-Control','no-store').status(200).json({ success: true, data: answer });
   }),
@@ -57,7 +57,7 @@ export const AIController = {
   submitFeynman: catchAsync<AuthenticatedRequest>(async (req, res) => {
     const claim = await evidenceRpc('claim_reflection', { p_user: req.user.id, p_attempt: req.body.attempt_id, p_response: req.body.response });
     if (claim.result) { res.json({ success: true, data: claim.result }); return; }
-    const evaluation = await aiService.evaluateFeynman(claim.context, claim.challenge, claim.response);
+    const evaluation = await aiService.evaluateFeynman(req.user.id, claim.context, claim.challenge, claim.response);
     const data = await evidenceRpc('finish_reflection', { p_user: req.user.id, p_attempt: req.body.attempt_id, p_token: claim.token,
       p_evaluation: { ...evaluation, evaluator: evaluation.verifiedBy === 'ai' ? FEYNMAN_EVALUATOR : 'none' } });
     res.set('Cache-Control','no-store');

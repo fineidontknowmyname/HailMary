@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
-import { ApiError } from '../middleware/errorHandler';
+import { ApiError, catchAsync } from '../middleware/errorHandler';
+import type { AuthenticatedRequest } from '../types/express';
 import type { ProgrammeDefinition, ProgrammeState } from '@hailmary/types/src/programmes';
 
 // Apply this to the general AI routes as well: a different endpoint must not
@@ -19,4 +20,16 @@ export async function assertLearningAiAllowed(owner:string){
     if(!task)throw new ApiError(503,'AI_POLICY_UNAVAILABLE','Pinned assessment rules are unavailable. AI assistance is paused; saved learning remains available.');
     if(task.policy==='controlled'||task.transferFor)throw new ApiError(403,'AI_DISABLED_FOR_ASSESSMENT','AI assistance is disabled during a controlled task. Return to the lesson to end checkpoint mode.');
   }
+  // Match the objective assessment's submission grace period.
+  const graceCutoff = new Date(Date.now() - 15000).toISOString();
+  const { data: attempts, error: attemptError } = await supabase.from('assessment_attempts').select('id')
+    .eq('user_id', owner).eq('kind', 'mcq').eq('status', 'open').gte('expires_at', graceCutoff).limit(1);
+  if (attemptError) throw attemptError;
+  if (attempts?.length) throw new ApiError(403, 'AI_DISABLED_FOR_ASSESSMENT', 'AI assistance is paused until your timed assessment is submitted or expires.');
 }
+
+export const enforceLearningAiPolicy = catchAsync<AuthenticatedRequest>(async (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  await assertLearningAiAllowed(req.user.id);
+  next();
+});

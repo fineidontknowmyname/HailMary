@@ -4,6 +4,7 @@ import { useAssessmentStore } from '../store/useAssessmentStore';
 import type { GradedAnswer, SectionBreakdown } from '../store/useAssessmentStore';
 import { useAppTheme } from '../lib/ThemeProvider';
 import { api } from '../lib/api';
+import { weakAssessmentSections } from '../lib/assessmentEvidence';
 import type { AssessmentAttempt, SectionRecommendation } from '@hailmary/types';
 import { StatusMessage } from './ui/StatusMessage';
 import { useAuthStore } from '../auth/authStore';
@@ -108,7 +109,7 @@ function StartScreen({ variant }: { variant: 'mock' | 'codevita' }) {
                 <div key={h.id} className="assessment-start-history-row">
                   <span className="assessment-start-history-score">{h.evidenceType === 'ungraded_expired' ? 'Not graded' : `${pct}%`}</span>
                   <span className="assessment-start-history-detail">
-                    {h.score}/{h.totalQuestions} · {h.evidenceType === 'server_graded' ? 'Server graded' : h.evidenceType === 'ungraded_expired' ? 'Expired; not graded' : 'Legacy; unverified'} · {attemptAge(h.createdAt)}
+                    {h.evidenceType === 'ungraded_expired' ? `${h.totalQuestions} questions` : `${h.score}/${h.totalQuestions}`} · {h.evidenceType === 'server_graded' ? 'Server graded' : h.evidenceType === 'ungraded_expired' ? 'Expired; not graded' : 'Legacy; unverified'} · {attemptAge(h.createdAt)}
                   </span>
                 </div>
               );
@@ -320,8 +321,6 @@ function QuizInterface() {
   );
 }
 
-const WEAK_SECTION_SCORE = 60;
-
 function ResultScreen() {
   const { result, assessmentType, resetAssessment } = useAssessmentStore();
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -329,9 +328,7 @@ function ResultScreen() {
   const [recommendationsLoading, setRecommendationsLoading] = useState(false);
   const [recommendationsError, setRecommendationsError] = useState(false);
 
-  const weakSections = (result?.sectionBreakdowns ?? [])
-    .filter((s) => s.score < WEAK_SECTION_SCORE)
-    .map((s) => s.section);
+  const weakSections = weakAssessmentSections(result?.evidenceType, result?.sectionBreakdowns ?? []);
   const weakKey = weakSections.join(',');
 
   const loadRecommendations = useCallback(async () => {
@@ -360,6 +357,7 @@ function ResultScreen() {
 
   const { percentageScore, totalCorrect, totalQuestions, timeTakenSeconds,
           sectionBreakdowns, gradedAnswers } = result;
+  const isGraded = result.evidenceType === 'server_graded';
 
   const grade = result.evidenceType !== 'server_graded' ? 'Not graded' : percentageScore >= 85 ? 'Excellent' :
                 percentageScore >= 70 ? 'Good' :
@@ -380,11 +378,11 @@ function ResultScreen() {
         </div>
         <h1 className="assessment-result-grade">{grade}</h1>
         <p className="assessment-result-summary">
-          {totalCorrect} of {totalQuestions} correct · {formatTime(timeTakenSeconds)} taken · {assessmentType === 'mock' ? 'Mock Assessment' : 'CodeVita Assessment'}
+          {isGraded ? `${totalCorrect} of ${totalQuestions} correct` : `${totalQuestions} questions`} · {formatTime(timeTakenSeconds)} taken · {assessmentType === 'mock' ? 'Mock Assessment' : 'CodeVita Assessment'}
         </p>
       </div>
 
-      <div className="assessment-section-grid">
+      {isGraded && <div className="assessment-section-grid">
         {sectionBreakdowns.map((s: SectionBreakdown) => (
           <div key={s.section} className="assessment-section-card">
             <div className="assessment-section-name">{s.section}</div>
@@ -398,7 +396,7 @@ function ResultScreen() {
             <div className="assessment-section-fraction">{s.correct}/{s.total}</div>
           </div>
         ))}
-      </div>
+      </div>}
 
       {weakSections.length > 0 && (
         <div className="assessment-reco-list">
@@ -432,19 +430,19 @@ function ResultScreen() {
       )}
 
       <div className="assessment-review-list">
-        <h2 className="assessment-review-title">Question Review</h2>
+        <h2 className="assessment-review-title">{isGraded ? 'Question Review' : 'Review questions for practice'}</h2>
         {gradedAnswers.map((a: GradedAnswer, i) => (
           <div
             key={a.questionId}
-            className={`assessment-review-item ${a.isCorrect ? 'assessment-review-item--correct' : 'assessment-review-item--wrong'}`}
+            className={`assessment-review-item${isGraded ? a.isCorrect ? ' assessment-review-item--correct' : ' assessment-review-item--wrong' : ''}`}
           >
             <button
               className="assessment-review-toggle"
               onClick={() => setExpandedId(expandedId === a.questionId ? null : a.questionId)}
             >
-              <span className="assessment-review-indicator">
+              {isGraded && <span className="assessment-review-indicator">
                 {a.isCorrect ? '✓' : '✗'}
-              </span>
+              </span>}
               <span className="assessment-review-q-num">Q{i + 1}</span>
               <span className="assessment-review-q-text">{a.questionText}</span>
               <span className="assessment-review-chevron">
