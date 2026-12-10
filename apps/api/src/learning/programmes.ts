@@ -3,7 +3,7 @@ import type { Enrollment, ProgrammeAttempt, ProgrammeChecklist, ProgrammeDefinit
 import { ApiError } from '../middleware/errorHandler';
 import { evaluate } from './evaluate';
 import { applyRecordImport, publicLibrary } from './programmeRecords';
-import { isProtectedTask, recentFreshSupport } from './reviewPolicy';
+import { isProtectedTask, recentFreshSupport, transferUnlocked } from './reviewPolicy';
 
 const invalid = (message: string, status = 400): never => { throw new ApiError(status, 'PROGRAMME_REQUEST', message); };
 export function inputText(value: unknown, max: number, min = 0): string {
@@ -16,18 +16,20 @@ export function initialProgrammeState(goal: string, experience: 'beginner' | 'up
 export function programmeRoute(enrollment: string, lesson?: string, task?: string, stage = 'learn') {
   return `/learn/enrollments/${enrollment}${lesson ? `/lessons/${encodeURIComponent(lesson)}` : ''}${task ? `/tasks/${encodeURIComponent(task)}` : ''}?stage=${stage}`;
 }
-export function publicProgramme(p: ProgrammeDefinition) {
+export function publicProgramme(p: ProgrammeDefinition, enrollment?: Enrollment, now = Date.now()) {
+  const locked = new Set(p.tasks.filter(task => !transferUnlocked(enrollment,p,task,now)).map(task => task.id));
+  const lockedRubrics = new Set(p.tasks.filter(task => locked.has(task.id)).map(task => task.rubricId));
   return { id:p.id,version:p.version,title:p.title,summary:p.summary,coverage:p.coverage,reviewStatus:p.reviewStatus,workload:p.workload,tools:p.tools,
     library:publicLibrary(p),coverageAudit:p.coverageAudit?{originalLessons:p.coverageAudit.originalLessons,originalTasks:p.coverageAudit.originalTasks,orientationLessons:p.coverageAudit.orientationLessons,orientationTasks:p.coverageAudit.orientationTasks,mixedTasks:p.coverageAudit.mixedTasks,workedAdditions:p.coverageAudit.workedAdditions,arenas:p.coverageAudit.arenas,cases:p.coverageAudit.cases,expandedDraftOriginalLessons:p.coverageAudit.expandedDraftOriginalLessons,sourceAdaptedOriginalLessons:p.coverageAudit.sourceAdaptedOriginalLessons,humanApproval:false,evaluation:p.coverageAudit.evaluation}:undefined,
     supersedes:p.supersedes,change:p.change,publicationStatus:p.publicationStatus,teachingCorrections:p.teachingCorrections,courseSources:p.courseSources?.map(s=>({assetId:s.assetId,required:s.required,resourceId:s.resourceId,url:s.url,title:s.title,taskIds:s.taskIds})),
     modules:p.modules.map(m=>({id:m.id,version:m.version,title:m.title,objectiveIds:m.objectiveIds})),
     objectives:p.objectives.map(o=>({id:o.id,version:o.version,text:o.text,taskIds:o.taskIds,required:o.required})),
-    rubrics:p.rubrics.map(r=>({id:r.id,version:r.version,criteria:r.criteria,levels:r.levels})),
+    rubrics:p.rubrics.filter(r=>!lockedRubrics.has(r.id)).map(r=>({id:r.id,version:r.version,criteria:r.criteria,levels:r.levels})),
     placements:p.placements.map(s=>({id:s.id,kind:s.kind,targetId:s.targetId,requirement:s.requirement,why:s.why,objectiveIds:s.objectiveIds})),
     fixtures:p.fixtures?.length?[{customers:p.fixtures[0].customers,orders:p.fixtures[0].orders}]:undefined,
     lessons:p.lessons.map(l=>({id:l.id,version:l.version,title:l.title,objectiveIds:l.objectiveIds,prerequisites:l.prerequisites,minutes:l.minutes,teach:l.teach,unitKind:l.unitKind,authoringStatus:l.authoringStatus,sourceDay:l.sourceDay,referenceIds:l.referenceIds,workedAddition:l.workedAddition,preservedSource:l.preservedSource?{concept:l.preservedSource.concept,example:l.preservedSource.example,goal:l.preservedSource.goal}:undefined,
       example:{problem:l.example.problem,answer:l.example.answer,trace:l.example.trace,verify:l.example.verify,mistakes:l.example.mistakes,tradeoff:l.example.tradeoff},guided:{prompt:l.guided.prompt,scaffold:l.guided.scaffold},taskIds:l.taskIds})),
-    tasks:p.tasks.map(t=>({id:t.id,version:t.version,title:t.title,problem:t.problem,examples:t.examples,format:t.format,difficulty:typeof t.difficulty==='string'?t.difficulty:undefined,objectiveIds:t.objectiveIds,rubricId:t.rubricId,lessonId:t.lessonId,preparation:t.preparation,requirement:t.requirement,policy:t.policy,attemptRequirements:t.attemptRequirements?{explanation:t.attemptRequirements.explanation,verification:t.attemptRequirements.verification,guidance:t.attemptRequirements.guidance}:undefined,transferFor:t.transferFor})) };
+    tasks:p.tasks.map(t=>({id:t.id,version:t.version,title:t.title,problem:locked.has(t.id)?'':t.problem,examples:locked.has(t.id)?'':t.examples,format:t.format,difficulty:typeof t.difficulty==='string'?t.difficulty:undefined,objectiveIds:t.objectiveIds,rubricId:t.rubricId,lessonId:t.lessonId,preparation:t.preparation,requirement:t.requirement,policy:t.policy,attemptRequirements:t.attemptRequirements&&!locked.has(t.id)?{explanation:t.attemptRequirements.explanation,verification:t.attemptRequirements.verification,guidance:t.attemptRequirements.guidance}:undefined,transferFor:t.transferFor,releasePolicy:t.releasePolicy,locked:locked.has(t.id)||undefined})) };
 }
 export function supportedObjectives(e:Enrollment,p:ProgrammeDefinition){
   const reviews=Object.values(e.state.humanReviews??{}).filter(r=>r.verdict==='supported'&&r.explanation&&!r.disputed&&p.tasks.some(t=>t.id===r.taskId&&t.version===r.taskVersion));
@@ -69,6 +71,9 @@ export async function programmeTransition(enrollment: Enrollment, p: ProgrammeDe
   const currentTask = p.tasks.find(t => t.id === s.resume?.taskId);
   const protectedAttempt = s.resume?.stage === 'attempt' && isProtectedTask(currentTask);
   const reconstructing = Object.values(s.reconstruction ?? {}).some(record => record.status === 'active');
+  if (task && ['position','draft','submit'].includes(action) && !transferUnlocked(enrollment,p,task,Date.parse(now))) {
+    invalid('Fresh transfer unlocks after prerequisite study, a supported source review, and at least 24 hours since the source submission.', 403);
+  }
   switch (action) {
     case 'position': {
       if (!lesson || !['learn','example','guided','attempt'].includes(String(b.stage))) invalid('Unknown lesson or stage.');

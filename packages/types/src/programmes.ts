@@ -4,6 +4,8 @@ export interface ProgrammeTask {
   id: string; version: string; title: string; problem: string; examples: string; format: 'pseudocode' | 'sql' | 'reasoning' | 'trace' | 'diagram' | 'code' | 'configuration' | 'project';
   attemptRequirements?: { explanation: boolean; verification: boolean; guidance: string };
   transferFor?: string;
+  releasePolicy?: 'reviewed-source';
+  locked?: boolean;
   difficulty?:string;sourceHash?:string;legacyKey?:string;
   objectiveIds: string[]; rubricId: string; lessonId: string; preparation: string[]; requirement: Requirement;
   policy: 'practice' | 'controlled'; reference?: string; hints?: string[];

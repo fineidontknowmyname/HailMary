@@ -41,7 +41,8 @@ export function importPreview(p:ProgrammeDefinition,s:ProgrammeState,input:unkno
   const candidates=native?object(source.drafts):object(source.attempts),mapped:{taskId:string;answer:string;reasoning:string;verification:string;referenceClaimed:boolean}[]=[],conflicts:string[]=[],unknown:string[]=[];
   for(const [key,value] of Object.entries(candidates)){
     const id=native?key:p.library?.importMap?.[key]??legacyMap.get(key),v=object(value);
-    if(!id||!p.tasks.some(t=>t.id===id)){unknown.push(key);continue;}
+    const task=p.tasks.find(t=>t.id===id);
+    if(!id||!task||task.releasePolicy==='reviewed-source'){unknown.push(key);continue;}
     const answer=text(native?v.answer:v.text,12000),reasoning=text(v.reasoning,6000),verification=text(v.verification,6000);
     if(native&&([v.reasoning,v.verification].some(value=>value!==undefined&&(typeof value!=='string'||value.length>6000)))){unknown.push(key);continue;}
     if(!answer){unknown.push(key);continue;}

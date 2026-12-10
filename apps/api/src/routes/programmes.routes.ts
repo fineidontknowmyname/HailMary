@@ -15,6 +15,9 @@ import { learningNext } from '../learning/nextActions';
 import { connectionChecklist } from '../learning/connectionChecklist';
 import { objectiveSkill } from '../learning/competencies';
 import { programmeFocus } from '../learning/programmeFocus';
+import { assertLearningAiAllowed } from '../learning/aiPolicy';
+import { aiRateLimit } from '../middleware/aiRateLimit';
+import { studioCoach, studioCoachScope, studioLiveAiEnabled } from '../learning/studioCoach';
 
 const router = Router();
 const uuid = (v: unknown) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -38,8 +41,8 @@ function limitCursor(value: unknown) {
   if (typeof value !== 'string' || !/^[1-9]\d{0,15}$/.test(value) || !Number.isSafeInteger(Number(value))) throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid page cursor.');
   return Number(value);
 }
-function programmeWithSkills(programme: ProgrammeDefinition) {
-  const view = publicProgramme(programme);
+function programmeWithSkills(programme: ProgrammeDefinition,enrollment?: Enrollment) {
+  const view = publicProgramme(programme,enrollment);
   return { ...view, objectives: view.objectives.map(objective => ({ ...objective, skillId: objectiveSkill(programme, objective)?.id })) };
 }
 router.get('/catalog', catchAsync(async (_req,res) => {
@@ -91,7 +94,20 @@ router.post('/enroll', catchAsync<AuthenticatedRequest>(async (req,res) => {
 }));
 router.get('/:id', catchAsync<AuthenticatedRequest>(async (req,res) => {
   const e=await enrollment(req.user.id,req.params.id), p=await definition(e);
-  res.json({success:true,data:{programme:programmeWithSkills(p),...await workspaceState(e,p)}});
+  res.json({success:true,data:{programme:programmeWithSkills(p,e),...await workspaceState(e,p)}});
+}));
+router.post('/:id/studio-help', aiRateLimit, catchAsync<AuthenticatedRequest>(async (req,res) => {
+  const e=await enrollment(req.user.id,req.params.id),p=await definition(e);
+  const scope=studioCoachScope(e,p,req.body??{}),status=await courseStatus(e,p);
+  if(status.paused||status.checks.some(check=>check.required&&(!scope.task||check.taskIds.includes(scope.task.id)))) {
+    throw new ApiError(409,'COURSE_STEP_BLOCKED','Resume the plan or resolve the required material before requesting Studio coaching.');
+  }
+  await assertLearningAiAllowed(req.user.id);
+  const reply=await studioCoach(req.user.id,p,scope);
+  const latest=await enrollment(req.user.id,e.id);
+  studioCoachScope(latest,p,req.body);
+  await assertLearningAiAllowed(req.user.id);
+  res.json({success:true,data:reply});
 }));
 router.get('/:id/attempts', catchAsync<AuthenticatedRequest>(async (req,res) => {
   await enrollment(req.user.id,req.params.id);
@@ -160,7 +176,7 @@ async function workspaceState(enrollment: Enrollment, programme: ProgrammeDefini
     connectionChecklist(enrollment,checklist(enrollment,programme)),
   ]);
   const blocked = status.checks.filter(check => check.required).flatMap(check => check.taskIds);
-  return { enrollment, checklist: [...rows,...status.checks], summary: evidenceSummary(enrollment,programme),
+  return { enrollment, checklist: [...rows,...status.checks], summary: evidenceSummary(enrollment,programme), studioLiveAi: studioLiveAiEnabled(),
     courseStatus: status, focus: programmeFocus(enrollment,programme,Date.now(),status.paused,blocked) };
 }
 async function courseStatus(e:Enrollment,p:ProgrammeDefinition){

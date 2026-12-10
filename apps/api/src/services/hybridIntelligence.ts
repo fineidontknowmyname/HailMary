@@ -7,6 +7,7 @@ const policies = {
   doubt: { tier: 'hybrid', promptVersion: 'doubt-v1', completionLimit: 600, temperature: 0.4 },
   reflection: { tier: 'hybrid', promptVersion: 'reflection-evaluation-v1', completionLimit: 300, temperature: 0.1 },
   'session-tutor': { tier: 'hybrid', promptVersion: 'session-tutor-v1', completionLimit: 700, temperature: 0.6 },
+  'studio-coach': { tier: 'hybrid', promptVersion: 'studio-coach-v1', completionLimit: 450, temperature: 0.2 },
 } as const;
 
 type ProviderTask = keyof typeof policies;
@@ -61,7 +62,7 @@ export function createHybridIntelligence({ send, reserve, emit }: { send: Provid
         const response = await send({
           model: MODEL, messages, temperature: policy.temperature, reasoning_effort: 'low',
           max_completion_tokens: policy.completionLimit,
-          ...(task === 'reflection' ? { response_format: { type: 'json_object' } } : {}),
+          ...((task === 'reflection' || task === 'studio-coach') ? { response_format: { type: 'json_object' } } : {}),
         }, controller.signal);
         usage = response.usage;
         if (controller.signal.aborted) { outcome = 'timeout'; return null; }

@@ -6,6 +6,14 @@ import { programmeRoute, supportedObjectives } from './programmes';
 type Objective = ProgrammeDefinition['objectives'][number];
 type ProgrammeIdentity = Pick<ProgrammeDefinition, 'id' | 'version'>;
 
+const nativeFoundationMappings = {
+  'ie.lesson.002.objective@foundation-native-1.0.0': 'programming.fundamentals',
+  'ie.lesson.003.objective@foundation-native-1.0.0': 'programming.fundamentals',
+  'ie.lesson.004.objective@foundation-native-1.0.0': 'programming.fundamentals',
+  'ie.lesson.005.objective@foundation-native-1.0.0': 'programming.fundamentals',
+  'ie.lesson.006.objective@foundation-native-1.0.0': 'algorithms.sequences',
+};
+
 // Exact source versions only. New curriculum versions require an explicit mapping review.
 const mappings: Record<string, Record<string, string>> = {
   'sql-foundation/sql-pilot-1.0.0': {
@@ -25,12 +33,13 @@ const mappings: Record<string, Record<string, string>> = {
     'ie.lesson.005.objective@foundation-slice-1.0.0': 'programming.fundamentals',
     'ie.lesson.006.objective@foundation-slice-1.0.0': 'algorithms.sequences',
   },
-  'independent-engineer/foundation-native-1.0.0': {
-    'ie.lesson.002.objective@foundation-native-1.0.0': 'programming.fundamentals',
-    'ie.lesson.003.objective@foundation-native-1.0.0': 'programming.fundamentals',
-    'ie.lesson.004.objective@foundation-native-1.0.0': 'programming.fundamentals',
-    'ie.lesson.005.objective@foundation-native-1.0.0': 'programming.fundamentals',
-    'ie.lesson.006.objective@foundation-native-1.0.0': 'algorithms.sequences',
+  'independent-engineer/foundation-native-1.0.0': nativeFoundationMappings,
+  'independent-engineer/foundation-transfer-1.1.0': {
+    'ie.lesson.002.objective@foundation-transfer-1.1.0': 'programming.fundamentals',
+    'ie.lesson.003.objective@foundation-transfer-1.1.0': 'programming.fundamentals',
+    'ie.lesson.004.objective@foundation-transfer-1.1.0': 'programming.fundamentals',
+    'ie.lesson.005.objective@foundation-transfer-1.1.0': 'programming.fundamentals',
+    'ie.lesson.006.objective@foundation-transfer-1.1.0': 'algorithms.sequences',
   },
   'python-full-stack/python-full-stack-1.0.0': {
     'python-full-stack.python.objective@1': 'programming.python',

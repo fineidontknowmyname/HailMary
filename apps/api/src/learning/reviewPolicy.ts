@@ -4,6 +4,14 @@ export function isProtectedTask(task?: ProgrammeTask) {
   return task?.policy === 'controlled' || Boolean(task?.transferFor);
 }
 
+export function transferUnlocked(enrollment: Enrollment | undefined, programme: ProgrammeDefinition, task: ProgrammeTask, now: number) {
+  return task.releasePolicy !== 'reviewed-source' || Boolean(enrollment && (
+    enrollment.state.taskEvidence[task.id]?.attempts || (
+      !Object.values(enrollment.state.reconstruction ?? {}).some(record => record.status === 'active') && eligibleFreshTransfer(enrollment,programme,task,now)
+    )
+  ));
+}
+
 export function lessonPrerequisites(p:ProgrammeDefinition,lessonId:string):string[]{
   const declared=p.tasks.filter(t=>t.lessonId===lessonId).flatMap(t=>t.preparation).filter(id=>id!==lessonId);
   const position=p.placements.findIndex(s=>s.kind==='lesson'&&s.targetId===lessonId);
