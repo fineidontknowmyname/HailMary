@@ -5,6 +5,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { NAV_GROUPS } from './navConfig';
 import { useAppTheme } from '../lib/ThemeProvider';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
+import { atelierEase } from '../lib/motion';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -56,7 +57,7 @@ export const Sidebar = ({ isOpen, setIsOpen }: SidebarProps) => {
             initial={{ x: '102%' }}
             animate={{ x: 0 }}
             exit={{ x: '102%' }}
-            transition={{ duration: reduceMotion ? .01 : .7, ease: [.16, 1, .3, 1] }}
+            transition={{ duration: reduceMotion ? .01 : .7, ease: atelierEase }}
           >
             <header className="reference-drawer-head">
               <div>

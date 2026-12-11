@@ -1,17 +1,16 @@
 ﻿import { useRef } from 'react';
 import { motion, useInView } from 'motion/react';
 import type { Transition } from 'motion/react';
+import { atelierEase } from '../../lib/motion';
 
 interface InViewFadeProps {
   children: React.ReactNode;
   className?: string;
   /** Stagger delay in seconds before this element starts animating. */
   delay?: number;
-  /** y offset to animate from (default 20px). */
+  /** y offset to animate from (default 14px). */
   yOffset?: number;
 }
-
-const EASE: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
 
 /**
  * Wraps children in a motion.div that fades + slides up into view
@@ -21,15 +20,15 @@ export function InViewFade({
   children,
   className,
   delay = 0,
-  yOffset = 20,
+  yOffset = 14,
 }: InViewFadeProps) {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, { once: true, margin: '-60px' });
 
   const transition: Transition = {
-    duration: 0.5,
+    duration: .65,
     delay,
-    ease: EASE,
+    ease: atelierEase,
   };
 
   return (

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Link, NavLink, useLocation } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, Moon, Sun } from 'lucide-react';
 import { Sidebar } from './Sidebar';
 import { ALL_NAV_ITEMS } from './navConfig';
@@ -8,7 +8,6 @@ import { MFAChallenge } from '../components/MFAChallenge';
 import { boundedAuth, requestAuth, rememberDestination, safeDestination, type AuthMode } from '../auth/authFlow';
 import { SignInModal } from '../components/SignInModal';
 import { supabase } from '../lib/supabase';
-import { FONT_DISPLAY } from '../lib/theme';
 import { useAppTheme } from '../lib/ThemeProvider';
 import { ApiConnectionNotice } from '../components/ApiConnectionNotice';
 import { StatusMessage } from '../components/ui/StatusMessage';
@@ -24,6 +23,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const { session, user } = useAuth();
   const { theme, mode, toggleMode } = useAppTheme();
   const location = useLocation();
+  const navigate = useNavigate();
   const [checkedSession, setCheckedSession] = useState<typeof session>(null);
   const [mfaError, setMfaError] = useState<string | null>(null);
   const [mfaVersion, setMfaVersion] = useState(0);
@@ -67,6 +67,24 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   }, [session, hasVerifiedFactors, mfaVersion]);
   const blockForMFA = hasVerifiedFactors && (checkedSession !== session || needsMFA || !!mfaError);
 
+  useEffect(() => {
+    const searchShortcut = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.repeat || event.altKey || event.shiftKey ||
+          !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k' ||
+          blockForMFA || document.querySelector('[aria-modal="true"]')) return;
+      event.preventDefault();
+      const search = document.getElementById('resource-filter-search');
+      if (search) {
+        search.focus({ preventScroll: true });
+        search.scrollIntoView({ block: 'center' });
+      } else {
+        navigate('/#resource-filter-search');
+      }
+    };
+    window.addEventListener('keydown', searchShortcut);
+    return () => window.removeEventListener('keydown', searchShortcut);
+  }, [navigate, blockForMFA]);
+
   const initials = user?.email
     ? user.email.split('@')[0].slice(0, 2).toUpperCase()
     : '';
@@ -87,7 +105,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
       <header className="app-topbar">
         <div className="app-topbar-inner reference-shell">
           <Link to="/" className="app-brand" aria-label="HailMary home">
-            <span style={{ fontFamily: FONT_DISPLAY }}>HailMary.</span>
+            <span>HailMary.</span>
             <small>LEARNING / RESOURCE SYSTEM</small>
           </Link>
 
