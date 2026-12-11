@@ -11,17 +11,22 @@
 .learning-studio input:not([type=checkbox]):not([type=radio]){display:block;width:100%;max-width:100%;background:var(--surface2);border:1px solid var(--control-border,var(--line));color:var(--ink);padding:12px;border-radius:10px;margin-top:8px}
 .learning-studio button{max-width:100%;white-space:normal;text-align:left}
 .learning-planner{padding:clamp(16px,3vw,32px);padding-bottom:80px}
-.learning-planner>h1{font-family:'Instrument Serif',serif;font-size:clamp(32px,5vw,52px);line-height:1.15;margin:12px 0 20px}
+.learning-planner>h1,.learning-page-header h1{font-family:'Instrument Serif',serif;font-size:clamp(32px,5vw,52px);line-height:1.15;margin:12px 0 20px}
+.learning-page-header p{color:var(--muted)}
+.learning-page-header .learning-actions a{display:inline-flex;align-items:center;min-height:44px;padding-inline:8px}
 .learning-catalogue-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
 .learning-catalogue-grid .learning-panel{margin:0}
 .learning-catalogue-grid h3{margin-top:0}
 .planner-save-bar{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:16px}
 .planner-save-bar p{margin:0}
 .planner-save-bar details{flex-basis:100%}
+.learning-studio .learning-focus-list{list-style:none;padding-left:0}
+.learning-focus-list>li+li{border-top:1px solid var(--line);padding-top:8px}
+.learning-work-notes textarea{min-height:100px}
+.learning-work-notes article p{white-space:pre-wrap}
 @media(max-width:640px){.learning-catalogue-grid{grid-template-columns:1fr}}
 
 .engineering-career details{margin:1rem 0;border:1px solid var(--border-color,#7775);border-radius:.6rem;padding:.8rem}.engineering-career summary{cursor:pointer;font-weight:600}.engineering-career p,.engineering-career a,.engineering-career summary{overflow-wrap:anywhere}.engineering-career select{max-width:100%}.engineering-career fieldset{min-width:0}.career-record{border:1px solid #7775;border-radius:.6rem;padding:1rem;margin:1rem 0}.career-record button{margin:.5rem}.career-dates{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.75rem}
 
-.engineering-career>header h1{font-size:1.7rem;font-weight:650;line-height:1.2;margin-bottom:.75rem}
 
 .specialization-table{overflow-x:auto;margin:1rem 0}.specialization-table table{border-collapse:collapse;width:100%}.specialization-table th,.specialization-table td{padding:.6rem;border-bottom:1px solid #7775;text-align:left}.engineering-career pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}

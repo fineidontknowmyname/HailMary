@@ -302,6 +302,39 @@ unchanged. Migration 029 revokes backend access without deleting historical
 community records, so a future replacement requires an explicit reviewed design
 and migration rather than silently re-enabling the old workflow.
 
+## Shared design and competency foundations
+
+The web shell owns navigation, keyboard entry, typography and light/dark tokens.
+Learning pages share their header and status components, with workflow state kept
+in the owning page. The API owns evidence decisions and the shared types package
+owns skill identities and the response contract.
+
+The competency catalogue gives skills stable IDs, aliases and prerequisite links.
+Initial mappings attach to exact programme and objective versions. Programme
+previews show the mapping, and the private career workspace derives evidence
+from the learner’s existing attempts and reviews. It distinguishes absent,
+pending, stale and recent reviewed evidence. An objective supports only its
+mapped scope. Adding mappings for new versions requires deliberate review.
+
+## Assessment and AI routing
+
+PostgreSQL grades objective assessments against the saved question snapshot.
+Expired results remain available for practice review without generating weak
+section recommendations. Both AI entry points check the same programme
+assessment policy before requesting feedback.
+
+Reflection prompts use a bounded process-local cache and deterministic generation.
+Doubt feedback, session tutoring and reflection evaluation use bounded context
+and task-specific completion limits. The API logs routing, provider outcomes,
+latency and available provider token counts without recording prompts or responses
+in those logs. Reflection feedback failures are saved as ungraded outcomes.
+
+Production provider calls require Redis. Adjust `AI_USER_DAILY_TOKENS` and
+`AI_PLATFORM_DAILY_TOKENS` for the deployment. These are conservative reservations
+against UTC-day budgets. Reservations are separate from measured usage in logs.
+Set a ceiling to zero to pause provider calls. Use a separate `AI_BUDGET_NAMESPACE`
+for environments that share a Redis store.
+
 ## Features
 
 - 📚 Curated learning paths across multiple domains

@@ -41,7 +41,8 @@ export function importPreview(p:ProgrammeDefinition,s:ProgrammeState,input:unkno
   const candidates=native?object(source.drafts):object(source.attempts),mapped:{taskId:string;answer:string;reasoning:string;verification:string;referenceClaimed:boolean}[]=[],conflicts:string[]=[],unknown:string[]=[];
   for(const [key,value] of Object.entries(candidates)){
     const id=native?key:p.library?.importMap?.[key]??legacyMap.get(key),v=object(value);
-    if(!id||!p.tasks.some(t=>t.id===id)){unknown.push(key);continue;}
+    const task=p.tasks.find(t=>t.id===id);
+    if(!id||!task||task.releasePolicy==='reviewed-source'){unknown.push(key);continue;}
     const answer=text(native?v.answer:v.text,12000),reasoning=text(v.reasoning,6000),verification=text(v.verification,6000);
     if(native&&([v.reasoning,v.verification].some(value=>value!==undefined&&(typeof value!=='string'||value.length>6000)))){unknown.push(key);continue;}
     if(!answer){unknown.push(key);continue;}
@@ -49,9 +50,15 @@ export function importPreview(p:ProgrammeDefinition,s:ProgrammeState,input:unkno
     mapped.push({taskId:id,answer,reasoning,verification,referenceClaimed:native?object(object(source.exposure)[id]).reference===true:v.solution===true});
   }
   const bookmarks=Array.isArray(source.bookmarks)?source.bookmarks.map(value=>native?value:typeof value==='number'?`ie.lesson.${String(value).padStart(3,'0')}`:null).filter((value):value is string=>typeof value==='string'&&p.lessons.some(l=>l.id===value)):[];
-  const journal=Array.isArray(source.journal)?source.journal.map(entry=>text(object(entry).text,6000)).filter(Boolean):[];
+  const journalEntries = Array.isArray(source.journal) ? source.journal.map(item => {
+    const entry = object(item);
+    const lesson = native && root.version === p.version ? p.lessons.find(l => l.id === entry.lessonId) : undefined;
+    const task = lesson && p.tasks.find(t => t.id === entry.taskId && t.lessonId === lesson.id && t.policy !== 'controlled' && !t.transferFor);
+    return { text: text(entry.text,6000), ...(lesson && {lessonId:lesson.id}), ...(task && {taskId:task.id}) };
+  }).filter(entry => entry.text) : [];
+  const journal = journalEntries.map(entry => entry.text);
   const retainedJournal=Array.isArray(source.journal)?source.journal.length-journal.length:0;
-  return {fingerprint:createHash('sha256').update(JSON.stringify([p.id,p.version,raw,mapped,conflicts,bookmarks,journal,s.bookmarks,s.journal,s.preferences])).digest('hex'),format:offline?'offline-unassessed':native?'native-export':'legacy-v3',mapped,conflicts,unknown,bookmarks,journal,retainedJournal,
+  return {fingerprint:createHash('sha256').update(JSON.stringify([p.id,p.version,raw,mapped,conflicts,bookmarks,journalEntries,s.bookmarks,s.journal,s.preferences])).digest('hex'),format:offline?'offline-unassessed':native?'native-export':'legacy-v3',mapped,conflicts,unknown,bookmarks,journal,journalEntries,retainedJournal,
     message:'Merge missing drafts, union known bookmarks and append journal text. Existing drafts win conflicts. Imported attempts, exposure claims, grades, reviews, dates and preferences remain untrusted in the retained original; no evaluation, study or competency credit is imported.'};
 }
 export function applyRecordImport(p:ProgrammeDefinition,s:ProgrammeState,body:Record<string,unknown>){
@@ -61,7 +68,7 @@ export function applyRecordImport(p:ProgrammeDefinition,s:ProgrammeState,body:Re
   for(const row of preview.mapped){s.drafts[row.taskId]={answer:row.answer,reasoning:row.reasoning,verification:row.verification,savedAt:new Date().toISOString()};s.exposure[row.taskId]={...s.exposure[row.taskId],imported:true,reference:Boolean(s.exposure[row.taskId]?.reference||row.referenceClaimed)};}
   s.bookmarks=[...new Set([...(s.bookmarks??[]),...preview.bookmarks])];s.journal??=[];
   if(s.journal.length+preview.journal.length>1000)throw new ApiError(409,'JOURNAL_CAPACITY','Import would exceed the 1,000-entry journal limit. Keep the original file; nothing was applied.');
-  s.journal.push(...preview.journal.map(value=>({id:randomUUID(),text:value,createdAt:new Date().toISOString(),provenance:'Imported unverified text; original dates retained only in recovery'})));
+  s.journal.push(...preview.journalEntries.map(entry=>({id:randomUUID(),...entry,createdAt:new Date().toISOString(),provenance:'Imported unverified text; original dates retained only in recovery'})));
   s.importRecoveries??=[];s.importRecoveries.push({id:randomUUID(),fingerprint:preview.fingerprint,importedAt:new Date().toISOString(),summary:preview.message});
   return {importedDrafts:preview.mapped.length,conflictsRetained:preview.conflicts.length,unknownRetained:preview.unknown.length,message:preview.message};
 }

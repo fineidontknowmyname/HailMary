@@ -1,6 +1,3 @@
--- Retire the optional Project Community runtime without deleting historical data.
--- Migration 028 remains immutable for ledger compatibility. A future reviewed
--- implementation can introduce a new migration that grants access deliberately.
 REVOKE ALL ON FUNCTION public.community_available(),
   public.community_snapshot(uuid,uuid,bigint,jsonb,text),
   public.community_action(uuid,uuid,text,text,jsonb),
@@ -17,4 +14,3 @@ REVOKE ALL ON public.learning_community_moderators,
   public.learning_community_receipts
 FROM service_role;
 
-INSERT INTO public.schema_migrations(version) VALUES ('029_retire_project_community.sql');

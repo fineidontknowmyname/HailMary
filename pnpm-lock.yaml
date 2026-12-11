@@ -90,6 +90,9 @@ importers:
       '@supabase/supabase-js':
         specifier: ^2.101.1
         version: 2.101.1
+      acorn:
+        specifier: 8.16.0
+        version: 8.16.0
       axios:
         specifier: ^1.14.0
         version: 1.14.0

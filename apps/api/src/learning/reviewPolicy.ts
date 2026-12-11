@@ -1,5 +1,17 @@
 import type { Enrollment, ProgrammeDefinition, ProgrammeTask } from '@hailmary/types/src/programmes';
 
+export function isProtectedTask(task?: ProgrammeTask) {
+  return task?.policy === 'controlled' || Boolean(task?.transferFor);
+}
+
+export function transferUnlocked(enrollment: Enrollment | undefined, programme: ProgrammeDefinition, task: ProgrammeTask, now: number) {
+  return task.releasePolicy !== 'reviewed-source' || Boolean(enrollment && (
+    enrollment.state.taskEvidence[task.id]?.attempts || (
+      !Object.values(enrollment.state.reconstruction ?? {}).some(record => record.status === 'active') && eligibleFreshTransfer(enrollment,programme,task,now)
+    )
+  ));
+}
+
 export function lessonPrerequisites(p:ProgrammeDefinition,lessonId:string):string[]{
   const declared=p.tasks.filter(t=>t.lessonId===lessonId).flatMap(t=>t.preparation).filter(id=>id!==lessonId);
   const position=p.placements.findIndex(s=>s.kind==='lesson'&&s.targetId===lessonId);
@@ -24,10 +36,11 @@ export function recentFreshSupport(e:Enrollment,p:ProgrammeDefinition,t:Programm
   }));
 }
 export function eligibleFreshTransfer(e:Enrollment,p:ProgrammeDefinition,t:ProgrammeTask,now:number){
-  if(!t.transferFor||e.state.taskEvidence[t.id]?.attempts||e.state.exposure[t.id]?.reference||taskPrerequisites(e,p,t).length)return false;
+  if(!t.transferFor||!e.state.taskEvidence[t.transferFor]?.attempts||e.state.taskEvidence[t.id]?.attempts||Object.values(e.state.exposure[t.id]??{}).some(Boolean)||taskPrerequisites(e,p,t).length)return false;
   const reviews=Object.values(e.state.humanReviews??{});
   if(reviews.some(r=>r.taskId===t.id))return false;
   const source=p.tasks.find(task=>task.id===t.transferFor);
-  const latest=reviews.filter(r=>r.taskId===source?.id&&r.taskVersion===source.version).sort((a,b)=>Date.parse(b.reviewedAt)-Date.parse(a.reviewedAt)||Number(b.verdict==='revise')-Number(a.verdict==='revise'))[0];
+  const latest=reviews.filter(r=>r.taskId===source?.id&&r.taskVersion===source.version&&Date.parse(r.submittedAt)<=Date.parse(r.reviewedAt)&&Date.parse(r.reviewedAt)<=now)
+    .sort((a,b)=>Date.parse(b.reviewedAt)-Date.parse(a.reviewedAt)||Number(Boolean(b.disputed||b.verdict==='revise'))-Number(Boolean(a.disputed||a.verdict==='revise')))[0];
   return Boolean(latest&&latest.verdict==='supported'&&latest.explanation&&!latest.disputed&&Date.parse(latest.submittedAt)<=now-86400000&&Date.parse(latest.submittedAt)>=now-90*86400000);
 }

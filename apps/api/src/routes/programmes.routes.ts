@@ -13,6 +13,11 @@ import { applyTeachingCorrections } from '../learning/teachingCorrections';
 import { importPreview } from '../learning/programmeRecords';
 import { learningNext } from '../learning/nextActions';
 import { connectionChecklist } from '../learning/connectionChecklist';
+import { objectiveSkill } from '../learning/competencies';
+import { programmeFocus } from '../learning/programmeFocus';
+import { assertLearningAiAllowed } from '../learning/aiPolicy';
+import { aiRateLimit } from '../middleware/aiRateLimit';
+import { studioCoach, studioCoachScope, studioLiveAiEnabled } from '../learning/studioCoach';
 
 const router = Router();
 const uuid = (v: unknown) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
@@ -36,11 +41,15 @@ function limitCursor(value: unknown) {
   if (typeof value !== 'string' || !/^[1-9]\d{0,15}$/.test(value) || !Number.isSafeInteger(Number(value))) throw new ApiError(400, 'VALIDATION_ERROR', 'Invalid page cursor.');
   return Number(value);
 }
+function programmeWithSkills(programme: ProgrammeDefinition,enrollment?: Enrollment) {
+  const view = publicProgramme(programme,enrollment);
+  return { ...view, objectives: view.objectives.map(objective => ({ ...objective, skillId: objectiveSkill(programme, objective)?.id })) };
+}
 router.get('/catalog', catchAsync(async (_req,res) => {
   const { data, error } = await supabase.from('learning_programme_versions').select('manifest').order('created_at',{ascending:false});
   if (error) throw error;
   const reviewed=await assets();
-  res.json({ success:true, data:(data ?? []).filter(r=>!String(r.manifest.id).startsWith('custom-')).map(r => {const approved=reviewed.find(a=>a.kind==='programme'&&currentReview(a)&&'sourceProgrammeId'in a.payload&&a.payload.sourceProgrammeId===r.manifest.id&&a.payload.sourceVersion===r.manifest.version);return {...publicProgramme(r.manifest as ProgrammeDefinition),publicationStatus:approved?'published':'review-required',reviewStatus:approved?`Human review recorded ${approved.reviewed_at}; responsible reviewer ${approved.reviewer_id}. Learner validation and independent competency remain separate.`:r.manifest.reviewStatus};}) });
+  res.json({ success:true, data:(data ?? []).filter(r=>!String(r.manifest.id).startsWith('custom-')).map(r => {const approved=reviewed.find(a=>a.kind==='programme'&&currentReview(a)&&'sourceProgrammeId'in a.payload&&a.payload.sourceProgrammeId===r.manifest.id&&a.payload.sourceVersion===r.manifest.version);return {...programmeWithSkills(r.manifest as ProgrammeDefinition),publicationStatus:approved?'published':'review-required',reviewStatus:approved?`Human review recorded ${approved.reviewed_at}; responsible reviewer ${approved.reviewer_id}. Learner validation and independent competency remain separate.`:r.manifest.reviewStatus};}) });
 }));
 router.use(requireAuth);
 router.use((_req,res,next)=>{res.set('Cache-Control','no-store');next();});
@@ -85,8 +94,20 @@ router.post('/enroll', catchAsync<AuthenticatedRequest>(async (req,res) => {
 }));
 router.get('/:id', catchAsync<AuthenticatedRequest>(async (req,res) => {
   const e=await enrollment(req.user.id,req.params.id), p=await definition(e);
-  const status=await courseStatus(e,p);
-  res.json({success:true,data:{enrollment:e,programme:publicProgramme(p),checklist:[...await connectionChecklist(e,checklist(e,p)),...status.checks],summary:evidenceSummary(e,p),courseStatus:status}});
+  res.json({success:true,data:{programme:programmeWithSkills(p,e),...await workspaceState(e,p)}});
+}));
+router.post('/:id/studio-help', aiRateLimit, catchAsync<AuthenticatedRequest>(async (req,res) => {
+  const e=await enrollment(req.user.id,req.params.id),p=await definition(e);
+  const scope=studioCoachScope(e,p,req.body??{}),status=await courseStatus(e,p);
+  if(status.paused||status.checks.some(check=>check.required&&(!scope.task||check.taskIds.includes(scope.task.id)))) {
+    throw new ApiError(409,'COURSE_STEP_BLOCKED','Resume the plan or resolve the required material before requesting Studio coaching.');
+  }
+  await assertLearningAiAllowed(req.user.id);
+  const reply=await studioCoach(req.user.id,p,scope);
+  const latest=await enrollment(req.user.id,e.id);
+  studioCoachScope(latest,p,req.body);
+  await assertLearningAiAllowed(req.user.id);
+  res.json({success:true,data:reply});
 }));
 router.get('/:id/attempts', catchAsync<AuthenticatedRequest>(async (req,res) => {
   await enrollment(req.user.id,req.params.id);
@@ -144,11 +165,20 @@ router.post('/:id/actions', catchAsync<AuthenticatedRequest>(async (req,res) => 
         p_state:next.state,p_action:action,p_subject:String(b.payload.taskId ?? b.payload.lessonId ?? ''),p_result:next.result,p_attempt:next.attempt,p_report:next.report,p_archive:next.archive});
   }
   const latest=await enrollment(req.user.id,e.id),p=await definition(latest);
-  res.json({success:true,data:{enrollment:latest,result:saved.result,checklist:await connectionChecklist(latest,checklist(latest,p)),summary:evidenceSummary(latest,p)}});
+  res.json({success:true,data:{result:saved.result,...await workspaceState(latest,p)}});
 }));
 export default router;
 
 function programmePublished(programme:string,version:string,all:CourseAsset[]){return all.some(a=>a.kind==='programme'&&currentReview(a)&&'sourceProgrammeId'in a.payload&&a.payload.sourceProgrammeId===programme&&a.payload.sourceVersion===version);}
+async function workspaceState(enrollment: Enrollment, programme: ProgrammeDefinition) {
+  const [status, rows] = await Promise.all([
+    courseStatus(enrollment,programme),
+    connectionChecklist(enrollment,checklist(enrollment,programme)),
+  ]);
+  const blocked = status.checks.filter(check => check.required).flatMap(check => check.taskIds);
+  return { enrollment, checklist: [...rows,...status.checks], summary: evidenceSummary(enrollment,programme), studioLiveAi: studioLiveAiEnabled(),
+    courseStatus: status, focus: programmeFocus(enrollment,programme,Date.now(),status.paused,blocked) };
+}
 async function courseStatus(e:Enrollment,p:ProgrammeDefinition){
   const {data,error}=await supabase.from('learning_course_plans').select('id,config').eq('user_id',e.user_id).eq('enrollment_id',e.id).maybeSingle();if(error)throw error;
   const all=p.courseSources?.length?await assets():[];

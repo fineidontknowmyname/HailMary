@@ -65,7 +65,7 @@ export const SessionsController = {
   }),
   aiTutor: catchAsync<AuthenticatedRequest>(async (req, res) => {
     const user_id = req.user.id;
-    const { resource_id, resource_title, user_message } = req.body;
+    const { resource_id, user_message } = req.body;
 
     if (typeof user_message !== 'string' || !user_message.trim()) {
       return res.status(400).json({ success: false, error: 'user_message is required' });
@@ -74,8 +74,14 @@ export const SessionsController = {
       return res.status(400).json({ success: false, error: `user_message must be ${MAX_MESSAGE_LENGTH} characters or fewer` });
     }
 
+    const { data: resource, error: lookupError } = await supabase.from('resources')
+      .select('title,description,tags').eq('id', resource_id).eq('status', 'approved').maybeSingle();
+    if (lookupError) throw lookupError;
+    if (!resource) throw new ApiError(400, 'INVALID_REFERENCE', 'Resource not available.');
     const struggles = await knowledgeState.strugglingTopics(user_id);
-    const ai_response = await aiService.tutorSession(resource_title, user_message, 'tutor', struggles);
+    const context = { title: resource.title, description: resource.description ?? '', tags: resource.tags ?? [] };
+    const ai_response = await aiService.tutorSession(user_id, context, user_message, struggles);
+    if (ai_response === null) throw new ApiError(503, 'AI_UNAVAILABLE', 'Tutor feedback is temporarily unavailable.');
 
     const { error: insertError } = await supabase
       .from('ai_doubts')

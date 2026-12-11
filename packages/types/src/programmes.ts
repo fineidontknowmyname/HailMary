@@ -4,6 +4,8 @@ export interface ProgrammeTask {
   id: string; version: string; title: string; problem: string; examples: string; format: 'pseudocode' | 'sql' | 'reasoning' | 'trace' | 'diagram' | 'code' | 'configuration' | 'project';
   attemptRequirements?: { explanation: boolean; verification: boolean; guidance: string };
   transferFor?: string;
+  releasePolicy?: 'reviewed-source';
+  locked?: boolean;
   difficulty?:string;sourceHash?:string;legacyKey?:string;
   objectiveIds: string[]; rubricId: string; lessonId: string; preparation: string[]; requirement: Requirement;
   policy: 'practice' | 'controlled'; reference?: string; hints?: string[];
@@ -23,7 +25,7 @@ export interface ProgrammeDefinition {
   teachingCorrections?: {version:string;originalVersion:string;reviewedAt:string;reviewerId:string;moduleAssetId:string;correctionAssetId:string}[];
   courseSources?: { assetId:string; required:boolean; resourceId:string; url:string; title:string; taskIds:string[] }[];
   modules: { id: string; version: string; title: string; objectiveIds: string[] }[];
-  objectives: { id: string; version: string; text: string; taskIds: string[]; required: boolean }[];
+  objectives: { id: string; version: string; text: string; taskIds: string[]; required: boolean; skillId?: string }[];
   lessons: ProgrammeLesson[]; tasks: ProgrammeTask[];
   rubrics: { id: string; version: string; criteria: string[]; levels: string[] }[];
   placements: { id: string; kind: StepKind; targetId: string; requirement: Requirement; why: string; objectiveIds: string[] }[];
@@ -52,7 +54,7 @@ export interface ProgrammeState {
   externalStudy?: Record<string,{status:'self-reported';at:string}>;
   reconstruction?: Record<string,{dueAt:string;status:'scheduled'|'active'|'submitted';attemptId?:string;originalDueAt?:string;scheduleChanges?:{from:string;to:string;at:string}[]}>;
   humanReviews?: Record<string, HumanReview>;
-  journal?:{id:string;text:string;createdAt:string;provenance?:string}[];
+  journal?:{id:string;text:string;createdAt:string;provenance?:string;lessonId?:string;taskId?:string}[];
   bookmarks?:string[];
   preferences?:{startingLevel:string;interest:string;dailyHours:number};
   importRecoveries?:{id:string;fingerprint:string;importedAt:string;summary:string}[];
@@ -78,4 +80,12 @@ export interface TimelineItem {
 }
 export interface ProgrammeChecklist {
   id: string; title: string; status: 'not attempted' | 'attempted' | 'passed' | 'unassessed' | 'review pending' | 'reviewed'; href: string; why: string;
+}
+export interface ProgrammeFocus {
+  objectiveId: string;
+  objectiveTitle: string;
+  skillTitle: string;
+  evidence: 'supported' | 'stale' | 'review-pending' | 'unknown';
+  reason: string;
+  next?: { title: string; href: string };
 }
