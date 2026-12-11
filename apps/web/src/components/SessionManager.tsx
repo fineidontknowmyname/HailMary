@@ -252,12 +252,12 @@ function SessionWorkspace({ resource, onClose, user, onVerified }: SessionManage
 
   return (
     <motion.div
-      className="reference-modal-backdrop"
+      className="reference-modal-backdrop reference-motion-managed"
       variants={backdropVariants}
       initial="initial"
       animate="animate"
       exit="exit"
-      transition={{ duration: 0.18 }}
+      transition={{ duration: .4 }}
     >
       <motion.div
         ref={modalRef}
@@ -265,7 +265,7 @@ function SessionWorkspace({ resource, onClose, user, onVerified }: SessionManage
         aria-modal="true"
         aria-labelledby="session-modal-title"
         tabIndex={-1}
-        className="reference-modal-drawer"
+        className="reference-modal-drawer reference-motion-managed"
         style={{ background: theme.bgPanel, borderColor: theme.cardBorder, boxShadow: theme.shadowPanel }}
         variants={modalVariants}
         initial="initial"

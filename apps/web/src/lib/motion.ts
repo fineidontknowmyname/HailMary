@@ -21,11 +21,11 @@ export const springSnappy: Transition = {
 };
 
 // Explicitly typed as a cubic-bezier tuple so Framer Motion's Easing type is satisfied.
-const BEZIER: [number, number, number, number] = [0.25, 0.46, 0.45, 0.94];
+export const atelierEase: [number, number, number, number] = [.16, 1, .3, 1];
 
 export const ease: Transition = {
   duration: 0.22,
-  ease: BEZIER,
+  ease: atelierEase,
 };
 
 // ─── Modal Variants ───────────────────────────────────────────────────────────
@@ -37,12 +37,12 @@ export const backdropVariants: Variants = {
 };
 
 export const modalVariants: Variants = {
-  initial: { opacity: 0, scale: 0.96, y: 12 },
-  animate: { opacity: 1, scale: 1,    y: 0  },
-  exit:    { opacity: 0, scale: 0.97, y: 8  },
+  initial: { x: '102%' },
+  animate: { x: 0 },
+  exit:    { x: '102%' },
 };
 
-export const modalTransition: Transition = { duration: 0.22, ease: BEZIER };
+export const modalTransition: Transition = { duration: .7, ease: atelierEase };
 
 // ─── Stagger Container Variants ───────────────────────────────────────────────
 
@@ -57,17 +57,15 @@ export const staggerContainer: Variants = {
 };
 
 export const staggerItem: Variants = {
-  initial: { opacity: 0, y: 18 },
-  animate: { opacity: 1, y: 0, transition: ease },
+  initial: { opacity: 0, y: 14 },
+  animate: { opacity: 1, y: 0, transition: { duration: .65, ease: atelierEase } },
 };
 
 // ─── Fade-up (generic reveal) ─────────────────────────────────────────────────
 
-// Use the pre-typed `ease` transition constant to avoid Vercel's strict TS
-// widening `number[]` → incompatible with Framer Motion's Easing union type.
-const fadeUpTransition: Transition = { duration: 0.4, ease: BEZIER };
+const fadeUpTransition: Transition = { duration: .65, ease: atelierEase };
 
 export const fadeUp: Variants = {
-  initial: { opacity: 0, y: 20 },
+  initial: { opacity: 0, y: 14 },
   animate: { opacity: 1, y: 0, transition: fadeUpTransition },
 };

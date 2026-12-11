@@ -29,7 +29,7 @@ const tokens = {
   cardBorder: 'var(--line)',
   cardBorderStrong: 'var(--line)',
   heading: 'var(--ink)',
-  body: 'var(--ink)',
+  body: 'var(--ink-2)',
   muted: 'var(--muted)',
   dim: 'var(--muted)',
   accentText: 'var(--red)',
@@ -46,9 +46,9 @@ const tokens = {
 export const DARK_THEME: AppTheme = { mode: 'dark', ...tokens };
 export const LIGHT_THEME: AppTheme = { mode: 'light', ...tokens };
 
-export const FONT_DISPLAY = "'Instrument Serif', serif";
-export const FONT_HEADING = "'DM Sans', sans-serif";
-export const FONT_BODY = "'DM Sans', sans-serif";
+export const FONT_DISPLAY = 'var(--font-display)';
+export const FONT_HEADING = 'var(--font-display)';
+export const FONT_BODY = 'var(--font-body)';
 
 export const GLASS_CARD_CLASS = 'reference-panel';
 

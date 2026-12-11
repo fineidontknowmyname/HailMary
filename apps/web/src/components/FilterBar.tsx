@@ -5,7 +5,7 @@ interface FilterBarProps { resources: Intel[]; filters: DiscoveryFilters; onChan
 export function FilterBar({ resources, filters, onChange, onReset }: FilterBarProps) {
   return <div className="resource-filterbar">
     <div className="resource-filter-search"><label htmlFor="resource-filter-search" className="reference-label block mb-2">Search title, description, source, tags or topics</label><Search className="resource-search-icon" aria-hidden="true" />
-      <input id="resource-filter-search" type="search" value={filters.search} onChange={event => onChange('search',event.target.value)} className="reference-input" placeholder="Search resources" />
+      <input id="resource-filter-search" type="search" aria-keyshortcuts="Control+K Meta+K" value={filters.search} onChange={event => onChange('search',event.target.value)} className="reference-input" placeholder="Search resources" />
     </div>
     {(['type','depth','domain','language','level'] as Facet[]).map(facet => <fieldset className="resource-filter-group" key={facet}>
       <legend className="reference-label">{facet === 'type' ? 'Format' : facet}</legend>

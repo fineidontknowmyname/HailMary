@@ -1,22 +1,25 @@
+import { Fragment, type CSSProperties } from 'react';
+
 interface KineticHeadingProps {
   before: string;
   accent: string;
   className?: string;
 }
 
-function words(text: string) {
-  return text.trim().split(/\s+/).map((word, index) => <span key={`${index}-${word}`} className="kinetic-word" aria-hidden="true">
-    {Array.from(word).map((character, offset) => <span className="kinetic-character" key={offset}>{character}</span>)}
-    {index < text.trim().split(/\s+/).length - 1 && <span className="kinetic-space"> </span>}
-  </span>);
+function words(parts: string[], delayOffset = 0) {
+  return parts.map((word, index) => <Fragment key={`${index}-${word}`}>
+    {index > 0 && ' '}
+    <span className="kinetic-word" style={{ '--word-delay': `${(delayOffset + index) * 40}ms` } as CSSProperties}>{word}</span>
+  </Fragment>);
 }
 
 export function KineticHeading({ before, accent, className }: KineticHeadingProps) {
+  const firstLine = before.trim().split(/\s+/);
   return (
     <h1 className={`kinetic-heading${className ? ` ${className}` : ''}`} aria-label={`${before} ${accent}`}>
-      <span className="kinetic-line" aria-hidden="true">{words(before)}</span>
+      <span className="kinetic-line" aria-hidden="true">{words(firstLine)}</span>
       <br aria-hidden="true" />
-      <em className="kinetic-accent" aria-hidden="true">{words(accent)}</em>
+      <em className="kinetic-accent" aria-hidden="true">{words(accent.trim().split(/\s+/), firstLine.length)}</em>
     </h1>
   );
 }

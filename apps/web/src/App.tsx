@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, lazy, Suspense } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { requestAuth } from './auth/authFlow';
 import { filterResources, featuredResource, type DiscoveryFilters } from './lib/discovery';
 import { ResourceMetadata } from './components/ResourceMetadata';
@@ -31,6 +31,7 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 export default function App() {
   const { theme } = useAppTheme();
   const [params, setParams] = useSearchParams();
+  const { hash } = useLocation();
   const [searchQuery, setSearchQuery] = useState(() => params.get('q') || '');
   const [selectedType, setSelectedType] = useState<string | null>(() => params.get('type'));
   const [selectedDepth, setSelectedDepth] = useState<string | null>(() => params.get('depth'));
@@ -50,6 +51,13 @@ export default function App() {
   useEffect(() => {
     fetchIntel();
   }, [fetchIntel]);
+
+  useEffect(() => {
+    if (hash !== '#resource-filter-search') return;
+    const search = document.getElementById('resource-filter-search');
+    search?.focus({ preventScroll: true });
+    search?.scrollIntoView({ block: 'center' });
+  }, [hash]);
 
   const filters = useMemo<DiscoveryFilters>(() => ({ search: searchQuery, type: selectedType, depth: selectedDepth, domain: selectedDomain, language: selectedLanguage, level: selectedLevel }), [searchQuery, selectedType, selectedDepth, selectedDomain, selectedLanguage, selectedLevel]);
   const filteredIntel = useMemo(() => filterResources(intel,filters), [intel,filters]);

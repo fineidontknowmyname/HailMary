@@ -279,12 +279,12 @@ export function ProjectModal({ project, onClose, onSaved }: ProjectModalProps) {
 
   return (
     <motion.div
-      className="reference-modal-backdrop"
+      className="reference-modal-backdrop reference-motion-managed"
       variants={backdropVariants}
       initial="initial"
       animate="animate"
       exit="exit"
-      transition={{ duration: 0.18 }}
+      transition={{ duration: .4 }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <motion.div
@@ -293,7 +293,7 @@ export function ProjectModal({ project, onClose, onSaved }: ProjectModalProps) {
         aria-modal="true"
         aria-labelledby="project-modal-title"
         tabIndex={-1}
-        className="reference-modal-drawer reference-project-drawer"
+        className="reference-modal-drawer reference-motion-managed reference-project-drawer"
         style={{ background: theme.bgPanel, borderColor: theme.cardBorder, boxShadow: theme.shadowPanel }}
         variants={modalVariants}
         initial="initial"
