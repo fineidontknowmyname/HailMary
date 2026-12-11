@@ -17,3 +17,7 @@ export interface CompetencyEvidence {
   status: 'unknown' | 'review-pending' | 'stale' | 'supported';
   href: string;
 }
+export interface LearnerCompetencies {
+  items: (CompetencyEvidence & { enrollmentId: string })[];
+  unavailable: number;
+}

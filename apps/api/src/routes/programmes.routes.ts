@@ -13,7 +13,7 @@ import { applyTeachingCorrections } from '../learning/teachingCorrections';
 import { importPreview } from '../learning/programmeRecords';
 import { learningNext } from '../learning/nextActions';
 import { connectionChecklist } from '../learning/connectionChecklist';
-import { objectiveSkill } from '../learning/competencies';
+import { competencyEvidence, objectiveSkill } from '../learning/competencies';
 import { programmeFocus } from '../learning/programmeFocus';
 import { assertLearningAiAllowed } from '../learning/aiPolicy';
 import { aiRateLimit } from '../middleware/aiRateLimit';
@@ -43,7 +43,8 @@ function limitCursor(value: unknown) {
 }
 function programmeWithSkills(programme: ProgrammeDefinition,enrollment?: Enrollment) {
   const view = publicProgramme(programme,enrollment);
-  return { ...view, objectives: view.objectives.map(objective => ({ ...objective, skillId: objectiveSkill(programme, objective)?.id })) };
+  const skillByObjective=new Map(programme.objectives.map(objective=>[objective.id,objectiveSkill(programme,objective)?.id]));
+  return { ...view, objectives: view.objectives.map(objective => ({ ...objective, skillId: skillByObjective.get(objective.id) })) };
 }
 router.get('/catalog', catchAsync(async (_req,res) => {
   const { data, error } = await supabase.from('learning_programme_versions').select('manifest').order('created_at',{ascending:false});
@@ -72,14 +73,36 @@ router.get('/overview', catchAsync<AuthenticatedRequest>(async (req,res) => {
   res.json({success:true,data:summaries});
 }));
 router.get('/timeline', catchAsync<AuthenticatedRequest>(async (req,res) => {
-  let cursor: {time:string;key:string} | null = null;
+  const category=req.query.category??'all',enrollmentId=req.query.enrollmentId??null;
+  if(typeof category!=='string'||!['all','activity','attempts','assessments','reviews','projects'].includes(category)||(enrollmentId!==null&&!uuid(enrollmentId))){
+    throw new ApiError(400,'VALIDATION_ERROR','Choose a valid activity filter.');
+  }
+  let cursor: {time:string;key:string;category?:string;enrollmentId?:string|null} | null = null;
   if (req.query.cursor !== undefined) {
-    try { cursor=JSON.parse(Buffer.from(inputText(req.query.cursor,1000),'base64url').toString()); if (!cursor || !Number.isFinite(Date.parse(cursor.time)) || typeof cursor.key!=='string' || cursor.key.length>150) throw Error(); }
+    try { cursor=JSON.parse(Buffer.from(inputText(req.query.cursor,1000),'base64url').toString()); if (!cursor || !Number.isFinite(Date.parse(cursor.time)) || typeof cursor.key!=='string' || cursor.key.length>150 || (cursor.category??'all')!==category || (cursor.enrollmentId??null)!==enrollmentId) throw Error(); }
     catch { throw new ApiError(400,'VALIDATION_ERROR','Invalid timeline cursor.'); }
   }
-  const rows = await evidenceRpc('learning_timeline',{p_user:req.user.id,p_before:cursor?.time ?? null,p_key:cursor?.key ?? null,p_limit:51}) as {key:string;occurred_at:string}[];
+  const pageArguments={p_user:req.user.id,p_before:cursor?.time??null,p_key:cursor?.key??null,p_limit:51};
+  let rows:{key:string;occurred_at:string}[];
+  try {
+    rows=await evidenceRpc('learning_timeline_filtered',{...pageArguments,p_category:category,p_enrollment:enrollmentId});
+  } catch(error){
+    const code=(error as {code?:string}|null)?.code;
+    if(category!=='all'||enrollmentId!==null||!['PGRST202','42883'].includes(code??''))throw error;
+    rows=await evidenceRpc('learning_timeline',pageArguments);
+  }
   const page=rows.slice(0,50), last=page[page.length-1];
-  res.json({success:true,data:{items:page,next:rows.length>50?Buffer.from(JSON.stringify({time:last.occurred_at,key:last.key})).toString('base64url'):null}});
+  res.json({success:true,data:{items:page,next:rows.length>50?Buffer.from(JSON.stringify({time:last.occurred_at,key:last.key,category,enrollmentId})).toString('base64url'):null}});
+}));
+router.get('/competencies',catchAsync<AuthenticatedRequest>(async(req,res)=>{
+  const {data,error}=await supabase.from('learning_enrollments').select('id,user_id,programme_id,version,revision,state,archived_at,updated_at').eq('user_id',req.user.id).is('archived_at',null).order('updated_at',{ascending:false});
+  if(error)throw error;
+  const now=Date.now();
+  const results=await Promise.allSettled((data??[]).map(async row=>{
+    const e={...row,revision:Number(row.revision)} as Enrollment;
+    return competencyEvidence(e,await definition(e),now).map(item=>({...item,enrollmentId:e.id}));
+  }));
+  res.json({success:true,data:{items:results.flatMap(result=>result.status==='fulfilled'?result.value:[]),unavailable:results.filter(result=>result.status==='rejected').length}});
 }));
 router.post('/enroll', catchAsync<AuthenticatedRequest>(async (req,res) => {
   const b=req.body;

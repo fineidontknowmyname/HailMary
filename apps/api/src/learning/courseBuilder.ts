@@ -84,7 +84,17 @@ export async function composeCourse(config:CourseConfig,all:CourseAsset[],old:Co
   const effort=Object.fromEntries(EFFORT.map(k=>[k,[0,0]])) as ReviewedModule['effort'];
   const result:ProgrammeDefinition={id:'proposal',version:'proposal',title:`Custom learning: ${config.goal}`,summary:'Composed from reviewed modules; provider learning and HailMary competency remain distinct.',coverage:'Only the selected objectives and application exercises; no whole-role employment or credential guarantee.',reviewStatus:'Published modules with recorded human reviewers; no independent competency inferred.',tools:config.tools.join(', '),workload:'See the workload breakdown.',modules:[],objectives:[],lessons:[],tasks:[],rubrics:[],placements:[],courseSources:[]};
   if(!config.moduleIds.length)blockers.push('Select at least one published module. Unreviewed previews cannot be enrolled.');
-  const defs=new Map<string,ProgrammeDefinition>(),modules=config.moduleIds.map(id=>all.find(a=>a.id===id)).filter((a):a is CourseAsset=>Boolean(a));
+  const objectiveSources=new Map<string,{programme:ProgrammeDefinition;objective:ProgrammeDefinition['objectives'][number]}>();
+  const selected=config.moduleIds.map(id=>all.find(a=>a.id===id)).filter((a):a is CourseAsset=>Boolean(a));
+  const modules:CourseAsset[]=[],byId=new Map(selected.map(a=>[a.id,a])),active=new Set<string>(),seen=new Set<string>();
+  function visit(asset:CourseAsset){
+    if(seen.has(asset.id))return;
+    if(active.has(asset.id)){blockers.push(`${asset.payload.title}: module prerequisites contain a cycle.`);return;}
+    active.add(asset.id);
+    if(asset.kind==='module')for(const id of (asset.payload as ReviewedModule).prerequisiteModules){const prerequisite=byId.get(id);if(prerequisite)visit(prerequisite);}
+    active.delete(asset.id);seen.add(asset.id);modules.push(asset);
+  }
+  selected.forEach(visit);
   if(modules.length!==config.moduleIds.length)blockers.push('A selected module no longer exists.');
   const alias=(p:ProgrammeDefinition,id:string)=>`${p.id}@${p.version}::${id}`;
   for(const asset of modules){
@@ -94,19 +104,33 @@ export async function composeCourse(config:CourseConfig,all:CourseAsset[],old:Co
     for(const dep of m.prerequisiteModules)if(!config.moduleIds.includes(dep))blockers.push(`${m.title}: select prerequisite module ${dep}; self-reported familiarity does not grant assessed credit.`);
     for(const tool of m.tools)if(!config.tools.includes(tool))blockers.push(`${m.title}: required tool/access missing: ${tool}.`);
     m.requiredSections.forEach(id=>requiredSections.add(id));for(const k of EFFORT){effort[k][0]+=m.effort[k][0];effort[k][1]+=m.effort[k][1];}
-    const source=await sourceDefinition(m.sourceProgrammeId,m.sourceVersion);defs.set(`${source.id}@${source.version}`,source);
+    const source=await sourceDefinition(m.sourceProgrammeId,m.sourceVersion);
     if(m.lessonIds.some(id=>result.lessons.some(l=>l.id===alias(source,id))))warnings.push('Shared instruction/exercises are deduplicated. Module effort ranges remain conservative estimates for the selected application work.');
     const a=(id:string)=>alias(source,id);
     result.modules.push({id:asset.id,version:String(asset.revision),title:m.title,objectiveIds:m.objectiveIds.map(a)});
-    result.objectives.push(...source.objectives.filter(o=>m.objectiveIds.includes(o.id)).map(o=>({...o,id:a(o.id),taskIds:o.taskIds.filter(id=>m.taskIds.includes(id)).map(a)})));
+    result.objectives.push(...source.objectives.filter(o=>m.objectiveIds.includes(o.id)).map(o=>{
+      const id=a(o.id);objectiveSources.set(id,{programme:source,objective:o});
+      return {...o,id,composedSource:undefined,taskIds:o.taskIds.filter(taskId=>m.taskIds.includes(taskId)).map(a)};
+    }));
     result.lessons.push(...source.lessons.filter(l=>m.lessonIds.includes(l.id)).map(l=>({...l,id:a(l.id),objectiveIds:l.objectiveIds.map(a),taskIds:l.taskIds.filter(id=>m.taskIds.includes(id)).map(a)})));
     result.tasks.push(...source.tasks.filter(t=>m.taskIds.includes(t.id)).map(t=>({...t,id:a(t.id),lessonId:a(t.lessonId),objectiveIds:t.objectiveIds.map(a),rubricId:a(t.rubricId),preparation:t.preparation.map(a),...(t.transferFor?{transferFor:a(t.transferFor)}:{})})));
-    result.rubrics.push(...source.rubrics.map(r=>({...r,id:a(r.id)})));
+    const rubricIds=new Set(source.tasks.filter(t=>m.taskIds.includes(t.id)).map(t=>t.rubricId));
+    result.rubrics.push(...source.rubrics.filter(r=>rubricIds.has(r.id)).map(r=>({...r,id:a(r.id)})));
     result.placements.push(...source.placements.filter(s=>m.lessonIds.includes(s.targetId)||m.taskIds.includes(s.targetId)).map(s=>({...s,id:a(s.id),targetId:a(s.targetId),objectiveIds:s.objectiveIds.map(a),why:s.why+` Goal: ${config.goal}.`})));
     if(source.fixtures){if(result.fixtures&&JSON.stringify(result.fixtures)!==JSON.stringify(source.fixtures))blockers.push('Selected SQL modules need incompatible datasets; choose a reviewed compatible combination.');else result.fixtures=source.fixtures;}
   }
   for(const key of ['objectives','lessons'] as const){const seen=new Map<string,typeof result[typeof key][number]>();for(const row of result[key]){const prior=seen.get(row.id);if(prior)row.taskIds=[...new Set([...prior.taskIds,...row.taskIds])];seen.set(row.id,row);}result[key]=[...seen.values()] as never;}
   for(const key of ['tasks','rubrics','placements'] as const)result[key]=result[key].filter((row,index,rows)=>rows.findIndex(r=>r.id===row.id)===index) as never;
+  const includedTasks=new Set(result.tasks.map(task=>task.id));
+  for(const objective of result.objectives){
+    const source=objectiveSources.get(objective.id);
+    if(!source?.objective.taskIds.length)continue;
+    const complete=source.objective.taskIds.every(id=>{
+      const taskId=alias(source.programme,id);
+      return objective.taskIds.includes(taskId)&&includedTasks.has(taskId);
+    });
+    if(complete)objective.composedSource={programmeId:source.programme.id,programmeVersion:source.programme.version,objectiveId:source.objective.id};
+  }
   for(const t of result.tasks)for(const dep of t.preparation)if(!result.lessons.some(l=>l.id===dep))blockers.push(`Required teaching for ${t.title} is missing; select its reviewed prerequisite/bridge module.`);
   for(const t of result.tasks)if(t.transferFor&&!result.tasks.some(prior=>prior.id===t.transferFor))blockers.push(`The practice task aligned to ${t.title} is missing from this route.`);
   const sources:CourseAsset[]=[];
@@ -127,7 +151,7 @@ export async function composeCourse(config:CourseConfig,all:CourseAsset[],old:Co
   const weeks:[number,number]=[Math.ceil(hours[0]/config.hoursPerWeek),Math.ceil(hours[1]/config.hoursPerWeek)];
   if(weeks[1]>config.targetWeeks)warnings.push(`The complete route may need ${weeks[0]}–${weeks[1]} weeks at your availability, exceeding ${config.targetWeeks}. No objectives were silently removed.`);
   if(config.experience==='unsure'||config.diagnostic)warnings.push('An optional diagnostic is available in the foundation preview. It is not a required entrance test or competency evidence.');
-  const preview:CoursePreview={ready:blockers.length===0,blockers:[...new Set(blockers)],warnings:[...new Set(warnings)],outcomes:result.objectives.map(o=>o.text),sampleTasks:result.tasks.slice(0,3).map(t=>({title:t.title,problem:t.problem,format:t.format})),deliverables:modules.map(a=>(a.payload as ReviewedModule).deliverable),tools:[...new Set(modules.flatMap(a=>(a.payload as ReviewedModule).tools))],prerequisites:[...new Set(modules.flatMap(a=>(a.payload as ReviewedModule).prerequisiteModules))],totalHours:hours,weeks,effort,guidance:config.experience==='upgrader'?'Choose less guidance; checkpoints still verify evidence.':'Learn → example → guided practice → independent attempt.',sources,assetVersions:versions,
+  const preview:CoursePreview={ready:blockers.length===0,blockers:[...new Set(blockers)],warnings:[...new Set(warnings)],outcomes:result.objectives.map(o=>o.text),sampleTasks:result.tasks.filter(t=>!t.transferFor&&t.policy==='practice').slice(0,3).map(t=>({title:t.title,problem:t.problem,format:t.format})),deliverables:modules.map(a=>(a.payload as ReviewedModule).deliverable),tools:[...new Set(modules.flatMap(a=>(a.payload as ReviewedModule).tools))],prerequisites:[...new Set(modules.flatMap(a=>(a.payload as ReviewedModule).prerequisiteModules))],totalHours:hours,weeks,effort,guidance:config.experience==='upgrader'?'Choose less guidance; checkpoints still verify evidence.':'Learn → example → guided practice → independent attempt.',sources,assetVersions:versions,
     retainedEvidence:old?'Existing attempts, drafts and versions are retained. Pace/pause changes reuse the enrollment; content changes create a separate version. Related old evidence is linked, not automatically promoted into new objective credit.':'No prior evidence is presumed.',
     changes:old?[`Weekly availability: ${old.config.hoursPerWeek} → ${config.hoursPerWeek}`,`Goal: ${old.config.goal} → ${config.goal}`,`Paused: ${old.config.paused} → ${config.paused}`,JSON.stringify(old.config.moduleIds)===JSON.stringify(config.moduleIds)&&JSON.stringify(old.config.sectionIds)===JSON.stringify(config.sectionIds)?'Same reviewed content; no restart.':'Content changed; explicit consent creates a new version while keeping old work.']:['New course route; review outcomes, tools, costs and workload before enrolling.'],relatedEnrollmentId:old?.enrollment_id??null,limits:'Workload ranges are reviewer estimates including setup, practice, retries, assessments, project work and revision. Provider achievements and credentials are not HailMary competency. Live AI and deployed code evaluation are not enabled.'};
   return {preview,manifest:result};

@@ -7,15 +7,32 @@ import { ApiError, catchAsync } from '../middleware/errorHandler';
 import { supabase } from '../lib/supabase';
 import { evidenceRpc } from '../services/evidenceRpc';
 import { inputText } from '../learning/programmes';
-import { assets, checkProviderLink, composeCourse, courseConfig, currentReview, isUuid, sourceUsable, staffAccess, validateAsset } from '../learning/courseBuilder';
+import { assets, checkProviderLink, composeCourse, courseConfig, currentReview, isUuid, sourceDefinition, sourceUsable, staffAccess, validateAsset } from '../learning/courseBuilder';
 import { sameAssessment } from '../learning/teachingCorrections';
 import { isDeepStrictEqual } from 'node:util';
 import { validateLibrary } from '../learning/programmeRecords';
+import { objectiveSkill } from '../learning/competencies';
 
 const router=Router();
 const id=(value:unknown)=>{if(!isUuid(value))throw new ApiError(400,'VALIDATION_ERROR','Use a valid identifier.');return value;};
 router.get('/catalog',catchAsync(async (_req,res)=>{
-  const all=await assets();res.json({success:true,data:{modules:all.filter(a=>a.kind==='module'),providers:all.filter(a=>a.kind==='section')}});
+  const available=(await assets()).filter(a=>a.kind!=='programme');
+  const versions=new Map(available.map(a=>[JSON.stringify([a.payload.sourceProgrammeId,a.payload.sourceVersion]),a.payload]));
+  const definitions=new Map(await Promise.all(Array.from(versions,async ([key,source])=>{
+    try { return [key,await sourceDefinition(source.sourceProgrammeId,source.sourceVersion)] as const; }
+    catch { return [key,null] as const; }
+  })));
+  const items=available.map(asset=>{
+    const mapping=asset.payload as ReviewedModule|ProviderSection;
+    const source=definitions.get(JSON.stringify([mapping.sourceProgrammeId,mapping.sourceVersion]));
+    const skills=source?.objectives.flatMap(objective=>{
+      if(!mapping.objectiveIds.includes(objective.id)||!source.tasks.some(task=>mapping.taskIds.includes(task.id)&&task.objectiveIds.includes(objective.id)))return [];
+      const skill=objectiveSkill(source,objective);
+      return skill?[skill.id]:[];
+    })??[];
+    return {...asset,skillIds:[...new Set(skills)],readyForPlanning:Boolean(source&&(asset.kind==='module'?currentReview(asset):sourceUsable(asset)))};
+  });
+  res.json({success:true,data:{modules:items.filter(a=>a.kind==='module'),providers:items.filter(a=>a.kind==='section')}});
 }));
 router.use(requireAuth);
 router.get('/plans',catchAsync<AuthenticatedRequest>(async(req,res)=>{const {data,error}=await supabase.from('learning_course_plans').select('*').eq('user_id',req.user.id).order('updated_at',{ascending:false});if(error)throw error;res.json({success:true,data:data??[]});}));

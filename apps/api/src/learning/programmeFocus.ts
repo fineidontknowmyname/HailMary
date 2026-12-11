@@ -12,8 +12,8 @@ export function programmeFocus(e: Enrollment, p: ProgrammeDefinition, now: numbe
     .sort((a, b) => Date.parse(b.reviewedAt) - Date.parse(a.reviewedAt) || Number(b.verdict === 'revise') - Number(a.verdict === 'revise'))[0];
 
   return competencyEvidence(e, p, now).map(entry => {
-    const { objectiveId, objectiveTitle, skillTitle, status: evidence } = entry;
-    const row = { objectiveId, objectiveTitle, skillTitle, evidence };
+    const { objectiveId, objectiveTitle, skillId, skillTitle, status: evidence } = entry;
+    const row = { objectiveId, objectiveTitle, skillId, skillTitle, evidence };
     const suggest = (reason: string, lessonId: string, title: string, stage = 'learn', taskId?: string) => ({
       ...row, reason, next: { title, href: programmeRoute(e.id, lessonId, taskId, stage) },
     });

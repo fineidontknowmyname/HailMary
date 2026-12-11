@@ -1,7 +1,7 @@
 import { findSkill } from '@hailmary/types/competencies.cjs';
 import type { CompetencyEvidence } from '@hailmary/types/src/competencies';
 import type { Enrollment, ProgrammeDefinition } from '@hailmary/types/src/programmes';
-import { programmeRoute, supportedObjectives } from './programmes';
+import { objectiveEvidenceMaxAge, programmeRoute, supportedObjectives } from './programmes';
 
 type Objective = ProgrammeDefinition['objectives'][number];
 type ProgrammeIdentity = Pick<ProgrammeDefinition, 'id' | 'version'>;
@@ -49,33 +49,18 @@ const mappings: Record<string, Record<string, string>> = {
 };
 
 export function objectiveSkill(programme: ProgrammeIdentity, objective: Objective) {
-  const skillId = mappings[`${programme.id}/${programme.version}`]?.[`${objective.id}@${objective.version}`];
+  const source = programme.id.startsWith('custom-') ? objective.composedSource : undefined;
+  const programmeKey = source ? `${source.programmeId}/${source.programmeVersion}` : `${programme.id}/${programme.version}`;
+  const objectiveKey = `${source?.objectiveId ?? objective.id}@${objective.version}`;
+  const skillId = mappings[programmeKey]?.[objectiveKey];
   return skillId ? findSkill(skillId) : undefined;
 }
 
-const freshnessMs = 90 * 86400000;
-
 export function objectiveEvidence(enrollment: Enrollment, programme: ProgrammeDefinition, now: number) {
-  const eligible = Object.entries(enrollment.state.humanReviews ?? {}).filter(([, review]) => {
-    const submitted = Date.parse(review.submittedAt);
-    const reviewed = Date.parse(review.reviewedAt);
-    return Number.isFinite(submitted) && Number.isFinite(reviewed) && submitted <= reviewed && reviewed <= now;
-  });
-  const keyFor = (review: (typeof eligible)[number][1]) => JSON.stringify([review.taskId, review.taskVersion]);
-  const lastAdverse = new Map<string, number>();
-  for (const [, review] of eligible) {
-    if (!review.disputed && review.verdict !== 'revise') continue;
-    const key = keyFor(review);
-    lastAdverse.set(key, Math.max(lastAdverse.get(key) ?? -Infinity, Date.parse(review.reviewedAt)));
-  }
-  const usable = eligible.filter(([, review]) => Date.parse(review.reviewedAt) > (lastAdverse.get(keyFor(review)) ?? -Infinity));
   const definitions = { ...programme, objectives: programme.objectives.map(objective => ({ ...objective, required: true })) };
-  const support = (reviews: typeof eligible) => new Set(supportedObjectives({
-    ...enrollment, state: { ...enrollment.state, humanReviews: Object.fromEntries(reviews) },
-  }, definitions));
   return {
-    historical: support(usable),
-    fresh: support(usable.filter(([, review]) => now - Date.parse(review.submittedAt) <= freshnessMs)),
+    historical: new Set(supportedObjectives(enrollment,definitions,now)),
+    fresh: new Set(supportedObjectives(enrollment,definitions,now,now-objectiveEvidenceMaxAge)),
   };
 }
 
