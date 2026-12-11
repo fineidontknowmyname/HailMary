@@ -62,6 +62,12 @@ export async function checkSchema(client) {
       const grants=await client.query("SELECT has_function_privilege('anon',$1,'EXECUTE') OR has_function_privilege('authenticated',$1,'EXECUTE') AS exposed,has_function_privilege('service_role',$1,'EXECUTE') AS service",[signature]);
       if (grants.rows[0].exposed || !grants.rows[0].service) failures.push('programmes: RPC execution grants need correction');
     }
+    const timeline = await client.query("SELECT to_regprocedure('public.learning_timeline_filtered(uuid,timestamp with time zone,text,integer,text,uuid)') AS rpc");
+    if(!timeline.rows[0].rpc)failures.push('programmes: filtered timeline RPC missing');
+    else {
+      const grants=await client.query("SELECT has_function_privilege('anon',$1,'EXECUTE') OR has_function_privilege('authenticated',$1,'EXECUTE') AS exposed,has_function_privilege('service_role',$1,'EXECUTE') AS service",[timeline.rows[0].rpc]);
+      if(grants.rows[0].exposed||!grants.rows[0].service)failures.push('programmes: filtered timeline RPC execution grants need correction');
+    }
     if(columns.has('learning_course_proposals.manifest')){
       const result=await client.query("SELECT has_column_privilege('authenticated','public.learning_course_proposals','manifest','SELECT') OR has_column_privilege('anon','public.learning_course_proposals','manifest','SELECT') AS exposed");
       if(result.rows[0].exposed)failures.push('courseBuilder: private grading manifest exposed through proposal column grants');

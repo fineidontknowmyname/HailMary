@@ -20,6 +20,12 @@ export interface CourseAsset {
   created_by: string | null; reviewer_id: string | null; reviewed_at: string | null; review_note: string;
   parent_id: string | null; health?: { status: string; checked_at: string; detail: string } | null;
   resourceAvailable?: boolean;
+  skillIds?: string[];
+  readyForPlanning?: boolean;
+}
+export interface SkillCourseCatalogue {
+  modules: CourseAsset[];
+  providers: CourseAsset[];
 }
 export interface CourseConfig {
   goal: string; goalType: string; experience: 'beginner'|'upgrader'|'unsure'; hoursPerWeek: number; targetWeeks: number;

@@ -31,15 +31,25 @@ export function publicProgramme(p: ProgrammeDefinition, enrollment?: Enrollment,
       example:{problem:l.example.problem,answer:l.example.answer,trace:l.example.trace,verify:l.example.verify,mistakes:l.example.mistakes,tradeoff:l.example.tradeoff},guided:{prompt:l.guided.prompt,scaffold:l.guided.scaffold},taskIds:l.taskIds})),
     tasks:p.tasks.map(t=>({id:t.id,version:t.version,title:t.title,problem:locked.has(t.id)?'':t.problem,examples:locked.has(t.id)?'':t.examples,format:t.format,difficulty:typeof t.difficulty==='string'?t.difficulty:undefined,objectiveIds:t.objectiveIds,rubricId:t.rubricId,lessonId:t.lessonId,preparation:t.preparation,requirement:t.requirement,policy:t.policy,attemptRequirements:t.attemptRequirements&&!locked.has(t.id)?{explanation:t.attemptRequirements.explanation,verification:t.attemptRequirements.verification,guidance:t.attemptRequirements.guidance}:undefined,transferFor:t.transferFor,releasePolicy:t.releasePolicy,locked:locked.has(t.id)||undefined})) };
 }
-export function supportedObjectives(e:Enrollment,p:ProgrammeDefinition){
-  const reviews=Object.values(e.state.humanReviews??{}).filter(r=>r.verdict==='supported'&&r.explanation&&!r.disputed&&p.tasks.some(t=>t.id===r.taskId&&t.version===r.taskVersion));
+export const objectiveEvidenceMaxAge = 90 * 86400000;
+export function supportedObjectives(e:Enrollment,p:ProgrammeDefinition,now=Date.now(),submittedAfter=-Infinity){
+  const taskVersions = new Map(p.tasks.map(task=>[task.id,task.version]));
+  const usable=Object.values(e.state.humanReviews??{}).filter(review=>{
+    const submitted=Date.parse(review.submittedAt),reviewed=Date.parse(review.reviewedAt);
+    return taskVersions.get(review.taskId)===review.taskVersion&&Number.isFinite(submitted)&&Number.isFinite(reviewed)&&submitted<=reviewed&&reviewed<=now;
+  });
+  const adverse=new Map<string,number>();
+  for(const review of usable){
+    if(review.disputed||review.verdict==='revise')adverse.set(review.taskId,Math.max(adverse.get(review.taskId)??-Infinity,Date.parse(review.reviewedAt)));
+  }
+  const reviews=usable.filter(review=>review.verdict==='supported'&&review.explanation&&Date.parse(review.submittedAt)>=submittedAfter&&Date.parse(review.reviewedAt)>(adverse.get(review.taskId)??-Infinity));
   return p.objectives.filter(o=>o.required&&o.taskIds.length>0&&o.taskIds.filter(id=>!p.tasks.find(t=>t.id===id)?.transferFor).every(id=>reviews.some(r=>r.taskId===id))&&reviews.some(r=>{
     const transfer=p.tasks.find(t=>t.id===r.taskId);
     return r.kind==='transfer'&&r.independent&&transfer?.objectiveIds.includes(o.id)&&transfer.transferFor===r.transferFor&&reviews.some(prior=>prior.taskId===r.transferFor&&Date.parse(r.submittedAt)-Date.parse(prior.submittedAt)>=86400000);
   })).map(o=>o.id);
 }
 export function checklist(e: Enrollment, p: ProgrammeDefinition): ProgrammeChecklist[] {
-  const supported=supportedObjectives(e,p);
+  const now=Date.now(),supported=supportedObjectives(e,p,now,now-objectiveEvidenceMaxAge);
   const rows: ProgrammeChecklist[] = p.tasks.filter(t => t.requirement === 'required').map(t => {
     const evidence = e.state.taskEvidence[t.id];
     const reviewed=Object.values(e.state.humanReviews??{}).some(r=>r.taskId===t.id&&r.taskVersion===t.version&&r.verdict==='supported'&&!r.disputed);
@@ -54,7 +64,7 @@ export function checklist(e: Enrollment, p: ProgrammeDefinition): ProgrammeCheck
   return rows;
 }
 export function evidenceSummary(e: Enrollment, p: ProgrammeDefinition) {
-  const values = Object.values(e.state.taskEvidence), supported=supportedObjectives(e,p);
+  const now=Date.now(),values=Object.values(e.state.taskEvidence),supported=supportedObjectives(e,p,now,now-objectiveEvidenceMaxAge);
   return { enrollmentId: e.id, title: p.title, version: e.version, archived: Boolean(e.archived_at), studied: e.state.studied.length,
     attempted: values.filter(v => v.attempts > 0).length, attempts: values.reduce((n,v) => n + v.attempts, 0),
     evaluated: values.filter(v => v.evaluated).length, passed: values.filter(v => v.passed).length,
