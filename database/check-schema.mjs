@@ -19,6 +19,7 @@ export async function checkSchema(client) {
     attemptReview: {learning_review_requests:['user_id','attempt_id','enrollment_id','revision','status'],learning_review_decisions:['user_id','request_id','reviewer_id','body','rubric_version']},
     specializations: {learning_specialization_plans:['course_id','revision','state','updated_by'],learning_specialization_history:['course_id','revision','actor_id','state'],learning_specialization_receipts:['actor_id','request_id','fingerprint','response']},
     career: {learning_career_workspaces:['user_id','revision','state'],learning_career_receipts:['user_id','request_id','fingerprint','response']},
+    careerIntelligence: {career_resume_versions:['user_id','fingerprint','input','analysis'],career_opportunity_sources:['adapter','board','enabled','reviewed_at','checked_at','attempted_at'],career_opportunities:['source_id','external_id','url','skill_ids','checked_at','first_seen_at','technical_relevance','open','suppressed_at','vtu_registered'],career_opportunity_sync_history:['source_id','attempted_at','status','listing_count'],career_opportunity_reports:['user_id','url','kind','status','reviewed_by']},
     pilot: {learning_pilot_consents:['user_id','protocol','consent_at','withdrawn_at','share'],learning_pilot_observations:['user_id','consent_id','origin','eligible_delayed','shared'],learning_pilot_reviews:['observation_id','user_id','reviewer_id','observed','rubric'],learning_pilot_receipts:['user_id','request_id','fingerprint','response']},
     connections: {learning_project_links:['project_id','user_id','enrollment_id','source','state','revision','shared_revision'],learning_project_history:['project_id','user_id','revision','state'],learning_project_reviews:['project_id','user_id','revision','reviewer_id','verdict'],learning_remediations:['user_id','assessment_id','practice_task','fresh_task','enrollment_id'],learning_connection_receipts:['user_id','request_id','fingerprint','response']},
     visits: {learning_visit_checkpoints:['user_id','snapshot'],learning_visit_receipts:['user_id','request_id','response']},
@@ -71,6 +72,17 @@ export async function checkSchema(client) {
     if(columns.has('learning_course_proposals.manifest')){
       const result=await client.query("SELECT has_column_privilege('authenticated','public.learning_course_proposals','manifest','SELECT') OR has_column_privilege('anon','public.learning_course_proposals','manifest','SELECT') AS exposed");
       if(result.rows[0].exposed)failures.push('courseBuilder: private grading manifest exposed through proposal column grants');
+    }
+    for (const table of Object.keys(required.careerIntelligence)) {
+      if (!columns.has(table + '.' + required.careerIntelligence[table][0])) continue;
+      const result=await client.query("SELECT relrowsecurity, has_table_privilege('anon',$1,'SELECT,INSERT,UPDATE,DELETE') OR has_table_privilege('authenticated',$1,'SELECT,INSERT,UPDATE,DELETE') AS exposed FROM pg_class WHERE oid=to_regclass($1)",['public.'+table]);
+      if (!result.rows[0]?.relrowsecurity || result.rows[0]?.exposed) failures.push('career intelligence: storage permissions need correction for '+table);
+    }
+    for (const signature of ['public.save_career_resume(uuid,text,jsonb,jsonb)','public.sync_career_opportunities(uuid,timestamp with time zone,jsonb)']) {
+      const result=await client.query('SELECT to_regprocedure($1) AS rpc',[signature]);
+      if (!result.rows[0].rpc) { failures.push('career intelligence: missing '+signature); continue; }
+      const grants=await client.query("SELECT has_function_privilege('anon',$1,'EXECUTE') OR has_function_privilege('authenticated',$1,'EXECUTE') AS exposed,has_function_privilege('service_role',$1,'EXECUTE') AS service",[signature]);
+      if (grants.rows[0].exposed || !grants.rows[0].service) failures.push('career intelligence: RPC grants need correction for '+signature);
     }
     for (const signature of ['public.community_available()','public.community_snapshot(uuid,uuid,bigint,jsonb,text)','public.community_action(uuid,uuid,text,text,jsonb)','public.community_view(uuid)','public.community_queue(uuid)','public.community_retention()']) {
       const result=await client.query('SELECT to_regprocedure($1) AS rpc',[signature]);

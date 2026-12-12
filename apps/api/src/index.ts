@@ -26,6 +26,8 @@ import courseBuilderRoutes from './routes/courseBuilder.routes';
 import learningPlannerRoutes from './routes/learningPlanner.routes';
 import learningConnectionsRoutes from './routes/learningConnections.routes';
 import careerRoutes from './routes/career.routes';
+import careerIntelligenceRoutes from './routes/careerIntelligence.routes';
+import { syncDueOpportunitySources } from './services/opportunitySync';
 import specializationsRoutes from './routes/specializations.routes';
 import learningPilotRoutes from './routes/learningPilot.routes';
 import learningReviewsRoutes from './routes/learningReviews.routes';
@@ -81,6 +83,7 @@ app.use('/api/course-builder', courseBuilderRoutes);
 app.use('/api/learning-planner', learningPlannerRoutes);
 app.use('/api/learning-connections', learningConnectionsRoutes);
 app.use('/api/career', careerRoutes);
+app.use('/api/career-intelligence', careerIntelligenceRoutes);
 app.use('/api/specializations', specializationsRoutes);
 app.use('/api/learning-pilot', learningPilotRoutes);
 app.use('/api/learning-reviews', learningReviewsRoutes);
@@ -90,6 +93,12 @@ app.use(globalErrorHandler);
 
 app.listen(PORT, () => {
   console.log(` Project Hail Mary API running → ${process.env.API_URL || `http://localhost:${PORT}`}`);
+
+  if (process.env.CAREER_OPPORTUNITY_SYNC === 'true') {
+    const sync = () => { void syncDueOpportunitySources().catch(() => console.error('Opportunity feed refresh unavailable')); };
+    sync();
+    setInterval(sync, 30 * 60 * 1000);
+  }
 
   if (process.env.NODE_ENV === 'production' && process.env.RENDER_EXTERNAL_URL) {
     setInterval(async () => {

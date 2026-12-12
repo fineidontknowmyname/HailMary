@@ -463,3 +463,50 @@ mounts a community route, exposes a community page or runs its retention job.
 Do not provision moderators or restore the removed environment flag. A future
 community design must use a new reviewed migration and explicit privacy and
 operations acceptance.
+
+### Unified programme Batch 7 — resume intelligence and opportunity discovery
+
+Apply `032_candidate_opportunities.sql` after 031 using the normal migration
+runner, then run `pnpm check:schema`. The migration creates owner-private resume
+versions, an explicitly approved employer-board registry, an opportunity index,
+refresh history, and moderated reports. Fresh installations include the same
+migration and ledger entry. No real employer source is seeded.
+
+The existing Resume Builder contains the private resume-analysis workflow. PDF,
+DOCX and TXT extraction runs in the browser; the learner reviews extracted text
+before analysis and explicitly consents to each saved version. Analysis is
+deterministic, with a versioned document-quality rubric and canonical skill
+mentions. Resume versions are excluded from public portfolio projections, AI
+requests, and opportunity feed operations. Scanned PDFs need a corrected
+text-based document or manually pasted text. The rubric measures document
+properties only; it cannot establish eligibility or professional competence.
+
+In Engineering & Career Studio (`/learn/career`), an active reviewer uses
+Opportunity source moderation to register a permitted Greenhouse or global
+Lever employer board. Independently inspect the employer's official careers
+link, board identifier, terms, and scope before attesting. Use Synchronize now
+to verify supported hosted application links and a complete JSON snapshot.
+Only complete successful feed snapshots can close disappeared postings.
+Failed fetches preserve the last successful snapshot and record failure.
+Reviewers can disable a source, hide reported listings, and record VTU metadata
+when verified. The source index never sends applications or fetches arbitrary
+user-supplied URLs; suggestions enter the moderation queue.
+
+For automatic refresh, set `CAREER_OPPORTUNITY_SYNC=true` in Render after
+reviewing and successfully refreshing an initial source. The worker checks
+due sources every 30 minutes, processes up to five per pass and targets a
+six-hour source refresh interval while the instance is running. A database
+claim prevents concurrent refresh of the same board within 30 minutes.
+Review source history and freshness in the reviewer queue. Free-tier sleep,
+feed limits, provider changes, and failures may delay refresh; do not claim
+continuous freshness until actual deployment verification. Sources with custom
+application hosts, unsupported regional boards, or more than 1,000 postings
+require separate adapter review. Licensed search and additional feeds require
+permissions, credentials and a separate adapter.
+
+Before staging acceptance, test a real permitted board, observe a scheduled
+refresh, verify a signed-in learner can analyze, correct, save, compare, export
+and delete a test resume, check account isolation, and verify reports from a
+non-reviewer enter moderation. Local fixtures do not establish live feed
+availability or document parser accuracy for all resume formats and layouts.
+Do not drop private data or approval history when rolling back server code.

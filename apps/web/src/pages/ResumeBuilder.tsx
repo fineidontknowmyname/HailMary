@@ -12,6 +12,7 @@ import { ResumeRenderer } from '../components/pdf-engine/ResumeRenderer';
 import type { HailMaryResumeData } from '../components/pdf-engine/types';
 import { ResumeControlPanel } from '../components/ResumeControlPanel';
 import { useAppTheme } from '../lib/ThemeProvider';
+import { CandidateResume } from '../components/CandidateResume';
 
 function toBullets(rawNotes?: string | null) {
   return rawNotes ? [rawNotes] : [];
@@ -152,7 +153,7 @@ export default function ResumeBuilder() {
             <p className="text-xs font-mono animate-pulse" style={{ color: theme.muted }}>Loading profile data…</p>
           </div>
         ) : (
-          <ResumeControlPanel
+          <><CandidateResume key={user?.id} /><ResumeControlPanel
             profile={profile}
             setProfile={setProfile}
             education={education}
@@ -161,7 +162,7 @@ export default function ResumeBuilder() {
             setExperience={setExperience}
             projects={projects}
             setProjects={setProjects}
-          />
+          /></>
         )}
       </div>
 
