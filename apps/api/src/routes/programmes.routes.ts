@@ -9,11 +9,11 @@ import { evidenceRpc } from '../services/evidenceRpc';
 import { checklist, evidenceSummary, initialProgrammeState, inputText, programmeTransition, publicProgramme } from '../learning/programmes';
 import { assets, currentReview, sourceUsable } from '../learning/courseBuilder';
 import type { CourseAsset } from '@hailmary/types/src/courseBuilder';
-import { applyTeachingCorrections } from '../learning/teachingCorrections';
 import { importPreview } from '../learning/programmeRecords';
 import { learningNext } from '../learning/nextActions';
 import { connectionChecklist } from '../learning/connectionChecklist';
-import { competencyEvidence, objectiveSkill } from '../learning/competencies';
+import { objectiveSkill } from '../learning/competencies';
+import { enrolledProgrammeDefinition as definition, ownerCompetencies } from '../learning/ownerCompetencies';
 import { programmeFocus } from '../learning/programmeFocus';
 import { assertLearningAiAllowed } from '../learning/aiPolicy';
 import { aiRateLimit } from '../middleware/aiRateLimit';
@@ -27,14 +27,6 @@ async function enrollment(user: string, id: string): Promise<Enrollment> {
   if (error) throw error;
   if (!data) throw new ApiError(404, 'NOT_FOUND', 'Enrollment not found.');
   return { ...data, revision: Number(data.revision) } as Enrollment;
-}
-async function definition(e: Enrollment): Promise<ProgrammeDefinition> {
-  const { data, error } = await supabase.from('learning_programme_versions').select('manifest').eq('programme_id',e.programme_id).eq('version',e.version).single();
-  if (error) throw error;
-  const all=await assets(),p=await applyTeachingCorrections(data.manifest as ProgrammeDefinition,all);
-  const approved=all.find(a=>a.kind==='programme'&&currentReview(a)&&'sourceProgrammeId'in a.payload&&a.payload.sourceProgrammeId===p.id&&a.payload.sourceVersion===p.version);
-  if(approved){p.publicationStatus='published';p.reviewStatus=`Human review recorded ${approved.reviewed_at}; responsible reviewer ${approved.reviewer_id}. Independent evaluation and learner validation remain separate.`;}
-  return p;
 }
 function limitCursor(value: unknown) {
   if (value === undefined) return null;
@@ -95,14 +87,7 @@ router.get('/timeline', catchAsync<AuthenticatedRequest>(async (req,res) => {
   res.json({success:true,data:{items:page,next:rows.length>50?Buffer.from(JSON.stringify({time:last.occurred_at,key:last.key,category,enrollmentId})).toString('base64url'):null}});
 }));
 router.get('/competencies',catchAsync<AuthenticatedRequest>(async(req,res)=>{
-  const {data,error}=await supabase.from('learning_enrollments').select('id,user_id,programme_id,version,revision,state,archived_at,updated_at').eq('user_id',req.user.id).is('archived_at',null).order('updated_at',{ascending:false});
-  if(error)throw error;
-  const now=Date.now();
-  const results=await Promise.allSettled((data??[]).map(async row=>{
-    const e={...row,revision:Number(row.revision)} as Enrollment;
-    return competencyEvidence(e,await definition(e),now).map(item=>({...item,enrollmentId:e.id}));
-  }));
-  res.json({success:true,data:{items:results.flatMap(result=>result.status==='fulfilled'?result.value:[]),unavailable:results.filter(result=>result.status==='rejected').length}});
+  res.json({success:true,data:await ownerCompetencies(req.user.id)});
 }));
 router.post('/enroll', catchAsync<AuthenticatedRequest>(async (req,res) => {
   const b=req.body;

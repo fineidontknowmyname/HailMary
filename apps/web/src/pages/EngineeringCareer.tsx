@@ -10,6 +10,8 @@ import { LearningPageHeader } from '../components/ui/LearningPageHeader';
 import { StatusMessage } from '../components/ui/StatusMessage';
 import { CompetencyEvidencePanel } from '../components/CompetencyEvidencePanel';
 import { OpportunityDiscovery } from '../components/OpportunityDiscovery';
+import { CareerLensPanel } from '../components/CareerLensPanel';
+import type { Opportunity } from '@hailmary/types/src/candidate';
 import type { CompetencyEvidence } from '@hailmary/types/src/competencies';
 import './LearningStudio.css';
 type Catalogue={sources:{id:string;title:string;url:string;checkedAt:string;scope:string}[];programmes:ProgrammeDefinition[];briefs:ProjectBrief[];discovery:{enabled:boolean;reason:string};release:string};
@@ -24,6 +26,7 @@ function Workspace({ownerId}:{ownerId:string|null}){
  const signedIn=Boolean(ownerId),recoveryKey='hm-private-career:'+ownerId;
  const [catalogue,setCatalogue]=useState<Catalogue|null>(null),[saved,setSaved]=useState<Mine|null>(null),[draft,setDraft]=useState<CareerState>(emptyCareerState),[error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[consent,setConsent]=useState(false),[ready,setReady]=useState(false);
  const request=useRef<{payload:string;id:string}|null>(null),active=useRef(true);
+ const [selectedOpportunity,setSelectedOpportunity]=useState<Opportunity|null>(null);
  useEffect(()=>{active.current=true;let live=true;void api.get<Catalogue>('/api/career/catalogue').then(v=>{if(live)setCatalogue(v);}).catch(()=>{if(live)setError('Course previews could not load. Please retry.');});if(signedIn)void api.get<Mine>('/api/career/mine').then(v=>{if(live){let recovery:{revision:number;state:CareerState}|null=null;try{const r=JSON.parse(sessionStorage.getItem(recoveryKey)??'null');if(r&&Number.isSafeInteger(r.revision)&&r.revision>=0&&typeof r.state?.role==='string'&&typeof r.state?.jd==='string'&&Array.isArray(r.state?.applications)&&Array.isArray(r.state?.requirements))recovery=r;}catch{/* A damaged browser copy never replaces the account data. */}setSaved(recovery?{...v,revision:recovery.revision}:v);setDraft(recovery?.state??v.state);if(recovery)setMessage(recovery.revision===v.revision?'Recovered your unsaved draft from this browser tab. Review before saving.':'Recovered an older draft. Saving will require resolving the account revision conflict; load the saved version to discard it.');setReady(true);}}).catch(()=>{if(live)setError('Private workspace could not load. Your draft has not been overwritten.');});return()=>{live=false;active.current=false;};},[signedIn,recoveryKey]);
  const dirty=Boolean(saved&&JSON.stringify(saved.state)!==JSON.stringify(draft));
  useEffect(()=>{if(!signedIn||!ready||!saved)return;try{if(dirty)sessionStorage.setItem(recoveryKey,JSON.stringify({revision:saved.revision,state:draft}));else sessionStorage.removeItem(recoveryKey);}catch{/* The visible draft remains usable when tab storage is unavailable. */}},[signedIn,ready,saved,draft,dirty,recoveryKey]);
@@ -35,7 +38,8 @@ function Workspace({ownerId}:{ownerId:string|null}){
  return <div className="learning-studio learning-planner engineering-career"><LearningPageHeader title="Engineering & career studio" description="Build, defend and improve your work. Plan applications with evidence you can explain." links={relatedPages} />
  {error&&<StatusMessage tone="error" message={error} />}{message&&<StatusMessage tone="info" message={message} />}
  {saved?.competencies&&<CompetencyEvidencePanel evidence={saved.competencies} />}
- <OpportunityDiscovery signedIn={signedIn} onSave={signedIn && ready && draft.applications.length < 100 ? item => {
+ <CareerLensPanel signedIn={signedIn} selected={selectedOpportunity} role={draft.role} jd={draft.jd} sourceUrl={draft.sourceUrl}/>
+ <OpportunityDiscovery signedIn={signedIn} onCompare={signedIn?item=>{setSelectedOpportunity(item);document.getElementById('careerlens')?.scrollIntoView({behavior:'auto',block:'start'});}:undefined} onSave={signedIn && ready && draft.applications.length < 100 ? item => {
    if (draft.applications.some(record => record.url === item.url)) return false;
    update({applications:[...draft.applications,{id:crypto.randomUUID(),company:item.company,role:item.title.slice(0,160),url:item.url,provenance:'official',checkedAt:'',postedAt:item.posted_at?.slice(0,10)??'',deadline:'',status:'saved',notes:'',nextAction:'Recheck the official listing'}]});
    return true;

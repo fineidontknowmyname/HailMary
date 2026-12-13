@@ -8,7 +8,7 @@ type Page = { items: Opportunity[]; next: number | null; enabledSources: number 
 type ReviewQueue = { sources: OpportunitySource[]; reports: OpportunityReport[]; history: {source_id:string;attempted_at:string;status:string;listing_count:number}[] };
 const emptySource = { company: '', adapter: 'greenhouse', board: '', officialUrl: '', note: '', attested: false };
 
-export function OpportunityDiscovery({ signedIn, onSave }: { signedIn: boolean; onSave?: (item: Opportunity) => boolean }) {
+export function OpportunityDiscovery({ signedIn, onSave, onCompare }: { signedIn: boolean; onSave?: (item: Opportunity) => boolean; onCompare?: (item: Opportunity) => void }) {
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState('all');
   const [technical, setTechnical] = useState('all');
@@ -75,6 +75,7 @@ export function OpportunityDiscovery({ signedIn, onSave }: { signedIn: boolean; 
         <div className="learning-actions">
           <a href={item.url} target="_blank" rel="noreferrer">Open official listing</a>
           {onSave && <button onClick={() => setMessage(onSave(item) ? 'Added to your private application draft. Save the career plan below.' : 'This listing is already in your application draft.')}>Add to application draft</button>}
+          {onCompare && <button onClick={() => {onCompare(item);setMessage('Selected for your CareerLens comparison.');}}>Compare in CareerLens</button>}
           {signedIn && <button onClick={() => { setReportUrl(item.url); setReportKind('incorrect'); }}>Report listing</button>}
         </div>
         {reviewer && <label>Reviewer-recorded VTU registration<select value={item.vtu_registered === null ? 'unknown' : String(item.vtu_registered)} onChange={e => {

@@ -510,3 +510,53 @@ and delete a test resume, check account isolation, and verify reports from a
 non-reviewer enter moderation. Local fixtures do not establish live feed
 availability or document parser accuracy for all resume formats and layouts.
 Do not drop private data or approval history when rolling back server code.
+
+### Unified programme Batch 8 — CareerLens and the CRE pilot
+
+Apply `033_careerlens_cre_pilot.sql` after 032 using the ordinary migration
+runner and run `pnpm check:schema`. CareerLens is embedded in Engineering &
+Career Studio at `/learn/career`; role and opportunity comparison uses existing
+owner-scoped resume versions, learning competency evidence and the opportunity
+index. Resume document quality, skill wording, learner evidence and eligibility
+questions are separate. No automatic applications or professional qualification
+decisions are made.
+
+The research import interface is available to active reviewers independently
+of the CRE learner-view flag. Download its empty template ZIP and prepare:
+
+- `manifest.json`: use schemaVersion `cre-1`, a normalized single-role slug,
+  stage `validation` and validationId null. Record actual sampling methodology
+  and known limitations. The later `pilot` stage needs the accepted validation ID.
+- `companies.csv`, `sources.csv`, `jobs.csv`, `job_skills.csv` and
+  `job_requirements.csv`: use template headers exactly; source storage permission
+  must be explicitly permitted with evidence. Dates use YYYY-MM-DD; blank
+  posted_at denotes an unknown publication date. Include traceable original
+  requirement wording and confidence. Use the canonical registry or leave
+  unresolved skill IDs blank. Keep alternative groups to at least two distinct options.
+- `research_report.md`: describe the actual acquisition and cross-check,
+  missing fields, exclusions, and sampling limitations.
+
+Validate and import exactly 100 unique real postings. Inspect the original
+sources, review extraction and possible duplicates, record checked/accurate
+record counts and missed/incorrect skill mention counts, then accept the
+validation dataset. Import and review a 500-posting dataset for the same role.
+Activation exposes only that bounded pilot; retirement preserves the dataset
+and review history. Source and dataset review actions use the existing
+`learning_review_staff` permissions, backed by service-only database functions.
+
+Enable `CAREERLENS_CRE_ENABLED=true` in Render for the learner view only after
+the historical pilot is activated. The primary view uses a 90-day dated
+window, with 30, 180 and 365-day options. Provisional coverage safeguards
+suppress recommendations below 10 dated, recognized-skill postings or three
+employers and mark sparse samples as limited. Routine aggregation, matching
+and prerequisite sequencing are deterministic; no new Groq or Redis budget is
+required. The shared aggregate cache is keyed by immutable dataset fingerprint,
+algorithm version and segment; current active status is checked every time.
+Personalized results are recalculated using owner evidence and current catalogue
+review status. Learners explicitly preview and apply any resulting Course Maker
+plan.
+
+The 100/500 synthetic fixture tests prove the local import and review mechanics.
+They do not provide actual recruitment evidence. Before broader rollout, record
+real research provenance, audited extraction quality, recommendation relevance,
+learner usability and outcomes, and the integration checks in Phase 14.
