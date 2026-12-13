@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { supabase } from '../lib/supabase';
 import { catchAsync } from '../middleware/errorHandler';
 import { dbRowToApiProfile } from '../lib/profileFields';
+import { projectedShowcase } from '../learning/evidenceShowcase';
 import { normalizePublicProjects } from '../lib/publicPortfolio';
 import type { AuthenticatedRequest } from '../types/express';
 
@@ -33,6 +34,7 @@ export const PortfolioController = {
       published: portfolio_published,
       profile: dbRowToApiProfile(publicProfile),
       projects: normalizePublicProjects(projects),
+      evidence: await projectedShowcase(req.user.id,'portfolio'),
     } });
   }),
   getPublicPortfolio: catchAsync(async (req: Request, res: Response) => {
@@ -63,12 +65,15 @@ export const PortfolioController = {
     if (projectsError) throw projectsError;
 
     const publicProfile = dbRowToApiProfile(profile);
+    // Resolve only the owner of the already-published handle; never disclose that identifier.
+    const {data:owner}=await supabase.from('user_profiles').select('user_id').eq('username',profile.username).eq('portfolio_published',true).maybeSingle();
+    const evidence=owner?await projectedShowcase(owner.user_id,'portfolio'):[];
 
     res.status(200).json({
       success: true,
       data: {
         profile: publicProfile,
-        projects: normalizePublicProjects(projects)
+        projects: normalizePublicProjects(projects), evidence
       }
     });
   })

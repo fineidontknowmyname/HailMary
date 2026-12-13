@@ -820,3 +820,12 @@ a.reference-primary, a.reference-outline { display: inline-block; }
 }
 
 .resource-feature-card .resource-feature-foot { color: #dddddd; }
+
+/* Shared evidence controls use Atelier tokens, including on portfolio and resume routes. */
+.evidence-showcase{min-width:0;overflow-wrap:anywhere;color:var(--ink);margin-block:1rem}
+.evidence-choice{border-top:1px solid var(--line);padding-block:.75rem}
+.evidence-choice input{accent-color:var(--red);width:18px;height:18px;flex-shrink:0;margin-top:.2rem}
+.evidence-choice label{min-height:44px;align-items:center}
+.evidence-showcase :is(button,input):focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.evidence-showcase button{touch-action:manipulation;min-height:44px}
+@media(prefers-reduced-motion:reduce){.evidence-showcase button{transition:none!important}}

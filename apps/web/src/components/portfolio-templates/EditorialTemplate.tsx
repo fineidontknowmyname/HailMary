@@ -1,3 +1,4 @@
+import { PublishedEvidence } from './PublishedEvidence';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -250,7 +251,7 @@ function ProjectTile({ project, theme }: { project: PublicProject; theme: Sectio
   );
 }
 
-export default function EditorialTemplate({ profile, projects }: PortfolioTemplateProps) {
+export default function EditorialTemplate({ profile, projects, evidence }: PortfolioTemplateProps) {
   const [dark, setDark] = useState<boolean>(getInitialTheme);
 
   useEffect(() => {
@@ -363,6 +364,7 @@ export default function EditorialTemplate({ profile, projects }: PortfolioTempla
             </InViewFade>
           )}
 
+        <div style={{ color: theme.heading }}><PublishedEvidence evidence={evidence} /></div>
           <div>
             <InViewFade>
               <h2 className="text-xs font-bold uppercase tracking-[0.2em] mb-6" style={{ color: INDIGO, fontFamily: 'Sora, sans-serif' }}>

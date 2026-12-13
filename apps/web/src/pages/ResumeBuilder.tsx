@@ -1,3 +1,5 @@
+import { EvidenceShowcase } from '../components/EvidenceShowcase';
+import type { ShowcaseClaim } from '@hailmary/types/src/evidenceShowcase';
 import { requestAuth } from '../auth/authFlow';
 import { useState, useEffect } from 'react';
 import { AlertCircle } from 'lucide-react';
@@ -67,6 +69,7 @@ export default function ResumeBuilder() {
   const [error, setError] = useState<string | null>(null);
   const [resumeState, setResumeState] = useState<HailMaryResumeData | null>(null);
 
+  const [evidence,setEvidence]=useState<ShowcaseClaim[]>([]);
   const [profile, setProfile] = useState<Partial<UserProfile>>({});
   const [education, setEducation] = useState<HailMaryEducation[]>([]);
   const [experience, setExperience] = useState<HailMaryExperience[]>([]);
@@ -153,7 +156,7 @@ export default function ResumeBuilder() {
             <p className="text-xs font-mono animate-pulse" style={{ color: theme.muted }}>Loading profile data…</p>
           </div>
         ) : (
-          <><CandidateResume key={user?.id} /><ResumeControlPanel
+          <><CandidateResume key={user?.id} /><EvidenceShowcase key={user?.id} target="resume" onChange={setEvidence} /><ResumeControlPanel
             profile={profile}
             setProfile={setProfile}
             education={education}
@@ -178,7 +181,7 @@ export default function ResumeBuilder() {
               Fetching live profile data...
             </div>
           ) : (
-            <ResumeRenderer data={resumeState} />
+            <ResumeRenderer data={{...resumeState,evidence}} />
           )}
         </div>
       </div>

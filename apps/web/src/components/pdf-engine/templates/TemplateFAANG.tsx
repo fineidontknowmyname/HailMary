@@ -233,6 +233,13 @@ export function TemplateFAANG({ data }: TemplateFAANGProps) {
           </View>
         )}
 
+        {!!data.evidence?.length && <View>
+          <SectionHeader title="Reviewed learning and project evidence" />
+          {data.evidence.map((claim,index)=><View key={index} style={S.entryBlock} wrap={false}>
+            <Text style={S.subLine}>{claim.title} ({claim.version})</Text>
+            <BulletList items={[claim.detail,claim.kind==='competency'?'Current human rubric support and delayed independent transfer. Not a credential.':'Reviewed project evidence; not a competency award.']} />
+          </View>)}
+        </View>}
       </Page>
     </Document>
   );

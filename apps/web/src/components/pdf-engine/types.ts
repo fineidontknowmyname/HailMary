@@ -1,3 +1,4 @@
+import type { ShowcaseClaim } from '@hailmary/types/src/evidenceShowcase';
 // ─── HailMary PDF Engine — Data Contract ─────────────────────────────────────
 // Strict, self-contained interface for any resume template.
 // Decoupled from Supabase row shapes so templates never depend on DB schema.
@@ -40,4 +41,5 @@ export interface HailMaryResumeData {
   education: ResumeEducation[];
   experience: ResumeExperience[];
   projects: ResumeProject[];
+  evidence?: ShowcaseClaim[];
 }

@@ -1,3 +1,4 @@
+import type { ShowcaseClaim } from '@hailmary/types/src/evidenceShowcase';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { Loader2, UserX, AlertCircle } from 'lucide-react';
@@ -17,6 +18,7 @@ const TerminalTemplate = lazy(() => import('../components/portfolio-templates/Te
 interface PortfolioResponse {
   profile: PublicProfile;
   projects: PublicProject[];
+  evidence?: ShowcaseClaim[];
 }
 
 function StatusScreen({ title, message, tone }: { title: string; message: string; tone: 'loading' | 'error' | 'notfound' }) {
@@ -66,6 +68,7 @@ export default function PublicProfileView() {
         const textFields = ['name', 'location', 'bio', 'github_url', 'linkedin_url', 'twitter_url', 'reddit_url', 'website_url', 'leetcode_username', 'hackerrank_username', 'portfolio_theme'] as const;
         if (!result?.profile || typeof result.profile.username !== 'string' ||
           !textFields.every(key => result.profile[key] == null || typeof result.profile[key] === 'string') ||
+          (result.evidence!==undefined&&(!Array.isArray(result.evidence)||!result.evidence.every(c=>c&&['competency','project'].includes(c.kind)&&[c.title,c.detail,c.version].every(v=>typeof v==='string')))) ||
           !Array.isArray(result.projects) || !result.projects.every(project =>
             project && typeof project.id === 'string' && typeof project.title === 'string' &&
             typeof project.status === 'string' && Array.isArray(project.tech_stack) &&
@@ -126,7 +129,7 @@ export default function PublicProfileView() {
     <>
     <PageMetadata title={`${data.profile.name || `@${username}`} — Portfolio`} description="Explore a published project portfolio on HailMary." path={pathname} />
     <Suspense fallback={<StatusScreen tone="loading" title="Loading portfolio…" message="" />}>
-      <Template profile={data.profile} projects={data.projects} />
+      <Template profile={data.profile} projects={data.projects} evidence={data.evidence??[]} />
     </Suspense>
     </>
   );

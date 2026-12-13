@@ -32,3 +32,15 @@
 
 
 .specialization-table{overflow-x:auto;margin:1rem 0}.specialization-table table{border-collapse:collapse;width:100%}.specialization-table th,.specialization-table td{padding:.6rem;border-bottom:1px solid #7775;text-align:left}.engineering-career pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+
+/* Batch 10: allow controls and cards to shrink without changing the Atelier palette. */
+.learning-studio :is(fieldset, article, .learning-panel, .learning-workspace, .learning-header, .learning-actions){min-width:0;max-width:100%}
+.learning-studio :is(input, select, textarea){min-width:0;max-width:100%;box-sizing:border-box}
+.learning-studio :is(button,summary),.evidence-showcase button{touch-action:manipulation;min-height:44px}
+.learning-studio button:disabled{cursor:not-allowed}
+.learning-studio .learning-actions select{flex:1 1 14rem;width:auto}
+.learning-studio .career-record h3{margin-top:0}
+@media(max-width:560px){.learning-studio .learning-panel{padding:16px}.learning-studio .learning-actions>*{min-width:0}.learning-studio .learning-progress>div>div{flex-wrap:wrap}.learning-studio .learning-course-nav{scroll-snap-type:x proximity}.learning-studio .learning-course-nav button{scroll-snap-align:start}.learning-studio .planner-save-bar button{width:100%;justify-content:center}}
+@media(prefers-reduced-motion:reduce){.learning-studio button,.evidence-showcase button{transition:none!important}.learning-course-nav{scroll-behavior:auto!important}}
+
+.learning-section-nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}.learning-section-nav a{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);text-decoration:none}.learning-section-nav a:hover{border-color:var(--red)}.learning-panel[id]{scroll-margin-top:80px}
