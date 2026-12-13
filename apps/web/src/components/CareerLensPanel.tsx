@@ -5,6 +5,7 @@ import type { Opportunity } from '@hailmary/types/src/candidate';
 import type { CareerMatch, CreRecommendation, MarketInsight, MarketSegment, ResearchDataset, SkillAlignment } from '@hailmary/types/src/cre';
 import { api } from '../lib/api';
 import { CreResearchReview } from './CreResearchReview';
+import { CareerLearningGoals, CreateCareerLearningGoal } from './CareerLearningGoals';
 
 const base='/api/cre';
 const skillTitle=(id:string)=>findSkill(id)?.title??id;
@@ -35,6 +36,7 @@ function PrivateCareerLens({selected,role,jd,sourceUrl}:Props){
   const [goal,setGoal]=useState('general-engineering');
   const [result,setResult]=useState<CareerMatch|null>(null);
   const [matchKey,setMatchKey]=useState('');
+  const [matchSource,setMatchSource]=useState<Record<string,unknown>|null>(null);
   const [market,setMarket]=useState<MarketInsight|null>(null);
   const [recommendation,setRecommendation]=useState<CreRecommendation|null>(null);
   const [snapshotKey,setSnapshotKey]=useState('');
@@ -56,6 +58,7 @@ function PrivateCareerLens({selected,role,jd,sourceUrl}:Props){
   async function compare(useListing:boolean){
     const input=useListing&&selected?{sourceId:selected.source_id,externalId:selected.external_id,resumeId:resumeId||null}:{role,jd,sourceUrl,resumeId:resumeId||null};
     setResult(await api.post<CareerMatch>(base+'/match',input));setMatchKey(matchInput);
+    setMatchSource(useListing&&selected?{kind:'opportunity',sourceId:selected.source_id,externalId:selected.external_id}:{kind:'manual',role,jd,sourceUrl});
   }
   async function refreshDatasets(){
     const values=await api.get<ResearchDataset[]>(base+'/datasets');setDatasets(values);setDatasetId(old=>values.some(d=>d.id===old)?old:values[0]?.id??'');setMarket(null);setRecommendation(null);
@@ -64,6 +67,7 @@ function PrivateCareerLens({selected,role,jd,sourceUrl}:Props){
     {error&&<p role="alert">{error}</p>}
     <fieldset disabled={busy}>
       <label>Optional private resume version<select value={resumeId} onChange={e=>setResumeId(e.target.value)}><option value="">Use learning evidence only</option>{resumes.map(r=><option key={r.id} value={r.id}>{r.role||'General'} · {new Date(r.created_at).toLocaleString()} · document index {r.score}</option>)}</select></label>
+      <label>Course goal<select value={goal} onChange={e=>setGoal(e.target.value)}><option value="general-engineering">General engineering</option><option value="backend-development">Backend development</option><option value="data-analysis">Data analysis</option></select></label>
       <h3>Role and opportunity comparison</h3>
       <p>{selected?'Selected listing: '+selected.title+' · '+selected.company:'Choose a listing in Opportunity discovery, or complete the private role and JD draft below.'}</p>
       <div className="learning-actions"><button disabled={!selected} onClick={()=>void perform(()=>compare(true))}>Compare selected opportunity</button>
@@ -74,6 +78,7 @@ function PrivateCareerLens({selected,role,jd,sourceUrl}:Props){
         <p>Resume document quality {result.resumeQuality===null?'not selected':result.resumeQuality+'/100'} · {result.skills.filter(s=>s.evidence==='supported').length}/{result.skills.length} mentioned canonical skills have current reviewed learning evidence. This is a descriptive comparison for your preparation.</p>
         {result.unavailableEvidence>0&&<p role="status">{result.unavailableEvidence} enrolment(s) could not be loaded; evidence is incomplete.</p>}
         <Alignment rows={result.skills} hasResume={result.resumeQuality!==null}/>
+        {matchSource&&<CreateCareerLearningGoal key={matchKey+JSON.stringify(matchSource)+goal} skills={result.skills} source={matchSource} goalType={goal}/>}
         {result.eligibilityNotes.length>0&&<details><summary>Eligibility wording to verify yourself</summary>{result.eligibilityNotes.map((line,i)=><p key={i}>{line}</p>)}</details>}
         {result.requirementNotes.length>0&&<details><summary>Source requirement excerpts</summary>{result.requirementNotes.map((line,i)=><p key={i}>{line}</p>)}</details>}
       </section>}
@@ -88,7 +93,6 @@ function PrivateCareerLens({selected,role,jd,sourceUrl}:Props){
           <label>Window<select value={segment.days} onChange={e=>setSegment({...segment,days:Number(e.target.value) as MarketSegment['days']})}>{[30,90,180,365].map(n=><option key={n} value={n}>{n} days</option>)}</select></label>
           <label>As of<input type="date" value={segment.asOf} max={new Date().toISOString().slice(0,10)} onChange={e=>setSegment({...segment,asOf:e.target.value})}/></label>
           <label>Study hours available<input type="number" min="0.5" max="160" step="0.5" value={hours} onChange={e=>setHours(Number(e.target.value))}/></label>
-          <label>Course goal<select value={goal} onChange={e=>setGoal(e.target.value)}><option value="general-engineering">General engineering</option><option value="backend-development">Backend development</option><option value="data-analysis">Data analysis</option></select></label>
         </div>
         <div className="learning-actions"><button onClick={()=>void perform(async()=>{setMarket(await api.get<MarketInsight>(base+'/market/'+datasetId+'?'+new URLSearchParams({cohort:segment.cohort,region:segment.region,days:String(segment.days),asOf:segment.asOf})));setRecommendation(null);setSnapshotKey(key);})}>View market evidence</button>
           <button onClick={()=>void perform(async()=>{const value=await api.post<CreRecommendation>(base+'/recommend',{datasetId,segment,hours,goal,resumeId:resumeId||null});setRecommendation(value);setMarket(value.market);setSnapshotKey(key);})}>Build learning recommendations</button></div>
@@ -104,8 +108,10 @@ function PrivateCareerLens({selected,role,jd,sourceUrl}:Props){
           <p>{a.estimatedHours? a.estimatedHours.join('–')+' additional estimated hours':'Effort unknown'} · {a.withinBudget===null?'budget fit uncertain':a.withinBudget?'fits remaining stated hours':'exceeds remaining stated hours'}</p>
           {a.evidenceLinks.map(e=><p key={e.href}><Link to={e.href}>{e.title}</Link></p>)}<Link to={a.courseHref}>Find reusable modules</Link>
         </li>)}</ol><Alignment rows={recommendation.alignment} hasResume={recommendation.resumeQuality!==null}/>
+        <CreateCareerLearningGoal key={snapshotKey} skills={recommendation.alignment} source={{kind:'market',datasetId,segment}} goalType={goal}/>
       </section>}
     </fieldset>
+    <CareerLearningGoals manage/>
     {status?.reviewer&&<CreResearchReview onChanged={()=>void perform(refreshDatasets)}/>}
   </div>;
 }

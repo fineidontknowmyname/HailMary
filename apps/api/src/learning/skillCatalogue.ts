@@ -17,7 +17,14 @@ export async function skillCatalogue(): Promise<SkillCourseCatalogue> {
       const skill=objectiveSkill(source,objective);
       return skill?[skill.id]:[];
     })??[];
-    return {...asset,skillIds:[...new Set(skills)],readyForPlanning:Boolean(source&&(asset.kind==='module'?currentReview(asset):sourceUsable(asset)))};
+    const evidenceObjectives=asset.kind==='module'&&source?source.objectives.flatMap(objective=>{
+      const skill=objectiveSkill(source,objective);
+      if(!skill||!mapping.objectiveIds.includes(objective.id)||!objective.taskIds.length)return [];
+      const includedTaskIds=source.tasks.filter(t=>mapping.taskIds.includes(t.id)&&t.objectiveIds.includes(objective.id)).map(t=>t.id);
+      const transfers=source.tasks.filter(t=>t.transferFor&&t.objectiveIds.includes(objective.id)&&source.tasks.some(prior=>prior.id===t.transferFor&&prior.objectiveIds.includes(objective.id))).map(t=>({taskId:t.id,practiceId:t.transferFor!}));
+      return [{key:JSON.stringify([source.id,source.version,objective.id,objective.version]),skillId:skill.id,requiredTaskIds:objective.taskIds,includedTaskIds,transfers}];
+    }):[];
+    return {...asset,skillIds:[...new Set(skills)],evidenceObjectives,readyForPlanning:Boolean(source&&(asset.kind==='module'?currentReview(asset):sourceUsable(asset)))};
   });
   return {modules:items.filter(a=>a.kind==='module'),providers:items.filter(a=>a.kind==='section')};
 }

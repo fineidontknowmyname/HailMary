@@ -560,3 +560,37 @@ The 100/500 synthetic fixture tests prove the local import and review mechanics.
 They do not provide actual recruitment evidence. Before broader rollout, record
 real research provenance, audited extraction quality, recommendation relevance,
 learner usability and outcomes, and the integration checks in Phase 14.
+
+### Unified programme Batch 9 — CareerLens and learning evidence integration
+
+Apply `034_career_learning_integration.sql` after 033. The migration adds an
+owner-private career learning goal record with an immutable source snapshot,
+selected skills and baseline competency statuses. It also preserves the
+existing course application transaction behind a route-aware guard, so archived
+goals cannot apply old pending proposals. Prior course plans and learners
+continue using the existing application entry point.
+
+From an opportunity/JD comparison or the active CRE market recommendation,
+choose up to eight source skills and explicitly save a linked learning goal.
+The server revalidates the source and skill IDs; the database verifies current
+research/offer state at capture. No raw resume or JD is copied into the goal.
+Open its linked Course Maker, review prerequisites, evidence pathway, tools
+and workload, preview and apply. The existing course plan uses the goal ID,
+and its actual current enrollment supplies the link into Learning Studio.
+
+Reviewed routes with complete objective and transfer coverage are preferred.
+Practice-only or unavailable routes remain visible without awarding competency.
+Course completion, attempts, rubric decisions and delayed transfer continue
+using existing programme/evidence transactions. CareerLens, Path and Mission
+Log display capture-time, current and linked-enrollment evidence separately.
+Disputes and stale evidence affect that projection immediately when refreshed.
+Archiving the career goal preserves its course and learning history.
+
+For staging acceptance, use a separate learner and reviewer (self-review is
+prohibited by the existing review RPC), review/publish the complete SQL transfer
+module, capture a real permitted market or learner-provided JD target, apply
+the linked course and complete a genuine reviewed practice and subsequent
+independent transfer. Verify the updated CareerLens evidence and Mission Log.
+The real delayed-transfer interval is at least 24 hours. Isolated fixture
+tests backdate submissions solely to exercise the state transitions; they
+cannot replace live learner observation or source approval.

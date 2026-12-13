@@ -89,7 +89,7 @@ export function recommendLearning(market:MarketInsight,evidence:LearnerCompetenc
     for(const prior of skill.prerequisites??[])visit(prior,true);
     active.delete(skillId);visited.add(skillId);
     const demand=market.skills.find(s=>s.skillId===skillId);
-    const route=recommendedSkillModules(catalogue,skillId,goal);
+    const route=recommendedSkillModules(catalogue,skillId,goal,true);
     let estimatedHours:[number,number]|null=null;
     if(route){
       const total:[number,number]=[0,0];

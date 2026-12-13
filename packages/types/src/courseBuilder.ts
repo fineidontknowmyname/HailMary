@@ -22,6 +22,10 @@ export interface CourseAsset {
   resourceAvailable?: boolean;
   skillIds?: string[];
   readyForPlanning?: boolean;
+  evidenceObjectives?: {
+    key: string; skillId: string; requiredTaskIds: string[]; includedTaskIds: string[];
+    transfers: { taskId: string; practiceId: string }[];
+  }[];
 }
 export interface SkillCourseCatalogue {
   modules: CourseAsset[];

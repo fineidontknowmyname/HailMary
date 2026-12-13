@@ -1,7 +1,9 @@
 import { Router } from 'express';
+import { createHash } from 'node:crypto';
 import type { AuthenticatedRequest } from '../types/express';
 import type { Opportunity, ResumeVersion } from '@hailmary/types/src/candidate';
 import type { MarketInsight, MarketSegment, ResearchDataset, ResearchPosting } from '@hailmary/types/src/cre';
+import type { CareerLearningSnapshot, CareerLearningSource } from '@hailmary/types/src/careerLearning';
 import { requireAuth } from '../middleware/auth';
 import { ApiError, catchAsync } from '../middleware/errorHandler';
 import { supabase } from '../lib/supabase';
@@ -12,7 +14,8 @@ import { skillCatalogue } from '../learning/skillCatalogue';
 import { skillMentions } from '../learning/candidate';
 import { publicHttps } from '../learning/opportunity';
 import { researchDate, validateResearchImport } from '../learning/creImport';
-import { compareCareer, creVersion, marketInsight, recommendLearning } from '../learning/cre';
+import { compareCareer, creVersion, marketInsight, recommendLearning, skillAlignment } from '../learning/cre';
+import { careerRouteDetail, getCareerRoute, listCareerRoutes, opportunityFingerprint } from '../learning/careerLearning';
 
 const router=Router();
 const datasetFields='id,role,stage,status,validation_id,fingerprint,record_count,created_at,reviewed_at,manifest,preview';
@@ -60,6 +63,23 @@ async function resume(owner:string,value:unknown):Promise<ResumeVersion|null>{
   if(!data)return fail('Resume version unavailable.',404);
   return data as ResumeVersion;
 }
+async function comparisonInput(b:Record<string,unknown>){
+  let input:{title:string;company:string;sourceUrl:string;checkedAt:string|null;skills:string[];requirements:string[]};
+  if(b?.sourceId){
+    const sourceId=id(b.sourceId),externalId=text(b.externalId,150,1);
+    const {data:source,error:sourceError}=await supabase.from('career_opportunity_sources').select('id,checked_at').eq('id',sourceId).eq('enabled',true).maybeSingle();
+    if(sourceError)throw sourceError;if(!source?.checked_at)return fail('Opportunity source unavailable.',404);
+    const {data,error}=await supabase.from('career_opportunities').select('title,company,url,skill_ids,requirements,checked_at').eq('source_id',sourceId).eq('external_id',externalId).eq('open',true).is('suppressed_at',null).maybeSingle();
+    if(error)throw error;if(!data)return fail('Opportunity is no longer available in the index.',404);
+    const row=data as Opportunity;
+    input={title:row.title,company:row.company,sourceUrl:row.url,checkedAt:row.checked_at,skills:row.skill_ids,requirements:row.requirements};
+  }else{
+    const jd=text(b?.jd,12000,10),sourceUrl=text(b?.sourceUrl??'',2048);
+    let url='';try{if(sourceUrl)url=publicHttps(sourceUrl);}catch{return fail('Use a public HTTPS source URL.');}
+    input={title:text(b?.role,160,1),company:'Learner-supplied role',sourceUrl:url,checkedAt:null,skills:skillMentions(jd).map(s=>s.skillId),requirements:jd.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).slice(0,40).map(line=>line.slice(0,500))};
+  }
+  return input;
+}
 
 router.use((_req,res,next)=>{res.set('Cache-Control','no-store');next();});
 router.use(requireAuth);
@@ -92,21 +112,49 @@ router.post('/recommend',catchAsync<AuthenticatedRequest>(async(req,res)=>{
 }));
 router.post('/match',catchAsync<AuthenticatedRequest>(async(req,res)=>{
   const b=req.body, [owned,chosen]=await Promise.all([ownerCompetencies(req.user.id),resume(req.user.id,b?.resumeId)]);
-  let input:{title:string;company:string;sourceUrl:string;checkedAt:string|null;skills:string[];requirements:string[]};
-  if(b?.sourceId){
-    const sourceId=id(b.sourceId),externalId=text(b.externalId,150,1);
-    const {data:source,error:sourceError}=await supabase.from('career_opportunity_sources').select('id,checked_at').eq('id',sourceId).eq('enabled',true).maybeSingle();
-    if(sourceError)throw sourceError;if(!source?.checked_at)return fail('Opportunity source unavailable.',404);
-    const {data,error}=await supabase.from('career_opportunities').select('title,company,url,skill_ids,requirements,checked_at').eq('source_id',sourceId).eq('external_id',externalId).eq('open',true).is('suppressed_at',null).maybeSingle();
-    if(error)throw error;if(!data)return fail('Opportunity is no longer available in the index.',404);
-    const row=data as Opportunity;
-    input={title:row.title,company:row.company,sourceUrl:row.url,checkedAt:row.checked_at,skills:row.skill_ids,requirements:row.requirements};
-  }else{
-    const jd=text(b?.jd,12000,10),sourceUrl=text(b?.sourceUrl??'',2048);
-    let url='';try{if(sourceUrl)url=publicHttps(sourceUrl);}catch{return fail('Use a public HTTPS source URL.');}
-    input={title:text(b?.role,160,1),company:'Learner-supplied role',sourceUrl:url,checkedAt:null,skills:skillMentions(jd).map(s=>s.skillId),requirements:jd.split(/\r?\n/).map(line=>line.trim()).filter(Boolean).slice(0,40).map(line=>line.slice(0,500))};
-  }
-  res.json({success:true,data:compareCareer(input,owned,chosen)});
+  res.json({success:true,data:compareCareer(await comparisonInput(b),owned,chosen)});
+}));
+router.get('/routes',catchAsync<AuthenticatedRequest>(async(req,res)=>{
+  res.json({success:true,data:await listCareerRoutes(req.user.id,req.query.archived==='true')});
+}));
+router.post('/routes',catchAsync<AuthenticatedRequest>(async(req,res)=>{
+  const b=req.body, chosen=b?.skillIds, goalType=b?.goalType, source=b?.source;
+  if(b?.consent!==true||!Array.isArray(chosen)||chosen.length<1||chosen.length>8||chosen.some(v=>typeof v!=='string')||new Set(chosen).size!==chosen.length||
+    !['general-engineering','backend-development','data-analysis'].includes(goalType)||!source)return fail('Select up to eight distinct source skills, a course goal and consent.');
+  const request=id(b.requestId),owned=await ownerCompetencies(req.user.id);
+  let title:string, snapshotSource:CareerLearningSource, aligned;
+  if(source.kind==='market'){
+    if(!enabled())return fail('The CRE pilot is disabled.',404);
+    const d=await dataset(source.datasetId,true),s=segment(source.segment??{}),insight=await market(d,s);
+    if(insight.coverage==='suppressed')return fail('This market segment has insufficient observed evidence.',409);
+    title=d.role.replace(/-/g,' ');
+    snapshotSource={kind:'market',datasetId:d.id,datasetFingerprint:d.fingerprint,segment:s,count:insight.count,algorithmVersion:creVersion};
+    aligned=insight.skills.map(skill=>({skillId:skill.skillId,requirement:skill.required>0?'Required wording in sampled postings':'Mentioned in sampled postings'}));
+  }else if(source.kind==='opportunity'||source.kind==='manual'){
+    if(source.kind==='opportunity'&&!source.sourceId||source.kind==='manual'&&source.sourceId)return fail('Choose the correct career source.');
+    const input=await comparisonInput(source),match=compareCareer(input,owned,null);
+    title=input.title;
+    snapshotSource=source.kind==='opportunity'?{kind:'opportunity',sourceId:id(source.sourceId),externalId:text(source.externalId,150,1),observedAt:input.checkedAt!,sourceFingerprint:opportunityFingerprint(input),url:input.sourceUrl}
+      :{kind:'manual',sourceFingerprint:createHash('sha256').update(JSON.stringify([input.title,input.sourceUrl,text(source.jd,12000,10)])).digest('hex'),url:input.sourceUrl};
+    aligned=match.skills;
+  }else return fail('Choose a market, opportunity or manual role source.');
+  const targets=chosen.map(skillId=>{
+    const row=aligned.find(s=>s.skillId===skillId);
+    if(!row)return fail('A selected skill is no longer present in the source. Compare again.',409);
+    return {skillId,requirement:row.requirement,baseline:skillAlignment(skillId,row.requirement,owned,null).evidence};
+  });
+  const snapshot:CareerLearningSnapshot={title,source:snapshotSource,goalType,targets,capturedAt:new Date().toISOString(),baselineUnavailable:owned.unavailable};
+  const fingerprint=createHash('sha256').update(JSON.stringify([snapshotSource.kind==='opportunity'?{...snapshotSource,observedAt:null}:snapshotSource,goalType,chosen])).digest('hex');
+  const saved=await evidenceRpc('save_career_learning_route',{p_user:req.user.id,p_request:request,p_fingerprint:fingerprint,p_snapshot:snapshot});
+  res.json({success:true,data:{id:saved}});
+}));
+router.get('/routes/:id',catchAsync<AuthenticatedRequest>(async(req,res)=>{
+  res.json({success:true,data:await careerRouteDetail(req.user.id,await getCareerRoute(req.user.id,id(req.params.id)))});
+}));
+router.post('/routes/:id/status',catchAsync<AuthenticatedRequest>(async(req,res)=>{
+  if(!['active','archived'].includes(req.body?.status))return fail('Choose active or archived.');
+  const status=await evidenceRpc('set_career_learning_route_status',{p_user:req.user.id,p_route:id(req.params.id),p_status:req.body.status});
+  res.json({success:true,data:{status}});
 }));
 router.use('/review',catchAsync<AuthenticatedRequest>(async(req,_res,next)=>{await staffAccess(req.user.id,true);next();}));
 router.get('/review/datasets',catchAsync(async(_req,res)=>{

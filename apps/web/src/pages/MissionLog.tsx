@@ -6,6 +6,7 @@ import { api } from '../lib/api';
 import { programmeHref, type ProgrammeSummary } from '../lib/programmes';
 import ResourceHistory from './ResourceHistory';
 import { SharedLearningActions } from '../components/SharedLearningActions';
+import { CareerLearningGoals } from '../components/CareerLearningGoals';
 
 const categories = {
   all:'All events',activity:'Study activity',attempts:'Programme attempts',assessments:'Assessments',reviews:'Human reviews',projects:'Project evidence',
@@ -41,6 +42,7 @@ function ConnectedLog() {
   return <div className="mx-auto max-w-4xl p-4">
     <h1 className="text-3xl my-6">Mission Log</h1>
     <SharedLearningActions/>
+    <CareerLearningGoals/>
     <section aria-label="Programme progress">
       <h2 className="text-xl my-4">Programme progress</h2>
       {summaryError&&<p role="alert">{summaryError}</p>}
