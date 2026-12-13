@@ -19,15 +19,15 @@ export function CompetencyEvidencePanel({ evidence }: { evidence: CompetencyEvid
   return (
     <section className="learning-panel">
       <h2>Competency evidence</h2>
-      <p>Each entry covers one course objective and version. Recent support requires human review and delayed independent transfer within the evidence window.</p>
+      <details className="learning-disclosure"><summary>What counts as competency evidence?</summary><p>Each entry covers one course objective and version. Recent support requires human review and delayed independent transfer within the evidence window.</p></details>
       <RequestState empty={!evidence.length} emptyMessage="Your active enrollments have no mapped objectives yet." />
       {[...bySkill].map(([skillId, rows]) => (
         <details key={skillId}>
-          <summary>{rows[0].skillTitle} ({rows.length})</summary>
+          <summary><span>{rows[0].skillTitle}</span> <span className="learning-chip">{rows.filter(r=>r.status==='supported').length}/{rows.length} supported</span></summary>
           <ul>
             {rows.map(row => (
               <li key={`${row.href}:${row.objectiveId}:${row.objectiveVersion}`}>
-                <Link to={row.href}>{row.objectiveTitle}</Link> · {row.programmeVersion} · {labels[row.status]}
+                <Link to={row.href}>{row.objectiveTitle}</Link><p className="learning-meta">{row.programmeVersion}</p><span className="learning-chip">{labels[row.status]}</span>
               </li>
             ))}
           </ul>

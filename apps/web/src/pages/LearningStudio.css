@@ -44,3 +44,30 @@
 @media(prefers-reduced-motion:reduce){.learning-studio button,.evidence-showcase button{transition:none!important}.learning-course-nav{scroll-behavior:auto!important}}
 
 .learning-section-nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}.learning-section-nav a{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);text-decoration:none}.learning-section-nav a:hover{border-color:var(--red)}.learning-panel[id]{scroll-margin-top:80px}
+
+/* Keep lesson content readable while secondary notes remain compact. */
+.learning-studio .learning-panel .learning-section-heading :is(h2,h3,h4){margin:0}
+.learning-studio .learning-meta{font-size:.82rem;margin:.45rem 0;color:var(--muted)}
+.learning-studio .learning-disclosure{padding:.4rem 0;margin:.8rem 0;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0}
+.learning-studio .learning-disclosure summary{padding:.65rem 0;font-size:.88rem}
+.learning-studio .learning-disclosure p{font-size:.86rem;line-height:1.6}
+.learning-studio .learning-catalogue-grid article{display:flex;flex-direction:column;gap:.6rem}
+.learning-studio .learning-catalogue-grid article p{margin:.25rem 0}
+.learning-studio .learning-catalogue-grid article .learning-disclosure{margin:.15rem 0}
+.learning-studio .learning-choice-card .learning-check{margin:0 0 .7rem;font-size:.95rem}
+.learning-studio .learning-form-grid label{margin-top:.75rem}
+.learning-studio .learning-goal{padding:.7rem .9rem;background:var(--surface2);border:1px solid var(--line);border-radius:10px;font-size:.9rem;overflow-wrap:anywhere}
+.learning-studio .learning-goal strong{display:block;font-size:.75rem;color:var(--muted);margin-bottom:.25rem}
+.learning-studio .learning-workspace-heading{margin-bottom:1.25rem}
+.learning-studio .learning-workspace-heading h2{font-family:var(--font-display);font-weight:600;line-height:1.25}
+.learning-studio .learning-task-row button{flex:0 1 auto}
+.learning-studio .learning-task-row .learning-meta{flex:1 1 12rem}
+.learning-studio .learning-subheading{border-top:1px solid var(--line);padding-top:1rem}
+
+.learning-studio .learning-section-heading h2{font-family:var(--font-display);font-weight:600;letter-spacing:-.025em}
+.learning-studio .learning-section-heading :is(h3,h4),.learning-studio .learning-catalogue-grid h3{font-weight:600;line-height:1.35;letter-spacing:-.01em}
+.learning-studio .learning-catalogue-grid h3{font-size:1.125rem}
+.learning-studio .learning-panel .learning-card-description{color:var(--ink)}
+.learning-studio .learning-section-heading a,.learning-studio .learning-card-actions a{font-size:.86rem;line-height:1.4;text-underline-offset:3px}
+.learning-studio .learning-catalogue-grid .learning-card-actions{gap:.5rem .75rem}
+.learning-studio .learning-workspace>section>h2{font-weight:600;letter-spacing:-.025em}

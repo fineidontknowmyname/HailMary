@@ -77,18 +77,18 @@ function Goals({manage}:{manage:boolean}){
     {!rows&&!error&&<p role="status">Loading career learning goals…</p>}
     {rows?.length===0&&<p>No {archived?'archived':'active'} career learning goals. <Link to="/learn/career#careerlens">Compare an opportunity or role in CareerLens.</Link></p>}
     {rows?.map(row=><article className="reference-panel p-4 my-3" key={row.id}>
-      <h4>{row.snapshot.title} {row.status==='archived'?'· archived':''}</h4>
+      <div className="learning-section-heading"><h4>{row.snapshot.title}</h4><span className="learning-chip">{row.status}</span></div>
       <p>{row.snapshot.source.kind==='market'?'Historical market sample · '+row.snapshot.source.count+' postings':row.snapshot.source.kind==='opportunity'?'Indexed opportunity snapshot':'Learner-provided role snapshot'} · captured {new Date(row.snapshot.capturedAt).toLocaleDateString()}</p>
       <details><summary>Captured source details</summary>
         {row.snapshot.source.kind==='market'?<p>{row.snapshot.source.segment.cohort} · {row.snapshot.source.segment.region||'all regions'} · {row.snapshot.source.segment.days} days through {row.snapshot.source.segment.asOf} · {row.snapshot.source.algorithmVersion} · dataset <code className="break-all">{row.snapshot.source.datasetId}</code></p>
           :<p>{row.snapshot.source.kind==='opportunity'?'Feed observed '+new Date(row.snapshot.source.observedAt).toLocaleString():'Learner-supplied source'} {row.snapshot.source.url&&<a href={row.snapshot.source.url} target="_blank" rel="noreferrer">Open original source</a>}</p>}
         <p>Each target retains the requirement wording and competency status captured when the goal was saved.</p>
       </details>
-      <p>{row.progress.filter(p=>p.current==='supported').length}/{row.progress.length} selected skills with current reviewed evidence from your active programmes.</p>
+      <div className="learning-metric-banner"><strong>{row.progress.filter(p=>p.current==='supported').length}/{row.progress.length} selected skills with current reviewed evidence</strong><span>From your active programmes</span><progress aria-label="Selected skills with reviewed evidence" max={Math.max(1,row.progress.length)} value={row.progress.filter(p=>p.current==='supported').length}/></div>
       {(row.unavailableEvidence>0||row.snapshot.baselineUnavailable>0)&&<p role="status">Some evidence was unavailable at capture or current review. Unknown evidence needs rechecking.</p>}
       <div className="learning-table-scroll"><table className="w-full text-sm"><thead><tr><th>Skill</th><th>At capture</th><th>Current evidence</th><th>Linked course</th></tr></thead><tbody>
       {row.progress.map(p=><tr key={p.skillId}><td>{skillTitle(p.skillId)}</td><td>{careerEvidenceLabel[p.baseline]}</td><td>{careerEvidenceLabel[p.current]}{p.links.map(link=><p key={link.href+link.title}><Link to={link.href}>{link.title}</Link> · {careerEvidenceLabel[link.status]}</p>)}</td><td>{row.plan?careerEvidenceLabel[p.linked]:'No applied course'}</td></tr>)}</tbody></table></div>
-      <p>Course application, completion and practice are recorded in their existing workflows. Current competency comes from version-matched reviewed work and independent transfer.</p>
+      <details className="learning-disclosure"><summary>How evidence is counted</summary><p>Course application, completion and practice are recorded in their existing workflows. Current competency comes from version-matched reviewed work and independent transfer.</p></details>
       <div className="learning-actions flex flex-wrap gap-3">
         {row.status==='active'&&<Link to={'/learn/build?careerRoute='+row.id}>{row.plan?'Review linked course plan':'Prepare linked course in Course Maker'}</Link>}
         {row.plan?.enrollment_id&&<><Link to={programmeHref(row.plan.enrollment_id)}>Continue linked course</Link><Link to={programmeHref(row.plan.enrollment_id)+'&view=evidence'}>Inspect assessment evidence</Link></>}

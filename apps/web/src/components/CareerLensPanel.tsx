@@ -15,7 +15,7 @@ type Props={signedIn:boolean;selected:Opportunity|null;role:string;jd:string;sou
 export function CareerLensPanel(props:Props){
   return <section id="careerlens" className="learning-panel" aria-label="CareerLens">
     <h2>CareerLens</h2>
-    <p>Compare recruitment requirements with your own resume and learning evidence, then explore practical preparation from reviewed market observations.</p>
+    <p className="learning-meta">Compare a role against your resume and learning evidence.</p>
     <nav className="learning-actions" aria-label="Career gateway">
       <a href="https://www.linkedin.com/jobs/" target="_blank" rel="noreferrer">LinkedIn Jobs</a>
       <a href="https://www.naukri.com/" target="_blank" rel="noreferrer">Naukri</a>
@@ -66,24 +66,23 @@ function PrivateCareerLens({selected,role,jd,sourceUrl}:Props){
   return <div className="space-y-4">
     {error&&<p role="alert">{error}</p>}
     <fieldset disabled={busy}>
-      <label>Optional private resume version<select value={resumeId} onChange={e=>setResumeId(e.target.value)}><option value="">Use learning evidence only</option>{resumes.map(r=><option key={r.id} value={r.id}>{r.role||'General'} · {new Date(r.created_at).toLocaleString()} · document index {r.score}</option>)}</select></label>
-      <label>Course goal<select value={goal} onChange={e=>setGoal(e.target.value)}><option value="general-engineering">General engineering</option><option value="backend-development">Backend development</option><option value="data-analysis">Data analysis</option></select></label>
-      <h3>Role and opportunity comparison</h3>
+      <h3>Role and opportunity comparison</h3><div className="learning-form-grid"><label>Optional private resume version<select value={resumeId} onChange={e=>setResumeId(e.target.value)}><option value="">Use learning evidence only</option>{resumes.map(r=><option key={r.id} value={r.id}>{r.role||'General'} · {new Date(r.created_at).toLocaleString()} · document index {r.score}</option>)}</select></label>
+      <label>Course goal<select value={goal} onChange={e=>setGoal(e.target.value)}><option value="general-engineering">General engineering</option><option value="backend-development">Backend development</option><option value="data-analysis">Data analysis</option></select></label></div>
       <p>{selected?'Selected listing: '+selected.title+' · '+selected.company:'Choose a listing in Opportunity discovery, or complete the private role and JD draft below.'}</p>
       <div className="learning-actions"><button disabled={!selected} onClick={()=>void perform(()=>compare(true))}>Compare selected opportunity</button>
         <button disabled={!role.trim()||jd.trim().length<10} onClick={()=>void perform(()=>compare(false))}>Compare private role and JD draft</button></div>
       {result&&matchKey===matchInput&&<section className="career-record">
         <h4>{result.title} · {result.company}</h4>
         <p>{result.sourceUrl&&<a href={result.sourceUrl} target="_blank" rel="noreferrer">Source</a>} {result.checkedAt?'· feed observed '+new Date(result.checkedAt).toLocaleString():'· learner-provided text; source unverified'}</p>
-        <p>Resume document quality {result.resumeQuality===null?'not selected':result.resumeQuality+'/100'} · {result.skills.filter(s=>s.evidence==='supported').length}/{result.skills.length} mentioned canonical skills have current reviewed learning evidence. This is a descriptive comparison for your preparation.</p>
+        <dl className="learning-summary-grid learning-progress-metrics"><div><dt>Resume document quality</dt><dd>{result.resumeQuality===null?'Not selected':result.resumeQuality+'/100'}</dd></div><div><dt>Skills with current reviewed evidence</dt><dd>{result.skills.filter(s=>s.evidence==='supported').length}/{result.skills.length}</dd></div></dl><p className="learning-meta">Descriptive comparison for preparation, not a readiness or placement prediction.</p>
         {result.unavailableEvidence>0&&<p role="status">{result.unavailableEvidence} enrolment(s) could not be loaded; evidence is incomplete.</p>}
         <Alignment rows={result.skills} hasResume={result.resumeQuality!==null}/>
         {matchSource&&<CreateCareerLearningGoal key={matchKey+JSON.stringify(matchSource)+goal} skills={result.skills} source={matchSource} goalType={goal}/>}
         {result.eligibilityNotes.length>0&&<details><summary>Eligibility wording to verify yourself</summary>{result.eligibilityNotes.map((line,i)=><p key={i}>{line}</p>)}</details>}
         {result.requirementNotes.length>0&&<details><summary>Source requirement excerpts</summary>{result.requirementNotes.map((line,i)=><p key={i}>{line}</p>)}</details>}
       </section>}
-      <h3>Market intelligence and learning priorities</h3>
-      {status&&!status.enabled&&<p>The historical CRE pilot is disabled. Reviewed datasets can be prepared by an authorized reviewer.</p>}
+      <div className="learning-section-heading"><h3>Market intelligence and learning priorities</h3>{status&&!status.enabled&&<span className="learning-chip">Pilot disabled</span>}</div>
+      {status&&!status.enabled&&<details className="learning-disclosure"><summary>Research pilot availability</summary><p>The historical CRE pilot is disabled. Reviewed datasets can be prepared by an authorized reviewer.</p></details>}
       {status?.enabled&&!datasets.length&&<p>No accepted 500-posting pilot is active yet. The 100-record import check and the single-role pilot must be reviewed before showing market insights.</p>}
       {datasets.length>0&&<>
         <label>Role family<select value={datasetId} onChange={e=>setDatasetId(e.target.value)}>{datasets.map(d=><option key={d.id} value={d.id}>{d.role.replaceAll('-',' ')} · {d.record_count} historical postings</option>)}</select></label>
@@ -99,7 +98,7 @@ function PrivateCareerLens({selected,role,jd,sourceUrl}:Props){
       </>}
       {market&&snapshotKey===key&&<Market evidence={market}/>}
       {recommendation&&snapshotKey===key&&<section className="career-record"><h4>Prioritized learning actions</h4>
-        <p>Available time {recommendation.availableHours} hours · algorithm {recommendation.algorithmVersion}. Required wording, observed demand and employer coverage guide preparation; unknown competency starts with an assessment.</p>
+        <div className="learning-metric-banner"><strong>{recommendation.availableHours} hours</strong><span>Available learning time</span></div><details className="learning-disclosure"><summary>How priorities are generated</summary><p>Algorithm {recommendation.algorithmVersion}. Required wording, observed demand and employer coverage guide preparation; unknown competency starts with an assessment.</p></details>
         {recommendation.unavailableEvidence>0&&<p role="status">Learning evidence is incomplete for {recommendation.unavailableEvidence} enrolment(s).</p>}
         {!recommendation.actions.length&&<p>{recommendation.market.coverage==='suppressed'?'Insufficient segment coverage for recommendations.':'No unsupported mapped skills in this segment.'}</p>}
         <ol>{recommendation.actions.map(a=><li className="career-record" key={a.skillId}>
