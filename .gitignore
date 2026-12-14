@@ -9,3 +9,5 @@ docs/
 debug.log
 INTEGRATION.md
 AGENTS.md
+
+.wrangler/

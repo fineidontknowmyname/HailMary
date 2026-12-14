@@ -42,8 +42,15 @@ const proxyHops=process.env.TRUST_PROXY_HOPS;
 if(proxyHops!==undefined&&proxyHops!==''){if(!/^[1-3]$/.test(proxyHops))throw new Error('TRUST_PROXY_HOPS must be 1, 2 or 3');app.set('trust proxy',Number(proxyHops));}
 const PORT = process.env.PORT || 4000;
 
+const extraFrontendOrigins=(process.env.FRONTEND_URLS??'').split(',').map(value=>value.trim()).filter(Boolean).map(value=>{
+  let url:URL;
+  try{url=new URL(value);}catch{throw new Error('FRONTEND_URLS entries must be exact HTTPS origins');}
+  if(url.protocol!=='https:'||url.username||url.password||url.pathname!=='/'||url.search||url.hash||value.includes('*'))throw new Error('FRONTEND_URLS entries must be exact HTTPS origins');
+  return url.origin;
+});
 const allowedOrigins = [
   process.env.FRONTEND_URL,
+  ...extraFrontendOrigins,
   process.env.NODE_ENV !== 'production' ? 'http://localhost:5173' : null,
 ].filter((origin): origin is string => Boolean(origin));
 
