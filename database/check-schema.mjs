@@ -62,6 +62,15 @@ export async function checkSchema(client) {
       const grants = await client.query("SELECT has_table_privilege('anon','public.learning_showcase_selections','SELECT,INSERT,UPDATE,DELETE') OR has_table_privilege('authenticated','public.learning_showcase_selections','SELECT,INSERT,UPDATE,DELETE') AS exposed, has_table_privilege('service_role','public.learning_showcase_selections','SELECT') AS service");
       if (grants.rows[0].exposed || !grants.rows[0].service) failures.push('showcase: selection table must remain service-only');
     }
+    for (const table of ['user_profiles','hailmary_projects']) {
+      if (!columns.has(table+'.user_id')) continue;
+      const grants=await client.query("SELECT has_table_privilege('anon',$1,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_table_privilege('authenticated',$1,'INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') AS exposed, has_table_privilege('service_role',$1,'SELECT,INSERT,UPDATE,DELETE') AS service",['public.'+table]);
+      if(grants.rows[0].exposed||!grants.rows[0].service)failures.push('privacy: '+table+' writes must use the validated API');
+    }
+    for (const index of ['learning_enrollments_active_owner_updated','learning_project_reviews_owner_current','hailmary_projects_owner_public_created','learning_showcase_owner_target']) {
+      const result=await client.query("SELECT i.indisvalid FROM pg_index i WHERE i.indexrelid=to_regclass($1)",['public.'+index]);
+      if(!result.rows[0]?.indisvalid)failures.push('performance: missing or invalid '+index);
+    }
     const trigger = await client.query("SELECT 1 FROM pg_trigger WHERE tgrelid=to_regclass('public.user_paths') AND tgname='user_paths_revision' AND tgenabled='O' AND NOT tgisinternal");
     if (!trigger.rowCount) failures.push('paths: revision trigger missing or disabled');
     for (const signature of ['public.specialization_demand(uuid)','public.specialization_plan_save(uuid,text,bigint,uuid,text,jsonb)','public.save_learning_career(uuid,bigint,uuid,text,jsonb)','public.enroll_learning_programme(uuid,text,text,jsonb)','public.save_programme_action(uuid,uuid,bigint,uuid,text,jsonb,text,text,jsonb,jsonb,jsonb,boolean)','public.learning_timeline(uuid,timestamp with time zone,text,integer)','public.transition_course_asset(uuid,uuid,integer,text,jsonb,text,boolean)','public.apply_course_proposal(uuid,uuid,boolean)','public.learning_attempt_review(uuid,uuid,text,jsonb)','public.learning_pilot_action(uuid,uuid,text,text,jsonb)','public.learning_connection_action(uuid,uuid,text,text,jsonb)','public.record_learning_visit(uuid,uuid,jsonb)','public.save_learning_planner(uuid,bigint,uuid,text,jsonb)','public.export_learning_programme(uuid,uuid)','public.apply_learning_record_import(uuid,uuid,bigint,uuid,text,jsonb,jsonb,uuid,jsonb)']) {

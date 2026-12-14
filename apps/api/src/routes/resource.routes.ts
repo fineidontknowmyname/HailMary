@@ -40,7 +40,7 @@ function handleUpload(req: Request, res: Response, next: NextFunction) {
   });
 }
 
-router.post('/upload', requireAuth, handleUpload, uploadResource);
+router.post('/upload', requireAuth, createUserRateLimit('resource-upload-rate', 10, 60 * 60), handleUpload, uploadResource);
 router.post('/report', requireAuth, createUserRateLimit('resource-report-rate', 10, 60 * 60), reportResource);
 router.post('/contribute', requireAuth, contributeRateLimit, contributeResource);
 

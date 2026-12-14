@@ -14,6 +14,8 @@ import { skillCatalogue } from '../learning/skillCatalogue';
 import { skillMentions } from '../learning/candidate';
 import { publicHttps } from '../learning/opportunity';
 import { researchDate, validateResearchImport } from '../learning/creImport';
+import { AggregateCache, AggregateBusyError } from '../services/aggregateCache';
+import { industryVersion } from '../learning/industry';
 import { compareCareer, creVersion, marketInsight, recommendLearning, skillAlignment } from '../learning/cre';
 import { careerRouteDetail, getCareerRoute, listCareerRoutes, opportunityFingerprint } from '../learning/careerLearning';
 
@@ -45,16 +47,16 @@ async function postings(datasetId:string){
   return (data??[]) as ResearchPosting[];
 }
 // Only immutable, shared market aggregates are cached. Personalized results are recomputed.
-const marketCache=new Map<string,MarketInsight>();
+const marketCache=new AggregateCache<MarketInsight>();
 async function market(d:ResearchDataset,s:MarketSegment){
-  const key=JSON.stringify([creVersion,d.id,d.fingerprint,s]);
-  const cached=marketCache.get(key);if(cached)return cached;
-  const rows=await postings(d.id);
-  if(rows.length!==d.record_count)return fail('Research dataset integrity check failed.',409);
-  const computed=marketInsight(d,rows,s);
-  if(marketCache.size>=128)marketCache.delete(marketCache.keys().next().value!);
-  marketCache.set(key,computed);
-  return computed;
+  const key=JSON.stringify([creVersion,industryVersion,d.id,d.fingerprint,s]);
+  try{return await marketCache.get(key,async()=>{
+    const started=Date.now(), rows=await postings(d.id);
+    if(rows.length!==d.record_count)return fail('Research dataset integrity check failed.',409);
+    const computed=marketInsight(d,rows,s);
+    console.info(JSON.stringify({event:'hailmary-market-aggregate',durationMs:Date.now()-started,records:rows.length,cache:marketCache.stats()}));
+    return computed;
+  });}catch(error){if(error instanceof AggregateBusyError)throw new ApiError(503,'MARKET_BUSY','Market analysis is busy. Retry shortly.');throw error;}
 }
 async function resume(owner:string,value:unknown):Promise<ResumeVersion|null>{
   if(value===null||value===undefined||value==='')return null;

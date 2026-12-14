@@ -1,7 +1,7 @@
 import { EvidenceShowcase } from '../components/EvidenceShowcase';
 import type { ShowcaseClaim } from '@hailmary/types/src/evidenceShowcase';
 import { requestAuth } from '../auth/authFlow';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, lazy, Suspense } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuth } from '../auth/useAuth';
@@ -10,7 +10,7 @@ import type { UserProfile } from '../types/profile';
 import type { HailMaryProject } from '../types/project';
 import type { HailMaryEducation, HailMaryExperience } from '../types/resume';
 
-import { ResumeRenderer } from '../components/pdf-engine/ResumeRenderer';
+const ResumeRenderer=lazy(()=>import('../components/pdf-engine/ResumeRenderer').then(m=>({default:m.ResumeRenderer})));
 import type { HailMaryResumeData } from '../components/pdf-engine/types';
 import { ResumeControlPanel } from '../components/ResumeControlPanel';
 import { useAppTheme } from '../lib/ThemeProvider';
@@ -118,6 +118,8 @@ export default function ResumeBuilder() {
     setResumeState(mapToResumeData(profile, education, experience, projects, user.email));
   }, [education, experience, isLoading, isLoggedIn, profile, projects, user]);
 
+  const pdfData=useMemo(()=>resumeState?{...resumeState,evidence}:null,[resumeState,evidence]);
+
   if (!isLoggedIn) {
     return (
       <div className="min-h-full flex flex-col items-center justify-center text-center px-4" style={{ background: theme.bgBase }}>
@@ -176,12 +178,12 @@ export default function ResumeBuilder() {
           </div>
         </div>
         <div className="flex-1 bg-white rounded-lg overflow-hidden">
-          {isLoading || !resumeState ? (
+          {isLoading || !pdfData ? (
             <div className="flex h-full items-center justify-center text-slate-500 animate-pulse">
               Fetching live profile data...
             </div>
           ) : (
-            <ResumeRenderer data={{...resumeState,evidence}} />
+            <Suspense fallback={<div role="status" className="flex h-full items-center justify-center" style={{color:theme.muted}}>Preparing PDF renderer…</div>}><ResumeRenderer data={pdfData} /></Suspense>
           )}
         </div>
       </div>

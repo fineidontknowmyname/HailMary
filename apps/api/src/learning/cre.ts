@@ -5,6 +5,7 @@ import type { CareerMatch, CreRecommendation, LearningAction, MarketInsight, Mar
 import { findSkill } from '@hailmary/types/competencies.cjs';
 import { recommendedSkillModules } from '@hailmary/types/skillCourseRoute.cjs';
 import { skillMentions } from './candidate';
+import { industryBrief } from './industry';
 
 export const creVersion = 'cre-pilot-1.0.0';
 const day = 86400000;
@@ -49,7 +50,7 @@ export function marketInsight(dataset: Pick<ResearchDataset,'id'|'role'|'manifes
     previousCount:previous.length,missingDates:matching.filter(p=>!p.posted_at).length,unknownSkills:selected.reduce((n,p)=>n+p.skills.filter(s=>!s.skill_id).length,0),
     lowConfidenceMentions:selected.reduce((n,p)=>n+p.skills.filter(s=>s.confidence==='low').length,0),mappedPostings:mapped.length,coverage,skills,
     cooccurrences:coverage==='suppressed'?[]:[...pairs].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).slice(0,10).map(([key,count])=>{const [first,second]=key.split('|');return {first,second,count};}),
-    regions:[...new Set(postings.map(p=>p.region))].sort(),limitations:dataset.manifest.limitations};
+    regions:[...new Set(postings.map(p=>p.region))].sort(),limitations:dataset.manifest.limitations,industry:industryBrief(selected,previous,segment,coverage)};
 }
 
 const evidenceOrder: Record<CompetencyEvidence['status'],number> = {supported:3,stale:2,'review-pending':1,unknown:0};

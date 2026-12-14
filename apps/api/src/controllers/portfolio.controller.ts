@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase';
 import { catchAsync } from '../middleware/errorHandler';
 import { dbRowToApiProfile } from '../lib/profileFields';
 import { projectedShowcase } from '../learning/evidenceShowcase';
-import { normalizePublicProjects } from '../lib/publicPortfolio';
+import { normalizePublicProjects, normalizePublicProfile } from '../lib/publicPortfolio';
 import type { AuthenticatedRequest } from '../types/express';
 
 const PUBLIC_PROFILE_FIELDS =
@@ -32,7 +32,7 @@ export const PortfolioController = {
     const { portfolio_published, ...publicProfile } = profile;
     res.json({ success: true, data: {
       published: portfolio_published,
-      profile: dbRowToApiProfile(publicProfile),
+      profile: normalizePublicProfile(dbRowToApiProfile(publicProfile)),
       projects: normalizePublicProjects(projects),
       evidence: await projectedShowcase(req.user.id,'portfolio'),
     } });
@@ -64,10 +64,12 @@ export const PortfolioController = {
 
     if (projectsError) throw projectsError;
 
-    const publicProfile = dbRowToApiProfile(profile);
+    const publicProfile = normalizePublicProfile(dbRowToApiProfile(profile));
     // Resolve only the owner of the already-published handle; never disclose that identifier.
-    const {data:owner}=await supabase.from('user_profiles').select('user_id').eq('username',profile.username).eq('portfolio_published',true).maybeSingle();
-    const evidence=owner?await projectedShowcase(owner.user_id,'portfolio'):[];
+    const {data:owner,error:ownerError}=await supabase.from('user_profiles').select('user_id').eq('username',profile.username).eq('portfolio_published',true).maybeSingle();
+    if(ownerError)throw ownerError;
+    if(!owner)return res.status(404).json({success:false,error:'Portfolio not found'});
+    const evidence=await projectedShowcase(owner.user_id,'portfolio');
 
     res.status(200).json({
       success: true,

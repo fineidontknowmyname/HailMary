@@ -1,3 +1,4 @@
+import { AssessmentDataContext } from './AssessmentDataContext';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import './AssessmentEngine.css';
 import { useAssessmentStore } from '../store/useAssessmentStore';
@@ -270,13 +271,7 @@ function QuizInterface() {
 
           <h2 className="assessment-question-text">{q.question_text}</h2>
 
-          {q.dataCtx && (
-            <div 
-              className="assessment-data-ctx" 
-              style={{ marginBottom: '1.5rem', background: 'var(--surface2)', padding: '1rem', borderLeft: '3px solid var(--red)', fontSize: '0.85rem' }}
-              dangerouslySetInnerHTML={{ __html: q.dataCtx }} 
-            />
-          )}
+          {q.dataCtx && <AssessmentDataContext html={q.dataCtx} />}
 
           <ul className="assessment-options-list">
             {q.options.map((option, idx) => (

@@ -2,9 +2,12 @@ name: Checks
 
 on:
   push:
-    branches: [main, v1]
+    branches: [main, v1, v2-adv-alpha]
   pull_request:
-    branches: [main]
+    branches: [main, v2-adv-alpha]
+
+permissions:
+  contents: read
 
 jobs:
   lint-typecheck-build:
@@ -26,6 +29,12 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Audit production dependencies (high and critical)
+        run: pnpm audit --prod --audit-level high
+
+      - name: Audit development dependencies (high and critical)
+        run: pnpm audit --audit-level high
 
       - name: Run linting
         run: pnpm run lint

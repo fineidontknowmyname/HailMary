@@ -4,6 +4,7 @@ import { findSkill } from '@hailmary/types/competencies.cjs';
 import type { Opportunity } from '@hailmary/types/src/candidate';
 import type { CareerMatch, CreRecommendation, MarketInsight, MarketSegment, ResearchDataset, SkillAlignment } from '@hailmary/types/src/cre';
 import { api } from '../lib/api';
+import { IndustryIntelligence } from './IndustryIntelligence';
 import { CreResearchReview } from './CreResearchReview';
 import { CareerLearningGoals, CreateCareerLearningGoal } from './CareerLearningGoals';
 
@@ -130,6 +131,7 @@ function Market({evidence}:{evidence:MarketInsight}){
       </tbody></table></div>
       <details><summary>Skill co-occurrence</summary>{evidence.cooccurrences.map(pair=><p key={pair.first+pair.second}>{skillTitle(pair.first)} + {skillTitle(pair.second)} · {pair.count} postings</p>)}</details>
     </>}
-    <p>Dataset <code className="break-all">{evidence.datasetId}</code> · {evidence.version}</p>
+    {evidence.industry&&<IndustryIntelligence brief={evidence.industry}/>}
+    <p className="learning-meta">Dataset <code className="break-all">{evidence.datasetId}</code> · {evidence.version}</p>
   </section>;
 }

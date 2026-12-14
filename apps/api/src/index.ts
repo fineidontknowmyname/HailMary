@@ -36,6 +36,10 @@ import learningReviewsRoutes from './routes/learningReviews.routes';
 
 
 const app = express();
+app.disable('x-powered-by');
+// Do not trust forwarded addresses unless the operator has verified the exact proxy path.
+const proxyHops=process.env.TRUST_PROXY_HOPS;
+if(proxyHops!==undefined&&proxyHops!==''){if(!/^[1-3]$/.test(proxyHops))throw new Error('TRUST_PROXY_HOPS must be 1, 2 or 3');app.set('trust proxy',Number(proxyHops));}
 const PORT = process.env.PORT || 4000;
 
 const allowedOrigins = [
@@ -43,7 +47,8 @@ const allowedOrigins = [
   process.env.NODE_ENV !== 'production' ? 'http://localhost:5173' : null,
 ].filter((origin): origin is string => Boolean(origin));
 
-app.use('/api', responseContract);
+app.use((_req,res,next)=>{res.set({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer'});next();});
+app.use('/api', (_req,res,next)=>{res.set('Cache-Control','no-store');next();},responseContract);
 app.use(cors({
   origin: (origin, callback) => {
     if (!origin || allowedOrigins.includes(origin)) {
@@ -54,12 +59,12 @@ app.use(cors({
   credentials: true
 }));
 
-app.use('/api/course-builder/review/sources',express.json({limit:'2mb'}));
-app.use('/api/programmes/:id/import-preview',express.json({limit:'1100kb'}));
-app.use('/api/programmes/:id/actions',express.json({limit:'1100kb'}));
+app.use(rateLimit);
+app.use('/api/course-builder/review/sources',requireAuth,express.json({limit:'2mb'}));
+app.use('/api/programmes/:id/import-preview',requireAuth,express.json({limit:'1100kb'}));
+app.use('/api/programmes/:id/actions',requireAuth,express.json({limit:'1100kb'}));
 app.use('/api/cre/review/import',requireAuth,express.json({limit:'6mb'}));
 app.use(express.json({ limit: '256kb' }));
-app.use(rateLimit);
 app.use('/api', validateRequest);
 
 app.get('/health', (_, res) => {
@@ -95,11 +100,12 @@ app.use('/api/learning-reviews', learningReviewsRoutes);
 app.use('/api', (_req, res) => { res.status(404).json({ success: false, error: 'API route not found.', code: 'NOT_FOUND' }); });
 app.use(globalErrorHandler);
 
-app.listen(PORT, () => {
+const server=app.listen(PORT, () => {
   console.log(` Project Hail Mary API running → ${process.env.API_URL || `http://localhost:${PORT}`}`);
 
   if (process.env.CAREER_OPPORTUNITY_SYNC === 'true') {
-    const sync = () => { void syncDueOpportunitySources().catch(() => console.error('Opportunity feed refresh unavailable')); };
+    let syncing=false;
+    const sync = () => {if(syncing)return;syncing=true;void syncDueOpportunitySources().catch(()=>console.error('Opportunity feed refresh unavailable')).finally(()=>{syncing=false;});};
     sync();
     setInterval(sync, 30 * 60 * 1000);
   }
@@ -107,11 +113,16 @@ app.listen(PORT, () => {
   if (process.env.NODE_ENV === 'production' && process.env.RENDER_EXTERNAL_URL) {
     setInterval(async () => {
       try {
-        await fetch(`${process.env.RENDER_EXTERNAL_URL}/health`);
+        await fetch(`${process.env.RENDER_EXTERNAL_URL}/health`,{signal:AbortSignal.timeout(8000),redirect:'error'});
         console.log(' Keep-alive ping sent');
       } catch (e) {
-        console.error(' Keep-alive failed', e);
+        console.error(' Keep-alive failed');void e;
       }
     }, 14 * 60 * 1000); 
   }
 });
+
+// Bound slow clients before they can retain request/connection capacity indefinitely.
+server.headersTimeout=15_000;
+server.requestTimeout=60_000;
+server.keepAliveTimeout=5_000;

@@ -37,12 +37,24 @@ export interface SkillDemand {
   employerCount: number; demand: number; previousDemand: number | null;
   examples: { url: string; postedAt: string; kind: RequirementKind }[];
 }
+export interface IndustryTrend {
+  skillId: string; currentPostings: number; previousPostings: number;
+  currentShare: number; previousShare: number; changePoints: number;
+  direction: 'higher' | 'lower' | 'similar';
+}
+export interface IndustryBreakdown { label: string; postings: number; share: number }
+export interface IndustryBrief {
+  version: string; current: { from: string; through: string; count: number; mappedShare: number; employerConcentration: number | null };
+  previous: { from: string; through: string; count: number; sufficient: boolean };
+  trends: IndustryTrend[]; cohortMix: IndustryBreakdown[]; workplaceMix: IndustryBreakdown[];
+  withheldCohorts: number; withheldWorkplaces: number; comparable: boolean;
+}
 export interface MarketInsight {
   datasetId: string; role: string; segment: MarketSegment; version: string;
   count: number; employers: number; sources: number; previousCount: number; missingDates: number;
   unknownSkills: number; lowConfidenceMentions: number; mappedPostings: number; coverage: 'suppressed' | 'limited' | 'pilot';
   skills: SkillDemand[]; cooccurrences: { first: string; second: string; count: number }[];
-  regions: string[]; limitations: string;
+  regions: string[]; limitations: string; industry?: IndustryBrief;
 }
 export interface SkillAlignment {
   skillId: string; requirement: string; resumeMention: boolean;

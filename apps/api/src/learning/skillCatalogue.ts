@@ -5,10 +5,12 @@ import { objectiveSkill } from './competencies';
 export async function skillCatalogue(): Promise<SkillCourseCatalogue> {
   const available = (await assets()).filter(a=>a.kind!=='programme');
   const versions = new Map(available.map(a=>[JSON.stringify([a.payload.sourceProgrammeId,a.payload.sourceVersion]),a.payload]));
-  const definitions = new Map(await Promise.all(Array.from(versions,async ([key,source])=>{
-    try { return [key,await sourceDefinition(source.sourceProgrammeId,source.sourceVersion)] as const; }
-    catch { return [key,null] as const; }
-  })));
+  const definitions = new Map<string,Awaited<ReturnType<typeof sourceDefinition>>|null>();
+  const entries=[...versions];
+  for(let offset=0;offset<entries.length;offset+=6)await Promise.all(entries.slice(offset,offset+6).map(async ([key,source])=>{
+    try { definitions.set(key,await sourceDefinition(source.sourceProgrammeId,source.sourceVersion)); }
+    catch { definitions.set(key,null); }
+  }));
   const items = available.map(asset=>{
     const mapping=asset.payload as ReviewedModule|ProviderSection;
     const source=definitions.get(JSON.stringify([mapping.sourceProgrammeId,mapping.sourceVersion]));
