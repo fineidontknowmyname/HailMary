@@ -463,3 +463,134 @@ mounts a community route, exposes a community page or runs its retention job.
 Do not provision moderators or restore the removed environment flag. A future
 community design must use a new reviewed migration and explicit privacy and
 operations acceptance.
+
+### Unified programme Batch 7 — resume intelligence and opportunity discovery
+
+Apply `032_candidate_opportunities.sql` after 031 using the normal migration
+runner, then run `pnpm check:schema`. The migration creates owner-private resume
+versions, an explicitly approved employer-board registry, an opportunity index,
+refresh history, and moderated reports. Fresh installations include the same
+migration and ledger entry. No real employer source is seeded.
+
+The existing Resume Builder contains the private resume-analysis workflow. PDF,
+DOCX and TXT extraction runs in the browser; the learner reviews extracted text
+before analysis and explicitly consents to each saved version. Analysis is
+deterministic, with a versioned document-quality rubric and canonical skill
+mentions. Resume versions are excluded from public portfolio projections, AI
+requests, and opportunity feed operations. Scanned PDFs need a corrected
+text-based document or manually pasted text. The rubric measures document
+properties only; it cannot establish eligibility or professional competence.
+
+In Engineering & Career Studio (`/learn/career`), an active reviewer uses
+Opportunity source moderation to register a permitted Greenhouse or global
+Lever employer board. Independently inspect the employer's official careers
+link, board identifier, terms, and scope before attesting. Use Synchronize now
+to verify supported hosted application links and a complete JSON snapshot.
+Only complete successful feed snapshots can close disappeared postings.
+Failed fetches preserve the last successful snapshot and record failure.
+Reviewers can disable a source, hide reported listings, and record VTU metadata
+when verified. The source index never sends applications or fetches arbitrary
+user-supplied URLs; suggestions enter the moderation queue.
+
+For automatic refresh, set `CAREER_OPPORTUNITY_SYNC=true` in Render after
+reviewing and successfully refreshing an initial source. The worker checks
+due sources every 30 minutes, processes up to five per pass and targets a
+six-hour source refresh interval while the instance is running. A database
+claim prevents concurrent refresh of the same board within 30 minutes.
+Review source history and freshness in the reviewer queue. Free-tier sleep,
+feed limits, provider changes, and failures may delay refresh; do not claim
+continuous freshness until actual deployment verification. Sources with custom
+application hosts, unsupported regional boards, or more than 1,000 postings
+require separate adapter review. Licensed search and additional feeds require
+permissions, credentials and a separate adapter.
+
+Before staging acceptance, test a real permitted board, observe a scheduled
+refresh, verify a signed-in learner can analyze, correct, save, compare, export
+and delete a test resume, check account isolation, and verify reports from a
+non-reviewer enter moderation. Local fixtures do not establish live feed
+availability or document parser accuracy for all resume formats and layouts.
+Do not drop private data or approval history when rolling back server code.
+
+### Unified programme Batch 8 — CareerLens and the CRE pilot
+
+Apply `033_careerlens_cre_pilot.sql` after 032 using the ordinary migration
+runner and run `pnpm check:schema`. CareerLens is embedded in Engineering &
+Career Studio at `/learn/career`; role and opportunity comparison uses existing
+owner-scoped resume versions, learning competency evidence and the opportunity
+index. Resume document quality, skill wording, learner evidence and eligibility
+questions are separate. No automatic applications or professional qualification
+decisions are made.
+
+The research import interface is available to active reviewers independently
+of the CRE learner-view flag. Download its empty template ZIP and prepare:
+
+- `manifest.json`: use schemaVersion `cre-1`, a normalized single-role slug,
+  stage `validation` and validationId null. Record actual sampling methodology
+  and known limitations. The later `pilot` stage needs the accepted validation ID.
+- `companies.csv`, `sources.csv`, `jobs.csv`, `job_skills.csv` and
+  `job_requirements.csv`: use template headers exactly; source storage permission
+  must be explicitly permitted with evidence. Dates use YYYY-MM-DD; blank
+  posted_at denotes an unknown publication date. Include traceable original
+  requirement wording and confidence. Use the canonical registry or leave
+  unresolved skill IDs blank. Keep alternative groups to at least two distinct options.
+- `research_report.md`: describe the actual acquisition and cross-check,
+  missing fields, exclusions, and sampling limitations.
+
+Validate and import exactly 100 unique real postings. Inspect the original
+sources, review extraction and possible duplicates, record checked/accurate
+record counts and missed/incorrect skill mention counts, then accept the
+validation dataset. Import and review a 500-posting dataset for the same role.
+Activation exposes only that bounded pilot; retirement preserves the dataset
+and review history. Source and dataset review actions use the existing
+`learning_review_staff` permissions, backed by service-only database functions.
+
+Enable `CAREERLENS_CRE_ENABLED=true` in Render for the learner view only after
+the historical pilot is activated. The primary view uses a 90-day dated
+window, with 30, 180 and 365-day options. Provisional coverage safeguards
+suppress recommendations below 10 dated, recognized-skill postings or three
+employers and mark sparse samples as limited. Routine aggregation, matching
+and prerequisite sequencing are deterministic; no new Groq or Redis budget is
+required. The shared aggregate cache is keyed by immutable dataset fingerprint,
+algorithm version and segment; current active status is checked every time.
+Personalized results are recalculated using owner evidence and current catalogue
+review status. Learners explicitly preview and apply any resulting Course Maker
+plan.
+
+The 100/500 synthetic fixture tests prove the local import and review mechanics.
+They do not provide actual recruitment evidence. Before broader rollout, record
+real research provenance, audited extraction quality, recommendation relevance,
+learner usability and outcomes, and the integration checks in Phase 14.
+
+### Unified programme Batch 9 — CareerLens and learning evidence integration
+
+Apply `034_career_learning_integration.sql` after 033. The migration adds an
+owner-private career learning goal record with an immutable source snapshot,
+selected skills and baseline competency statuses. It also preserves the
+existing course application transaction behind a route-aware guard, so archived
+goals cannot apply old pending proposals. Prior course plans and learners
+continue using the existing application entry point.
+
+From an opportunity/JD comparison or the active CRE market recommendation,
+choose up to eight source skills and explicitly save a linked learning goal.
+The server revalidates the source and skill IDs; the database verifies current
+research/offer state at capture. No raw resume or JD is copied into the goal.
+Open its linked Course Maker, review prerequisites, evidence pathway, tools
+and workload, preview and apply. The existing course plan uses the goal ID,
+and its actual current enrollment supplies the link into Learning Studio.
+
+Reviewed routes with complete objective and transfer coverage are preferred.
+Practice-only or unavailable routes remain visible without awarding competency.
+Course completion, attempts, rubric decisions and delayed transfer continue
+using existing programme/evidence transactions. CareerLens, Path and Mission
+Log display capture-time, current and linked-enrollment evidence separately.
+Disputes and stale evidence affect that projection immediately when refreshed.
+Archiving the career goal preserves its course and learning history.
+
+For staging acceptance, use a separate learner and reviewer (self-review is
+prohibited by the existing review RPC), review/publish the complete SQL transfer
+module, capture a real permitted market or learner-provided JD target, apply
+the linked course and complete a genuine reviewed practice and subsequent
+independent transfer. Verify the updated CareerLens evidence and Mission Log.
+The real delayed-transfer interval is at least 24 hours. Isolated fixture
+tests backdate submissions solely to exercise the state transitions; they
+cannot replace live learner observation or source approval.

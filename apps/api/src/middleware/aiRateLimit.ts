@@ -27,6 +27,11 @@ function checkLimitInMemory(
   return { allowed: true, retryAfterSeconds: 0 };
 }
 
+// Atomically count and establish/repair expiry so outages cannot leave a permanent bucket.
+const redisWindow=`local count=redis.call('INCR',KEYS[1])
+local ttl=redis.call('TTL',KEYS[1])
+if ttl < 0 then redis.call('EXPIRE',KEYS[1],ARGV[1]); ttl=tonumber(ARGV[1]) end
+return {count,ttl}`;
 async function checkLimit(
   store: Map<string, { count: number; resetAt: number }>,
   keyPrefix: string,
@@ -37,21 +42,18 @@ async function checkLimit(
   if (!redis) return checkLimitInMemory(store, userId, maxRequests, windowSeconds);
 
   const key = `${keyPrefix}:${userId}`;
+  let timer:ReturnType<typeof setTimeout>|undefined;
   try {
-    const count = await redis.incr(key);
-    if (count === 1) {
-      await redis.expire(key, windowSeconds);
-    }
-    if (count > maxRequests) {
-      const ttl = await redis.ttl(key);
-      return { allowed: false, retryAfterSeconds: ttl > 0 ? ttl : windowSeconds };
-    }
+    const deadline=new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(new Error('RATE_LIMIT_TIMEOUT')),2000);});
+    const [count,ttl] = await Promise.race([redis.eval<number[],[number,number]>(redisWindow,[key],[windowSeconds]),deadline]);
+    if (!Number.isFinite(count)||!Number.isFinite(ttl))return {allowed:false,retryAfterSeconds:60};
+    if (count > maxRequests) return { allowed: false, retryAfterSeconds: Math.max(1,ttl) };
     return { allowed: true, retryAfterSeconds: 0 };
   } catch (error) {
     console.error(`Rate limit Redis unavailable (${keyPrefix}); AI budget requests denied.`);
     void error;
     return { allowed: false, retryAfterSeconds: 60 };
-  }
+  }finally{clearTimeout(timer);}
 }
 
 /**

@@ -7,44 +7,40 @@ import { ApiError, catchAsync } from '../middleware/errorHandler';
 import { supabase } from '../lib/supabase';
 import { evidenceRpc } from '../services/evidenceRpc';
 import { inputText } from '../learning/programmes';
-import { assets, checkProviderLink, composeCourse, courseConfig, currentReview, isUuid, sourceDefinition, sourceUsable, staffAccess, validateAsset } from '../learning/courseBuilder';
+import { assets, checkProviderLink, composeCourse, courseConfig, currentReview, isUuid, sourceUsable, staffAccess, validateAsset } from '../learning/courseBuilder';
 import { sameAssessment } from '../learning/teachingCorrections';
 import { isDeepStrictEqual } from 'node:util';
 import { validateLibrary } from '../learning/programmeRecords';
-import { objectiveSkill } from '../learning/competencies';
+import { skillCatalogue } from '../learning/skillCatalogue';
+import { getCareerRoute } from '../learning/careerLearning';
 
 const router=Router();
 const id=(value:unknown)=>{if(!isUuid(value))throw new ApiError(400,'VALIDATION_ERROR','Use a valid identifier.');return value;};
 router.get('/catalog',catchAsync(async (_req,res)=>{
-  const available=(await assets()).filter(a=>a.kind!=='programme');
-  const versions=new Map(available.map(a=>[JSON.stringify([a.payload.sourceProgrammeId,a.payload.sourceVersion]),a.payload]));
-  const definitions=new Map(await Promise.all(Array.from(versions,async ([key,source])=>{
-    try { return [key,await sourceDefinition(source.sourceProgrammeId,source.sourceVersion)] as const; }
-    catch { return [key,null] as const; }
-  })));
-  const items=available.map(asset=>{
-    const mapping=asset.payload as ReviewedModule|ProviderSection;
-    const source=definitions.get(JSON.stringify([mapping.sourceProgrammeId,mapping.sourceVersion]));
-    const skills=source?.objectives.flatMap(objective=>{
-      if(!mapping.objectiveIds.includes(objective.id)||!source.tasks.some(task=>mapping.taskIds.includes(task.id)&&task.objectiveIds.includes(objective.id)))return [];
-      const skill=objectiveSkill(source,objective);
-      return skill?[skill.id]:[];
-    })??[];
-    return {...asset,skillIds:[...new Set(skills)],readyForPlanning:Boolean(source&&(asset.kind==='module'?currentReview(asset):sourceUsable(asset)))};
-  });
-  res.json({success:true,data:{modules:items.filter(a=>a.kind==='module'),providers:items.filter(a=>a.kind==='section')}});
+  res.json({success:true,data:await skillCatalogue()});
 }));
 router.use(requireAuth);
 router.get('/plans',catchAsync<AuthenticatedRequest>(async(req,res)=>{const {data,error}=await supabase.from('learning_course_plans').select('*').eq('user_id',req.user.id).order('updated_at',{ascending:false});if(error)throw error;res.json({success:true,data:data??[]});}));
 router.post('/preview',catchAsync<AuthenticatedRequest>(async(req,res)=>{
   const b=req.body;if(!b||typeof b!=='object'||Array.isArray(b))throw new ApiError(400,'VALIDATION_ERROR','Send a course configuration.');
-  const request=id(b.requestId),config=courseConfig(b.config??{}),fingerprint=createHash('sha256').update(JSON.stringify([b.planId??null,b.revision??-1,config])).digest('hex');
+  const request=id(b.requestId),config=courseConfig(b.config??{});
+  const careerRouteId=b.careerRouteId?id(b.careerRouteId):null;
+  if(careerRouteId){
+    const route=await getCareerRoute(req.user.id,careerRouteId);
+    if(route.status!=='active')throw new ApiError(409,'CONFLICT','Restore the archived career goal before previewing a new course.');
+    if(b.planId&&b.planId!==careerRouteId)throw new ApiError(409,'CONFLICT','Choose the course linked to this career learning goal.');
+  }
+  const fingerprint=createHash('sha256').update(JSON.stringify(careerRouteId?[b.planId??null,b.revision??-1,config,careerRouteId]:[b.planId??null,b.revision??-1,config])).digest('hex');
   const {data:saved,error:replayError}=await supabase.from('learning_course_proposals').select('id,plan_id,base_revision,config,preview,applied,fingerprint').eq('user_id',req.user.id).eq('request_id',request).maybeSingle();if(replayError)throw replayError;
   if(saved){if(saved.fingerprint!==fingerprint)throw new ApiError(409,'CONFLICT','Preview request reused for different settings.');res.json({success:true,data:saved});return;}
   let old:CoursePlan|null=null;
-  if(b.planId){const {data,error}=await supabase.from('learning_course_plans').select('*').eq('id',id(b.planId)).eq('user_id',req.user.id).maybeSingle();if(error)throw error;if(!data)throw new ApiError(404,'NOT_FOUND','Plan not found.');old=data as CoursePlan;if(!Number.isInteger(b.revision)||b.revision!==old.revision)throw new ApiError(409,'CONFLICT','Plan changed. Reload before previewing.');}
+  if(b.planId||careerRouteId){
+    const {data,error}=await supabase.from('learning_course_plans').select('*').eq('id',careerRouteId??id(b.planId)).eq('user_id',req.user.id).maybeSingle();
+    if(error)throw error;if(!data&&b.planId)throw new ApiError(404,'NOT_FOUND','Plan not found.');
+    if(data){old=data as CoursePlan;if(!Number.isInteger(b.revision)||b.revision!==old.revision)throw new ApiError(409,'CONFLICT','Plan changed. Reload before previewing.');}
+  }
   const all=await assets();const {preview,manifest}=await composeCourse(config,all,old);
-  const {data,error}=await supabase.from('learning_course_proposals').insert({user_id:req.user.id,request_id:request,fingerprint,plan_id:old?.id??randomUUID(),base_revision:old?.revision??-1,config,preview,manifest}).select('id,plan_id,base_revision,config,preview,applied').single();if(error)throw error;
+  const {data,error}=await supabase.from('learning_course_proposals').insert({user_id:req.user.id,request_id:request,fingerprint,plan_id:old?.id??careerRouteId??randomUUID(),base_revision:old?.revision??-1,config,preview,manifest}).select('id,plan_id,base_revision,config,preview,applied').single();if(error)throw error;
   res.json({success:true,data});
 }));
 router.post('/apply',catchAsync<AuthenticatedRequest>(async(req,res)=>{

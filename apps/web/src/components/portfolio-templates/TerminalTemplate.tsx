@@ -1,3 +1,4 @@
+import { PublishedEvidence } from './PublishedEvidence';
 import { Link } from 'react-router-dom';
 import { InViewFade } from '../ui/InViewFade';
 import type { PortfolioTemplateProps } from './types';
@@ -9,7 +10,7 @@ const ACCENT = '#5BE38B';
 const AMBER = '#E3B15B';
 const FONT = "'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace";
 
-export default function TerminalTemplate({ profile, projects }: PortfolioTemplateProps) {
+export default function TerminalTemplate({ profile, projects, evidence }: PortfolioTemplateProps) {
   const displayName = profile.name || profile.username;
 
   const links = [
@@ -104,6 +105,7 @@ export default function TerminalTemplate({ profile, projects }: PortfolioTemplat
           </div>
         )}
 
+        <PublishedEvidence evidence={evidence} />
         <div className="mt-10" style={{ color: DIM }}>
           <span style={{ color: ACCENT }}>visitor@hailmary</span>
           <span>:</span>

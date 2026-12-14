@@ -1,6 +1,8 @@
+import { EvidenceShowcase } from '../components/EvidenceShowcase';
+import type { ShowcaseClaim } from '@hailmary/types/src/evidenceShowcase';
 import { portfolioPath } from '@hailmary/types/pageCatalog.cjs';
 import { requestAuth } from '../auth/authFlow';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, Copy, ExternalLink, Loader2, User, Briefcase, Folder } from 'lucide-react';
 import { useAuth } from '../auth/useAuth';
 import { fetchProfile, upsertProfile } from '../lib/profile';
@@ -16,6 +18,7 @@ interface PublicationPreview {
   published: boolean;
   profile: PublicProfile;
   projects: PublicProject[];
+  evidence?: ShowcaseClaim[];
 }
 
 export default function PortfolioPage() {
@@ -25,6 +28,7 @@ export default function PortfolioPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const invalidatePreview=useCallback(()=>setPreview(null),[]);
   const [savingTheme, setSavingTheme] = useState(false);
   const [preview, setPreview] = useState<PublicationPreview | null>(null);
   const [publicationBusy, setPublicationBusy] = useState(false);
@@ -189,10 +193,11 @@ export default function PortfolioPage() {
             {preview && (
               <details open className="reference-panel p-4">
                 <summary>Saved public payload preview</summary>
-                <pre className="text-xs whitespace-pre-wrap break-all mt-3">{JSON.stringify({ profile: preview.profile, projects: preview.projects }, null, 2)}</pre>
+                <pre className="text-xs whitespace-pre-wrap break-all mt-3">{JSON.stringify({ profile: preview.profile, projects: preview.projects, evidence: preview.evidence??[] }, null, 2)}</pre>
               </details>
             )}
           </section>
+          <EvidenceShowcase key={user?.id} target="portfolio" onChange={invalidatePreview} />
           <div>
             <h3 className="font-semibold mb-2" style={{ color: theme.accentText }}>{profile?.portfolio_published ? 'Your Public Link' : 'Reserved portfolio address'}</h3>
             <div className="flex flex-col gap-3 p-3 border sm:flex-row sm:items-center" style={{ background: theme.inputBg, borderColor: theme.cardBorder }}>

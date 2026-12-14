@@ -1,10 +1,11 @@
+import { PublishedEvidence } from './PublishedEvidence';
 import { Link } from 'react-router-dom';
 import { InViewFade } from '../ui/InViewFade';
 import type { PortfolioTemplateProps } from './types';
 
 const FONT = "'Inter', 'Helvetica Neue', Arial, sans-serif";
 
-export default function MinimalTemplate({ profile, projects }: PortfolioTemplateProps) {
+export default function MinimalTemplate({ profile, projects, evidence }: PortfolioTemplateProps) {
   const displayName = profile.name || profile.username;
 
   const links = [
@@ -82,6 +83,7 @@ export default function MinimalTemplate({ profile, projects }: PortfolioTemplate
           )}
         </section>
 
+        <PublishedEvidence evidence={evidence} />
         <footer className="mt-20 text-xs text-neutral-300">
           Built with HailMary
         </footer>

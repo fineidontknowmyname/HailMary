@@ -820,3 +820,43 @@ a.reference-primary, a.reference-outline { display: inline-block; }
 }
 
 .resource-feature-card .resource-feature-foot { color: #dddddd; }
+
+/* Shared evidence controls use Atelier tokens, including on portfolio and resume routes. */
+.evidence-showcase{min-width:0;overflow-wrap:anywhere;color:var(--ink);margin-block:1rem}
+.evidence-choice{border-top:1px solid var(--line);padding-block:.75rem}
+.evidence-choice input{accent-color:var(--red);width:18px;height:18px;flex-shrink:0;margin-top:.2rem}
+.evidence-choice label{min-height:44px;align-items:center}
+.evidence-showcase :is(button,input):focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.evidence-showcase button{touch-action:manipulation;min-height:44px}
+@media(prefers-reduced-motion:reduce){.evidence-showcase button{transition:none!important}}
+
+/* Shared learning information hierarchy: existing Atelier colors, type and motion. */
+.learning-section-heading{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;min-width:0}
+.learning-section-heading :is(h2,h3,h4){margin:0;min-width:0;overflow-wrap:anywhere}
+.learning-section-heading + *{margin-top:1rem}
+.learning-meta{font-size:.82rem;line-height:1.55;color:var(--muted);overflow-wrap:anywhere}
+.learning-chip-row{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.learning-chip{display:inline-flex;align-items:center;align-self:flex-start;padding:.3rem .65rem;border:1px solid var(--line);border-radius:999px;background:var(--surface2);font-size:.72rem;line-height:1.35;font-weight:600;color:var(--ink);max-width:100%;overflow-wrap:anywhere}
+.learning-disclosure{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:.65rem 0;margin:.75rem 0;min-width:0}
+.learning-disclosure summary{cursor:pointer;min-height:44px;line-height:1.5;padding:.65rem 0;font-weight:600;font-size:.88rem;color:var(--ink)}
+.learning-disclosure summary h2{display:inline;font-size:inherit;margin:0}
+.learning-disclosure summary:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.learning-disclosure[open]>summary{margin-bottom:.5rem}
+.learning-disclosure :is(p,dd){overflow-wrap:anywhere}
+.learning-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem 1.25rem;min-width:0}
+.learning-form-grid>*{min-width:0}
+.learning-summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.75rem;margin:.75rem 0}
+.learning-summary-grid>div{min-width:0;padding:.8rem;border-radius:12px;border:1px solid var(--line);background:var(--surface2)}
+.learning-summary-grid dt{color:var(--muted);font-size:.76rem;line-height:1.4;font-weight:600}
+.learning-summary-grid dd{margin:.35rem 0 0;color:var(--ink);font-size:.9rem;line-height:1.5;overflow-wrap:anywhere}
+.learning-progress-metrics dd{font-family:var(--font-display);font-size:1.65rem;font-weight:600;line-height:1.2}
+.learning-metric-banner{border:1px solid var(--line);background:var(--surface2);border-radius:12px;padding:1rem;display:grid;gap:.4rem;margin:1rem 0;min-width:0}
+.learning-metric-banner strong{font-family:var(--font-display);line-height:1.3;font-size:clamp(1.1rem,2.2vw,1.6rem);font-weight:600}
+.learning-metric-banner span{font-size:.8rem;color:var(--muted)}
+.learning-metric-banner progress{width:100%;height:7px;max-width:100%;accent-color:var(--red)}
+.learning-choice-card{border:1px solid var(--line);border-radius:12px;padding:1rem;margin:1rem 0;min-width:0}
+.learning-card-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;margin-top:auto;padding-top:.5rem}
+.learning-card-description{font-size:.9rem;line-height:1.6}
+.learning-task-row{padding:.75rem 0;border-bottom:1px solid var(--line);display:flex;align-items:center;flex-wrap:wrap;gap:.75rem}
+.learning-anchor{scroll-margin-top:90px}
+@media(max-width:640px){.learning-form-grid{grid-template-columns:minmax(0,1fr);gap:.25rem}.learning-progress-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.learning-card-actions>*{max-width:100%}}

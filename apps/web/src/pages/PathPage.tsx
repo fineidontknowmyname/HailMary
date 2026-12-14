@@ -11,6 +11,7 @@ import { useAppTheme } from '../lib/ThemeProvider';
 import SessionManager from '../components/SessionManager';
 import { StatusMessage } from '../components/ui/StatusMessage';
 import { ProgrammePaths } from '../components/ProgrammePaths';
+import { CareerLearningGoals } from '../components/CareerLearningGoals';
 
 export default function PathPage() {
   const { user } = useAuth();
@@ -193,6 +194,7 @@ function PathWorkspace() {
 
       {progressError && <StatusMessage tone="error" message={progressError} />}
       <ProgrammePaths />
+      <CareerLearningGoals />
       {catalogError != null && <StatusMessage tone="error" message="Resource details could not be loaded. Path steps are retained." action={<button className="reference-outline p-2" onClick={() => void fetchIntel()}>Retry catalog</button>} />}
       {paths.length > 0 && <div className="reference-panel p-4 mb-4">
         <label htmlFor="saved-path">Saved path</label>

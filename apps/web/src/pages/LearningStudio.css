@@ -32,3 +32,46 @@
 
 
 .specialization-table{overflow-x:auto;margin:1rem 0}.specialization-table table{border-collapse:collapse;width:100%}.specialization-table th,.specialization-table td{padding:.6rem;border-bottom:1px solid #7775;text-align:left}.engineering-career pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+
+/* Batch 10: allow controls and cards to shrink without changing the Atelier palette. */
+.learning-studio :is(fieldset, article, .learning-panel, .learning-workspace, .learning-header, .learning-actions){min-width:0;max-width:100%}
+.learning-studio :is(input, select, textarea){min-width:0;max-width:100%;box-sizing:border-box}
+.learning-studio :is(button,summary),.evidence-showcase button{touch-action:manipulation;min-height:44px}
+.learning-studio button:disabled{cursor:not-allowed}
+.learning-studio .learning-actions select{flex:1 1 14rem;width:auto}
+.learning-studio .career-record h3{margin-top:0}
+@media(max-width:560px){.learning-studio .learning-panel{padding:16px}.learning-studio .learning-actions>*{min-width:0}.learning-studio .learning-progress>div>div{flex-wrap:wrap}.learning-studio .learning-course-nav{scroll-snap-type:x proximity}.learning-studio .learning-course-nav button{scroll-snap-align:start}.learning-studio .planner-save-bar button{width:100%;justify-content:center}}
+@media(prefers-reduced-motion:reduce){.learning-studio button,.evidence-showcase button{transition:none!important}.learning-course-nav{scroll-behavior:auto!important}}
+
+.learning-section-nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}.learning-section-nav a{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);text-decoration:none}.learning-section-nav a:hover{border-color:var(--red)}.learning-panel[id]{scroll-margin-top:80px}
+
+/* Keep lesson content readable while secondary notes remain compact. */
+.learning-studio .learning-panel .learning-section-heading :is(h2,h3,h4){margin:0}
+.learning-studio .learning-meta{font-size:.82rem;margin:.45rem 0;color:var(--muted)}
+.learning-studio .learning-disclosure{padding:.4rem 0;margin:.8rem 0;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0}
+.learning-studio .learning-disclosure summary{padding:.65rem 0;font-size:.88rem}
+.learning-studio .learning-disclosure p{font-size:.86rem;line-height:1.6}
+.learning-studio .learning-catalogue-grid article{display:flex;flex-direction:column;gap:.6rem}
+.learning-studio .learning-catalogue-grid article p{margin:.25rem 0}
+.learning-studio .learning-catalogue-grid article .learning-disclosure{margin:.15rem 0}
+.learning-studio .learning-choice-card .learning-check{margin:0 0 .7rem;font-size:.95rem}
+.learning-studio .learning-form-grid label{margin-top:.75rem}
+.learning-studio .learning-goal{padding:.7rem .9rem;background:var(--surface2);border:1px solid var(--line);border-radius:10px;font-size:.9rem;overflow-wrap:anywhere}
+.learning-studio .learning-goal strong{display:block;font-size:.75rem;color:var(--muted);margin-bottom:.25rem}
+.learning-studio .learning-workspace-heading{margin-bottom:1.25rem}
+.learning-studio .learning-workspace-heading h2{font-family:var(--font-display);font-weight:600;line-height:1.25}
+.learning-studio .learning-task-row button{flex:0 1 auto}
+.learning-studio .learning-task-row .learning-meta{flex:1 1 12rem}
+.learning-studio .learning-subheading{border-top:1px solid var(--line);padding-top:1rem}
+
+.learning-studio .learning-section-heading h2{font-family:var(--font-display);font-weight:600;letter-spacing:-.025em}
+.learning-studio .learning-section-heading :is(h3,h4),.learning-studio .learning-catalogue-grid h3{font-weight:600;line-height:1.35;letter-spacing:-.01em}
+.learning-studio .learning-catalogue-grid h3{font-size:1.125rem}
+.learning-studio .learning-panel .learning-card-description{color:var(--ink)}
+.learning-studio .learning-section-heading a,.learning-studio .learning-card-actions a{font-size:.86rem;line-height:1.4;text-underline-offset:3px}
+.learning-studio .learning-catalogue-grid .learning-card-actions{gap:.5rem .75rem}
+.learning-studio .learning-workspace>section>h2{font-weight:600;letter-spacing:-.025em}
+
+.industry-mix-row{margin:.75rem 0}.industry-mix-row>div{display:flex;align-items:center;justify-content:space-between;gap:.75rem;font-size:.83rem;text-transform:capitalize}.industry-mix-row progress{width:100%;height:7px;accent-color:var(--red)}
+
+.industry-mix-row progress{appearance:none;border:0;border-radius:99px;overflow:hidden;background:var(--line)}.industry-mix-row progress::-webkit-progress-bar{background:var(--line)}.industry-mix-row progress::-webkit-progress-value{background:var(--red)}.industry-mix-row progress::-moz-progress-bar{background:var(--red)}

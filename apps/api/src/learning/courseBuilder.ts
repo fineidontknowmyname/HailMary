@@ -23,9 +23,10 @@ export async function staffAccess(user:string,review=false){
 export async function assets():Promise<CourseAsset[]>{
   const [{data,error},{data:health,error:healthError}]=await Promise.all([supabase.from('learning_course_assets').select('*').order('created_at',{ascending:false}),supabase.from('learning_asset_health').select('*')]);
   if(error)throw error;if(healthError)throw healthError;
-  const ids=(data??[]).filter(a=>a.kind==='section').map(a=>a.payload.resourceId);
+  const ids=[...new Set((data??[]).filter(a=>a.kind==='section').map(a=>a.payload.resourceId))];
   const {data:resources,error:resourceError}=ids.length?await supabase.from('resources').select('id,status,link').in('id',ids):{data:[],error:null};if(resourceError)throw resourceError;
-  return (data??[]).map(a=>({...a,health:(health??[]).find(h=>h.asset_id===a.id)??null,resourceAvailable:a.kind==='section'?(resources??[]).some(r=>r.id===a.payload.resourceId&&r.status==='approved'&&r.link===a.payload.url):undefined})) as CourseAsset[];
+  const healthById=new Map((health??[]).map(h=>[h.asset_id,h])),resourceById=new Map((resources??[]).map(r=>[r.id,r]));
+  return (data??[]).map(a=>{const resource=resourceById.get(a.payload.resourceId);return {...a,health:healthById.get(a.id)??null,resourceAvailable:a.kind==='section'?Boolean(resource?.status==='approved'&&resource.link===a.payload.url):undefined};}) as CourseAsset[];
 }
 export async function sourceDefinition(programme:string,version:string):Promise<ProgrammeDefinition>{
   if(programme.startsWith('custom-'))fail('Private learner plans cannot become public source modules.');

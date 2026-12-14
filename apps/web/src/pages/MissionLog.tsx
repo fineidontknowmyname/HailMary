@@ -6,6 +6,7 @@ import { api } from '../lib/api';
 import { programmeHref, type ProgrammeSummary } from '../lib/programmes';
 import ResourceHistory from './ResourceHistory';
 import { SharedLearningActions } from '../components/SharedLearningActions';
+import { CareerLearningGoals } from '../components/CareerLearningGoals';
 
 const categories = {
   all:'All events',activity:'Study activity',attempts:'Programme attempts',assessments:'Assessments',reviews:'Human reviews',projects:'Project evidence',
@@ -41,12 +42,13 @@ function ConnectedLog() {
   return <div className="mx-auto max-w-4xl p-4">
     <h1 className="text-3xl my-6">Mission Log</h1>
     <SharedLearningActions/>
+    <CareerLearningGoals/>
     <section aria-label="Programme progress">
       <h2 className="text-xl my-4">Programme progress</h2>
       {summaryError&&<p role="alert">{summaryError}</p>}
       {summaries.map(s=><article className="reference-panel p-4 my-4" key={s.enrollmentId}>
-        <h3>{s.title} · {s.version}{s.archived?' · archived':''}</h3>
-        <p>{s.studied} lessons marked studied · {s.attempts} attempts · {s.evaluated} tasks evaluated · {s.passed} tasks passed checks · {s.demonstrated} objectives supported by current reviewed evidence · {s.due} follow-ups due.</p>
+        <div className="learning-section-heading"><h3>{s.title}</h3><span className="learning-chip">{s.archived?'Archived':'Active'}</span></div><p className="learning-meta">Version {s.version}</p>
+        <dl className="learning-summary-grid learning-progress-metrics">{[['Lessons marked studied',s.studied],['Attempts',s.attempts],['Tasks evaluated',s.evaluated],['Checks passed',s.passed],['Reviewed objectives supported',s.demonstrated],['Follow-ups due',s.due]].map(([label,value])=><div key={String(label)}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
         <Link to={programmeHref(s.enrollmentId)+'&view=evidence'}>Underlying attempts</Link> · <Link to={programmeHref(s.enrollmentId)+'&view=progress'}>Completion checklist</Link>
       </article>)}
     </section>

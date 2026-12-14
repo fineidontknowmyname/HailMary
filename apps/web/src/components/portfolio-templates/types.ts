@@ -1,3 +1,4 @@
+import type { ShowcaseClaim } from '@hailmary/types/src/evidenceShowcase';
 import type { ProjectStatus } from '../../types/project';
 
 export interface PublicProfile {
@@ -30,6 +31,7 @@ export interface PublicProject {
 export interface PortfolioTemplateProps {
   profile: PublicProfile;
   projects: PublicProject[];
+  evidence?: ShowcaseClaim[];
 }
 
 export const PORTFOLIO_THEMES = [
