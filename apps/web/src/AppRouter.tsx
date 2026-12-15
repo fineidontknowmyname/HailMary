@@ -148,7 +148,7 @@ export function AppRouter() {
               element={
                 <PageWrapper>
                   <RequireAuth title="Mock Tests">
-                    <div className="-mx-4 sm:-mx-6 lg:-mx-8 -my-6 md:-my-8">
+                    <div className="assessment-route">
                       <AssessmentEngine variant="mock" />
                     </div>
                   </RequireAuth>
@@ -160,7 +160,7 @@ export function AppRouter() {
               element={
                 <PageWrapper>
                   <RequireAuth title="Competitive Aptitude">
-                    <div className="-mx-4 sm:-mx-6 lg:-mx-8 -my-6 md:-my-8">
+                    <div className="assessment-route">
                       <AssessmentEngine variant="codevita" />
                     </div>
                   </RequireAuth>

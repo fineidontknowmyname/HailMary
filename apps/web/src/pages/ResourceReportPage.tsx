@@ -30,12 +30,12 @@ function ReportForm({ resourceId: id }: { resourceId: string }) {
     finally { setBusy(false); }
   }
   return <section className="reference-panel max-w-xl mx-auto p-6 my-8"><h1 className="text-2xl font-bold mb-4">Report a resource link</h1>
-    <p className="text-sm mb-4">Reports are saved for curator review. This does not immediately remove a resource or change learning credit. Do not include personal information.</p>
+    <p className="text-sm mb-4">Reports are reviewed by curators. Do not include personal information.</p>
     {sent ? <StatusMessage tone="success" message="Report received for review. Thank you." /> : <form onSubmit={submit} className="space-y-4" aria-busy={busy}>
       {error != null && <ApiErrorMessage error={error} />}
       <label className="block">Problem<select className="reference-input" value={reason} disabled={busy || locked} onChange={event => setReason(event.target.value)}><option value="unavailable">Page unavailable or broken</option><option value="wrong_destination">Wrong destination</option><option value="outdated">Outdated information or access terms</option><option value="other">Other</option></select></label>
       <label className="block">Details (optional)<textarea className="reference-input" value={details} maxLength={1000} disabled={busy || locked} onChange={event => setDetails(event.target.value)} /></label>
-      {error != null && <p className="text-sm">Retry sends the same saved request ID and details to avoid duplicates. Reload this page to begin a different report.</p>}
+      {error != null && <p className="text-sm">Retry keeps the same report. Reload to start a different one.</p>}
       <button type="submit" className="reference-primary p-3" disabled={busy}>{busy ? 'Submitting...' : error ? 'Retry report' : 'Submit report'}</button>
     </form>}
     <Link className="underline inline-block mt-5" to="/">Return to catalog</Link>

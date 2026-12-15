@@ -351,7 +351,7 @@ export default function ProfilePage({ onBack }: { onBack: () => void }) {
 
         <Section title="Connected Platforms" theme={theme}>
           <p className="text-xs font-mono" style={{ color: theme.muted }}>
-            Enter your usernames to sync progress across platforms (e.g., LeetCode, HackerRank). This will allow us to track your coding activity and display it on your profile.
+            Connect your coding-platform usernames to display activity on your profile.
           </p>
           <Field theme={theme} label="LeetCode Username"   value={profile.leetcode_username   ?? ''} onChange={set('leetcode_username')}   placeholder="your-leetcode-username" />
           <Field theme={theme} label="HackerRank Username" value={profile.hackerrank_username ?? ''} onChange={set('hackerrank_username')} placeholder="your-hackerrank-username" />

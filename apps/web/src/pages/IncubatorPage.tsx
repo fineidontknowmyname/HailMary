@@ -344,7 +344,7 @@ export default function IncubatorPage() {
         </div>
         <h1 className="text-2xl font-bold mb-3" style={{ color: theme.heading }}>Project Incubator</h1>
         <p className="text-sm font-mono mb-6 max-w-sm" style={{ color: theme.muted }}>
-          Sign in to track your projects, log metrics, and feed your resume engine.
+          Sign in to manage projects and showcase your work.
         </p>
         <button
           onClick={() => requestAuth()}
@@ -364,14 +364,11 @@ export default function IncubatorPage() {
   };
 
   return (
-    <div className="min-h-full" style={{ color: theme.heading }}><p className="reference-panel p-4"><Link to="/learn/connections">Course project briefs, private artifacts and human review</Link>. Finished is a workflow state, not a grade or employment claim.</p>
+    <div className="min-h-full project-incubator-page" style={{ color: theme.heading }}>
 
       <div className="mb-8">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-mono mb-1 tracking-widest uppercase" style={{ color: theme.accentText }}>
-              Build → Project Incubator
-            </p>
             <h1 className="text-2xl font-black" style={{ color: theme.heading }}>
               Your Projects
             </h1>
@@ -386,10 +383,11 @@ export default function IncubatorPage() {
             className="reference-primary flex items-center gap-2 px-5 py-2.5 text-sm font-bold flex-shrink-0"
           >
             <Plus className="h-4 w-4" />
-            <span className="hidden sm:inline">New Project</span>
+            <span>New project</span>
           </button>
         </div>
       </div>
+      <Link className="course-top-link mb-4" to="/learn/connections">Course project briefs & reviews →</Link>
 
       <div className="flex flex-col sm:flex-row gap-3 mb-7">
         <div className="relative flex-1">
@@ -400,8 +398,8 @@ export default function IncubatorPage() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by title, notes, or tech stack…"
-            className="reference-input w-full pl-10 pr-4 py-2.5 text-sm"
+            placeholder="Search projects"
+            className="reference-input project-search-input w-full pr-4 py-2.5 text-sm"
             style={{ background: theme.inputBg, border: `1px solid ${theme.inputBorder}`, color: theme.heading }}
           />
         </div>

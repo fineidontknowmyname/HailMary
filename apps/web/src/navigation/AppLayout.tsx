@@ -17,7 +17,7 @@ interface AppLayoutProps {
   children: React.ReactNode;
 }
 
-const primaryNavigation = ['library', 'tutorials', 'mock-tests', 'incubator', 'profile'];
+const primaryNavigation = ['library', 'learn', 'learning-planner', 'mock-tests', 'engineering-career'];
 
 export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const { session, user } = useAuth();
@@ -111,24 +111,25 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
 
           <nav className="topnav-links" aria-label="Primary navigation">
             {ALL_NAV_ITEMS.filter(item => primaryNavigation.includes(item.key)).map(item => {
-              const active = item.path === '/'
-                ? location.pathname === '/'
-                : location.pathname === item.path || location.pathname.startsWith(`${item.path}/`);
+              const active = item.key==='learn'
+                ? location.pathname==='/learn'||location.pathname.startsWith('/learn/enrollments/')
+                : item.path==='/'?location.pathname==='/' : location.pathname===item.path||location.pathname.startsWith(`${item.path}/`);
               return (
                 <NavLink
                   key={item.key}
                   to={item.path}
-                  end={item.path === '/'}
+                  end={item.path === '/'||item.key==='learn'}
                   aria-current={active ? 'page' : undefined}
-                  className={({ isActive }) => `topnav-link${isActive ? ' active' : ''}`}
+                  className={`topnav-link${active ? ' active' : ''}`}
                 >
-                  {item.label}
+                  {item.key==='learn'?'Courses':item.key==='learning-planner'?'Planner':item.key==='engineering-career'?'Career':item.label}
                 </NavLink>
               );
             })}
           </nav>
 
           <div className="app-topbar-actions">
+            <Link to="/learn" className="mobile-courses-link" aria-label="Explore courses">Courses</Link>
             <button
               type="button"
               className="menu-pill"

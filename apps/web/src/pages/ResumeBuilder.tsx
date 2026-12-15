@@ -125,7 +125,7 @@ export default function ResumeBuilder() {
       <div className="min-h-full flex flex-col items-center justify-center text-center px-4" style={{ background: theme.bgBase }}>
         <h1 className="text-2xl font-bold mb-3" style={{ color: theme.heading }}>Resume Builder</h1>
         <p className="text-sm font-mono mb-6 max-w-sm" style={{ color: theme.muted }}>
-          Sign in to access the Anti-Slop Resume Engine.
+          Sign in to create and edit your resume.
         </p>
         <button
           onClick={() => requestAuth()}
@@ -158,7 +158,7 @@ export default function ResumeBuilder() {
             <p className="text-xs font-mono animate-pulse" style={{ color: theme.muted }}>Loading profile data…</p>
           </div>
         ) : (
-          <><CandidateResume key={user?.id} /><EvidenceShowcase key={user?.id} target="resume" onChange={setEvidence} /><ResumeControlPanel
+          <><ResumeControlPanel
             profile={profile}
             setProfile={setProfile}
             education={education}
@@ -167,7 +167,7 @@ export default function ResumeBuilder() {
             setExperience={setExperience}
             projects={projects}
             setProjects={setProjects}
-          /></>
+          /><div className="resume-extra-tools"><details className="learner-detail"><summary>Reviewed learning evidence</summary><EvidenceShowcase key={user?.id} target="resume" onChange={setEvidence}/></details><CandidateResume key={user?.id}/></div></>
         )}
       </div>
 

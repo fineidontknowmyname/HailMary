@@ -13,6 +13,7 @@ import { useAppTheme } from '../lib/ThemeProvider';
 import { StatusMessage } from '../components/ui/StatusMessage';
 import { api } from '../lib/api';
 import type { PublicProfile, PublicProject } from '../components/portfolio-templates/types';
+import { Link } from 'react-router-dom';
 
 interface PublicationPreview {
   published: boolean;
@@ -167,15 +168,16 @@ export default function PortfolioPage() {
         <p className="text-sm font-mono text-red-400 max-w-md">
           {error || 'Add a username in your profile to publish your portfolio.'}
         </p>
+        <Link className="reference-outline px-4 py-2" to="/profile">Edit profile</Link>
       </div>
     );
   }
 
   return (
-    <div className="min-h-full p-8" style={{ color: theme.heading }}>
-      <div className="max-w-3xl">
-        <h1 className="text-3xl font-bold mb-2" style={{ color: theme.heading }}>Portfolio Control Center</h1>
-        <p className="mb-8" style={{ color: theme.muted }}>Choose when to publish your public profile and selected projects. Working notes and learning records stay private.</p>
+    <div className="min-h-full p-4 sm:p-8" style={{ color: theme.heading }}>
+      <div className="max-w-5xl mx-auto">
+        <h1 className="text-3xl font-bold mb-2" style={{ color: theme.heading }}>Portfolio</h1>
+        <p className="mb-8" style={{ color: theme.muted }}>Manage your public profile and selected projects.</p>
 
         {error && <StatusMessage tone="error" message={error} onDismiss={() => setError(null)} />}
         {publicationMessage && <StatusMessage tone="success" message={publicationMessage} onDismiss={() => setPublicationMessage(null)} />}
@@ -183,7 +185,7 @@ export default function PortfolioPage() {
         <div className="reference-panel p-6 space-y-6">
           <section className="space-y-3" aria-label="Portfolio publication">
             <h2 className="font-semibold">{profile?.portfolio_published ? 'Portfolio is public' : 'Portfolio is private'}</h2>
-            <p className="text-sm">Review the saved public fields before publishing. Existing working notes are never copied into public summaries. Selected project titles, status, metrics, technologies, links, IDs, and dates are public when published.</p>
+            <p className="text-sm" style={{color:theme.muted}}>Preview what others will see before publishing. Private working notes stay private.</p>
             <div className="flex flex-wrap gap-3">
               <button type="button" className="reference-outline px-4 py-2" disabled={publicationBusy} onClick={loadPreview}>Review public fields</button>
               <button type="button" className="reference-primary px-4 py-2" disabled={publicationBusy || (!profile?.portfolio_published && !preview)} onClick={() => setPublished(!profile?.portfolio_published)}>
@@ -191,10 +193,23 @@ export default function PortfolioPage() {
               </button>
             </div>
             {preview && (
-              <details open className="reference-panel p-4">
-                <summary>Saved public payload preview</summary>
-                <pre className="text-xs whitespace-pre-wrap break-all mt-3">{JSON.stringify({ profile: preview.profile, projects: preview.projects, evidence: preview.evidence??[] }, null, 2)}</pre>
-              </details>
+              <section className="portfolio-public-preview" aria-label="Public portfolio preview">
+                <div className="course-section-title"><h3>Public preview</h3><span className="course-card-status">{preview.projects.length} projects</span></div>
+                <h4 className="portfolio-preview-name">{preview.profile.name||preview.profile.username}</h4>
+                <p className="learner-secondary">@{preview.profile.username}{preview.profile.location?' · '+preview.profile.location:''}</p>
+                {preview.profile.bio&&<p>{preview.profile.bio}</p>}
+                <dl className="course-facts">{([
+                  ['GitHub',preview.profile.github_url],['LinkedIn',preview.profile.linkedin_url],['Twitter',preview.profile.twitter_url],
+                  ['Reddit',preview.profile.reddit_url],['Website',preview.profile.website_url],['LeetCode',preview.profile.leetcode_username],['HackerRank',preview.profile.hackerrank_username]
+                ] as const).filter(([,value])=>Boolean(value)).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+                {preview.projects.map(project=><article className="portfolio-preview-project" key={project.id}><div className="course-section-title"><h4>{project.title}</h4><span className="course-card-status">{project.status}</span></div>
+                  {project.public_summary&&<p>{project.public_summary}</p>}{project.metrics&&<p>{project.metrics}</p>}
+                  <ul className="learner-meta-tags">{project.tech_stack.map((tech,i)=><li key={tech+i}>{tech}</li>)}</ul>
+                  {project.github_url&&<p className="text-sm">Repository: {project.github_url}</p>}{project.live_url&&<p className="text-sm">Demo: {project.live_url}</p>}
+                </article>)}
+                {!!preview.evidence?.length&&<section><h4>Reviewed evidence</h4>{preview.evidence.map((claim,i)=><p key={i}><strong>{claim.title}</strong> · {claim.detail}</p>)}</section>}
+                <details className="learner-detail"><summary>Exact public fields</summary><p>Public fields include the selected project IDs, dates, links and metrics shown here.</p><pre className="text-xs whitespace-pre-wrap break-all mt-3">{JSON.stringify({ profile:preview.profile,projects:preview.projects,evidence:preview.evidence??[] },null,2)}</pre></details>
+              </section>
             )}
           </section>
           <EvidenceShowcase key={user?.id} target="portfolio" onChange={invalidatePreview} />
@@ -212,7 +227,7 @@ export default function PortfolioPage() {
                 {copied ? 'Copied' : 'Copy'}
               </button>
             </div>
-            {!profile?.portfolio_published && <p className="mt-2 text-sm" style={{ color: theme.muted }}>This address will show a not-found page until you review the public fields and publish the portfolio.</p>}
+            {!profile?.portfolio_published && <p className="mt-2 text-sm" style={{ color: theme.muted }}>This link becomes available after publishing.</p>}
           </div>
 
           <div className="pt-6 border-t" style={{ borderColor: theme.cardBorder }}>

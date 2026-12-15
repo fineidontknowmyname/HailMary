@@ -17,12 +17,12 @@ export function CareerLensPanel(props:Props){
   return <section id="careerlens" className="learning-panel" aria-label="CareerLens">
     <h2>CareerLens</h2>
     <p className="learning-meta">Compare a role against your resume and learning evidence.</p>
-    <nav className="learning-actions" aria-label="Career gateway">
+    <details className="learner-detail"><summary>Job boards & career tools</summary><nav className="learning-actions" aria-label="Career gateway">
       <a href="https://www.linkedin.com/jobs/" target="_blank" rel="noreferrer">LinkedIn Jobs</a>
       <a href="https://www.naukri.com/" target="_blank" rel="noreferrer">Naukri</a>
       <a href="https://wellfound.com/jobs" target="_blank" rel="noreferrer">Wellfound</a>
       <Link to="/resume">Resume Builder</Link><Link to="/missions">Mission Log</Link><Link to="/portfolio">Portfolio</Link>
-    </nav>
+    </nav></details>
     {props.signedIn?<PrivateCareerLens {...props}/>:<p>Sign in to compare your private evidence and access the role research pilot.</p>}
   </section>;
 }
@@ -67,7 +67,7 @@ function PrivateCareerLens({selected,role,jd,sourceUrl}:Props){
   return <div className="space-y-4">
     {error&&<p role="alert">{error}</p>}
     <fieldset disabled={busy}>
-      <h3>Role and opportunity comparison</h3><div className="learning-form-grid"><label>Optional private resume version<select value={resumeId} onChange={e=>setResumeId(e.target.value)}><option value="">Use learning evidence only</option>{resumes.map(r=><option key={r.id} value={r.id}>{r.role||'General'} · {new Date(r.created_at).toLocaleString()} · document index {r.score}</option>)}</select></label>
+      <h3>Compare a role</h3><div className="learning-form-grid"><label>Resume (optional)<select value={resumeId} onChange={e=>setResumeId(e.target.value)}><option value="">Use learning evidence only</option>{resumes.map(r=><option key={r.id} value={r.id}>{r.role||'General'} · {new Date(r.created_at).toLocaleString()} · document index {r.score}</option>)}</select></label>
       <label>Course goal<select value={goal} onChange={e=>setGoal(e.target.value)}><option value="general-engineering">General engineering</option><option value="backend-development">Backend development</option><option value="data-analysis">Data analysis</option></select></label></div>
       <p>{selected?'Selected listing: '+selected.title+' · '+selected.company:'Choose a listing in Opportunity discovery, or complete the private role and JD draft below.'}</p>
       <div className="learning-actions"><button disabled={!selected} onClick={()=>void perform(()=>compare(true))}>Compare selected opportunity</button>
@@ -84,7 +84,7 @@ function PrivateCareerLens({selected,role,jd,sourceUrl}:Props){
       </section>}
       <div className="learning-section-heading"><h3>Market intelligence and learning priorities</h3>{status&&!status.enabled&&<span className="learning-chip">Pilot disabled</span>}</div>
       {status&&!status.enabled&&<details className="learning-disclosure"><summary>Research pilot availability</summary><p>The historical CRE pilot is disabled. Reviewed datasets can be prepared by an authorized reviewer.</p></details>}
-      {status?.enabled&&!datasets.length&&<p>No accepted 500-posting pilot is active yet. The 100-record import check and the single-role pilot must be reviewed before showing market insights.</p>}
+      {status?.enabled&&!datasets.length&&<><p className="learning-meta">Market insights are awaiting pilot review.</p><details className="learner-detail"><summary>Release requirements</summary><p>The 100-record import check and 500-posting single-role pilot must be reviewed before market insights are available.</p></details></>}
       {datasets.length>0&&<>
         <label>Role family<select value={datasetId} onChange={e=>setDatasetId(e.target.value)}>{datasets.map(d=><option key={d.id} value={d.id}>{d.role.replaceAll('-',' ')} · {d.record_count} historical postings</option>)}</select></label>
         <div className="career-dates">

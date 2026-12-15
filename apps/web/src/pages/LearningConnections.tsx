@@ -23,11 +23,14 @@ function Connections({signedIn}:{signedIn:boolean}){
   const perform=async<T,>(action:string,fields:Record<string,unknown>):Promise<T>=>{setBusy(true);setError('');setMessage('');const input=JSON.stringify([action,fields]),requestId=requests.current.get(input)??crypto.randomUUID();requests.current.set(input,requestId);try{const result=await api.post<T>('/api/learning-connections/actions',{action,...fields,requestId,consent:true});requests.current.delete(input);setReload(v=>v+1);window.dispatchEvent(new Event('learning-changed'));return result;}catch(e){setError(e instanceof Error?e.message:'Changes could not be saved. Keep your draft.');throw e;}finally{setBusy(false);}};
   const brief=briefs.find(b=>b.taskId===taskId),project=mine.projects.find(p=>p.project_id===selected);
   return <div className="learning-studio learning-planner"><h1>Practice, labs and course projects</h1><nav className="learning-actions"><Link to="/learn">Learning Studio</Link><Link to="/path">Learning Path</Link><Link to="/incubator">Project Incubator</Link><Link to="/missions">Mission Log</Link></nav>
-    <p>Turn reviewed learning into practical work. Assessment signals, project workflow status, human artifact review and demonstrated course competency remain separate.</p>{error&&<p role="alert" className="learning-alert">{error} <button onClick={()=>setReload(v=>v+1)}>Retry account data</button></p>}{message&&<p role="status">{message}</p>}
-    <section className="learning-panel"><h2>Developer labs</h2>{catalogue?<><p>{catalogue.limits}</p>{catalogue.labs.map(l=><details className="learning-panel" key={l.taskId}><summary>{l.title}</summary><p>{l.brief}</p><p>Prerequisites: {l.prerequisites}</p><p>Deliver: {l.deliverables.join('; ')}</p><ul>{l.rubric.map(r=><li key={r}>{r}</li>)}</ul><p>{l.constraints.join(' ')}</p><Link to={catalogue.guideLinks[l.lessonId.replace('lab.','')]}>Read the mapped guide</Link><p>Verification: retain reproducible setup, an expected result, an edge/failure case and redacted evidence. Human review is required.</p></details>)}</>:<p>Loading lab briefs.</p>}</section>
+    <p className="learning-meta">Practise skills and build course projects.</p>{error&&<p role="alert" className="learning-alert">{error} <button onClick={()=>setReload(v=>v+1)}>Retry account data</button></p>}{message&&<p role="status">{message}</p>}
+    <section className="learning-panel developer-labs"><div className="learning-section-heading"><h2>Developer labs</h2><span className="learning-chip">Preview</span></div>
+      {catalogue?<><p className="learning-meta">Practise with local tools. New enrollment awaits review.</p><div className="lab-list">{catalogue.labs.map(l=><LabCard key={l.taskId} lab={l} guide={catalogue.guideLinks[l.lessonId.replace('lab.','')]}/>)}</div>
+      <details className="learner-detail"><summary>About these labs</summary><p>{catalogue.limits}</p><p>Use your own work and synthetic data. Keep secrets and private records out of shared artifacts.</p><p>Human review is required; finishing a lab is not a competency award.</p></details></>:<p role="status">Loading labs…</p>}
+    </section>
     {!signedIn?<AuthGate title="Connect your learning and projects" description="Sign in to choose remedial practice and create private course-linked projects."/>:<>
-      <section className="learning-panel"><h2>Assessment follow-up</h2><p>Choose a bounded practice pattern after inspecting your saved result. A section score is a starting signal, not proof of a specific misconception. Unsupported section mappings stay unavailable.</p>
-      {!assessments.length&&<p>No recent assessment results. <Link to="/mock-tests">Open assessments</Link>.</p>}{assessments.filter(a=>a.evidenceType==='server_graded'&&a.attemptId).map(a=><article key={a.id}><h3>{a.variant} · {new Date(a.createdAt).toLocaleDateString()}</h3>{a.sectionBreakdown?.filter(s=>s.score<60).map(s=><div className="learning-panel" key={s.section}><p>{s.section}: {s.correct}/{s.total}. The original result remains unchanged.</p>{catalogue?.mappedSections.includes(s.section)?<><Link to="/learn">Inspect the career practice teaching preview in Studio</Link><p>Practice task: career.{s.section}.practice; first-seen check: career.{s.section}.fresh. This covers one introductory pattern, not the whole section.</p><button disabled={busy} onClick={()=>void perform<Remediation>('remediation',{assessmentId:a.attemptId,section:s.section}).then(r=>setMessage(r.enrollment_id?'Remedial route linked to your practice enrollment.':'Remedial choice saved. Content review and publication are required before enrollment.')).catch(()=>{})}>Confirm this remedial route</button></>:<p>No authored alignment for this section yet. Choose an appropriate reviewed resource manually in Learning Path.</p>}</div>)}</article>)}
+      <section className="learning-panel"><h2>Assessment follow-up</h2><p>Choose practice based on your assessment result.</p>
+      {!assessments.length&&<p>No recent assessment results. <Link to="/mock-tests">Open assessments</Link>.</p>}{assessments.filter(a=>a.evidenceType==='server_graded'&&a.attemptId).map(a=><article key={a.id}><h3>{a.variant} · {new Date(a.createdAt).toLocaleDateString()}</h3>{a.sectionBreakdown?.filter(s=>s.score<60).map(s=><div className="learning-panel" key={s.section}><p>{s.section}: {s.correct}/{s.total}</p>{catalogue?.mappedSections.includes(s.section)?<><Link to="/learn">Preview practice</Link><p className="learning-meta">Targeted practice and an independent check. Covers one pattern only.</p><button disabled={busy} onClick={()=>void perform<Remediation>('remediation',{assessmentId:a.attemptId,section:s.section}).then(r=>setMessage(r.enrollment_id?'Remedial route linked to your practice enrollment.':'Remedial choice saved. Content review and publication are required before enrollment.')).catch(()=>{})}>Choose practice</button></>:<p>No mapped practice yet. Explore Learning Path.</p>}</div>)}</article>)}
       {mine.remediations.map(r=><p key={r.id}>{r.section}: {r.enrollment_id?<><Link to={programmeHref(r.enrollment_id,'career.'+r.section,r.practice_task,'attempt')}>Practice</Link> · <Link to={programmeHref(r.enrollment_id,'career.'+r.section,r.fresh_task,'attempt')}>Fresh check</Link></>:'Saved interest; publication review pending.'}</p>)}
       </section>
       <fieldset disabled={busy} className="border-0 p-0 m-0"><section className="learning-panel"><h2>Create a course-linked project</h2><label htmlFor="project-source-course">Active course</label><select id="project-source-course" value={enrollmentId} onChange={e=>setEnrollmentId(e.target.value)}><option value="">Choose a course</option>{enrollments.filter(e=>!e.archived).map(e=><option key={e.enrollmentId} value={e.enrollmentId}>{e.title} · {e.version}</option>)}</select><label htmlFor="project-source-task">Case, capstone or lab</label><select id="project-source-task" value={taskId} onChange={e=>{setTaskId(e.target.value);setConsent(false);}}><option value="">Choose a project brief</option>{briefs.map(b=><option key={b.taskId} value={b.taskId}>{b.title} · {b.taskId}</option>)}</select>{enrollmentId&&!briefs.length&&<p>No eligible case, capstone or project task is available in this pin.</p>}
@@ -37,6 +40,28 @@ function Connections({signedIn}:{signedIn:boolean}){
       </section>
     </>}
   </div>;
+}
+function LabCard({lab,guide}:{lab:ProjectBrief;guide?:string}){
+  // The career-practice authoring source has explicit Deliver/Constraint labels.
+  // Preserve unfamiliar briefs verbatim rather than guessing at their meaning.
+  const structured=/^([\s\S]+?) Deliver: ([\s\S]+?)\. Constraint: ([\s\S]+)$/.exec(lab.brief);
+  return <details className="lab-card learner-detail">
+    <summary>{lab.title}</summary>
+    <div className="lab-card-body">
+      <p className="lab-purpose">{structured?.[1]??lab.brief}</p>
+      <dl className="lab-facts">
+        <div><dt>Before you start</dt><dd>{lab.prerequisites}</dd></div>
+        {structured&&<><div><dt>What to submit</dt><dd>{structured[2]}</dd></div><div><dt>Safety</dt><dd>{structured[3]}</dd></div></>}
+      </dl>
+      {guide&&<Link className="reference-outline learner-cta" to={guide}>Open lab guide</Link>}
+      <details className="learner-detail"><summary>Review checklist</summary>
+        <ul>{lab.rubric.map(r=><li key={r}>{r}</li>)}</ul>
+        <p className="learning-meta">Additional deliverables</p><ul>{lab.deliverables.map(d=><li key={d}>{d}</li>)}</ul>
+        <p>Keep reproducible setup, expected results, an edge/failure case and redacted evidence.</p>
+        <p>{lab.constraints.join(' ')}</p>
+      </details>
+    </div>
+  </details>;
 }
 function ProjectEditor({project,reviews,busy,save}:{project:LinkedProject;reviews:ProjectReview[];busy:boolean;save:(s:ProjectEvidence,share:boolean)=>Promise<void>}){
   const key='hm-course-project:'+project.user_id+':'+project.project_id;

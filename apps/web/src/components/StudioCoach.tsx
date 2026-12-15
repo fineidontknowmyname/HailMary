@@ -33,11 +33,11 @@ export function StudioCoach({ enabled, locked, ask }: {
         if (!active.signal.aborted) setError(reason instanceof Error ? reason.message : 'Coaching is temporarily unavailable.');
       }).finally(()=>{ if(!active.signal.aborted) setWaiting(false); });
     }}>
-      <p>Your question and a short excerpt from this lesson go to the AI provider. Describe the concept or symptom without sharing private data.</p>
+      <p className="learning-meta">Your question and a lesson excerpt go to the AI provider. Do not include private data.</p>
       <label>Type of help<select value={mode} disabled={waiting} onChange={event=>setMode(event.target.value==='debug'?'debug':'concept')}>
         <option value="concept">Explain a concept</option><option value="debug">Suggest a debugging check</option>
       </select></label>
-      <label htmlFor="studio-coach-question">Question about this lesson</label>
+      <label htmlFor="studio-coach-question">Your question</label>
       <textarea id="studio-coach-question" maxLength={600} value={question} disabled={waiting} onChange={event=>setQuestion(event.target.value)}/>
       <button disabled={waiting||question.trim().length<3}>{waiting?'Asking…':'Ask Studio coach'}</button>
       {error&&<p role="alert">{error}</p>}

@@ -23,13 +23,13 @@ export function ProgrammePaths() {
   },[]);
   const existing=competencies?.items.filter(row=>row.skillId===skillId&&row.enrollmentId!==selected)??[];
   return <section className="reference-panel p-5 mb-8" aria-label="Programme learning paths">
-    <SharedLearningActions/><h2 className="text-xl">Programme paths</h2><p>Required, optional and remedial activities explain their purpose. Resource-only paths remain below.</p>
+    <details className="learner-detail"><summary>Your learning shortcuts</summary><SharedLearningActions/></details><div className="course-section-title"><h2 className="text-xl font-semibold">Course roadmap</h2><Link to="/learn">Browse courses</Link></div>
     {loading && <p role="status">Loading programme paths…</p>}{error && <p role="alert">{error}</p>}
-    {!loading && !error && !paths.length && <p>No programme enrollment yet. Preview the foundation slice before choosing it.</p>}
-    <Link to="/learn">Preview programmes</Link>
+    {!loading && !error && !paths.length && <p>You have no enrolled courses yet.</p>}
+
     {paths.length>0 && <><label htmlFor="programme-path">Programme enrollment</label><select id="programme-path" className="reference-input my-3" value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Choose a programme</option>{paths.map(p=><option key={p.enrollmentId} value={p.enrollmentId}>{p.title} · {p.version}{p.archived?' · archived':''}</option>)}</select></>}
     <section className="mt-4" aria-label="Skill learning route">
-      <label htmlFor="programme-target-skill">Plan for a skill</label>
+      <label htmlFor="programme-target-skill">Find a skill</label>
       <select id="programme-target-skill" className="reference-input my-2" value={skillId} onChange={event=>setSkillId(event.target.value)}>
         <option value="">Choose a skill</option>{skills.map(skill=><option key={skill.id} value={skill.id}>{skill.title}</option>)}
       </select>
@@ -38,7 +38,7 @@ export function ProgrammePaths() {
         {workspace?.focus?.filter(row=>row.skillId===skillId).map(row=><article className="my-3" key={row.objectiveId}>
           <h4>{row.objectiveTitle}</h4><p>{row.reason}</p>{row.next&&<Link to={row.next.href}>{row.next.title}</Link>}
         </article>)}
-        {!workspace?.focus?.some(row=>row.skillId===skillId)&&<p>The selected enrollment has no exact objective mapping for this skill.</p>}
+        {!workspace?.focus?.some(row=>row.skillId===skillId)&&<p>No mapped lesson for this skill in the selected course.</p>}
         {competencyError&&<p role="status">{competencyError}</p>}
         {existing.length>0&&<ul className="my-3">{existing.map(row=><li key={row.enrollmentId+':'+row.objectiveId}>
           {row.status==='supported'?'Already supported in saved work':'Available in another programme'} · {row.objectiveTitle} · <Link to={programmeHref(row.enrollmentId)+'&view=focus'}>Open saved skill focus</Link>
@@ -46,10 +46,10 @@ export function ProgrammePaths() {
         <Link to={'/learn/build?skill='+encodeURIComponent(skillId)}>Find reusable modules and prerequisites</Link>
       </>}
     </section>
-    {workspace && <><p>Goal: {workspace.enrollment.state.goal}. {workspace.programme.coverage}</p><Link to={programmeHref(selected)+'&view=progress'}>Completion checklist</Link><ol className="mt-4 space-y-3">{workspace.programme.placements.map(step=>{
+    {workspace && <><details className="learner-detail"><summary>Course goal & scope</summary><p>{workspace.enrollment.state.goal}</p><p>{workspace.programme.coverage}</p></details><Link to={programmeHref(selected)+'&view=progress'}>Completion checklist</Link><ol className="course-roadmap">{workspace.programme.placements.map((step,index)=>{
       const lesson=workspace.programme.lessons.find(l=>l.id===step.targetId),task=workspace.programme.tasks.find(t=>t.id===step.targetId);
       const href=step.kind==='external-resource'?`/?study=${encodeURIComponent(step.targetId)}`:programmeHref(selected,lesson?.id ?? task?.lessonId,task?.id,task?'attempt':'learn');
-      return <li key={step.id}>{task?.locked?<span>{task.title} · awaiting source review or practice interval</span>:<Link to={href}>{lesson?.title ?? task?.title ?? step.targetId}</Link>}<p className="text-sm">{step.requirement} · {step.kind}. {step.why}</p></li>;
+      return <li key={step.id}><span className="roadmap-index">{index+1}</span><div><div className="course-section-title">{task?.locked?<span>{task.title}</span>:<Link to={href}>{lesson?.title ?? task?.title ?? step.targetId}</Link>}<span className="learning-chip">{task?.locked?"Locked":step.requirement}</span></div><details className="learner-detail"><summary>{step.kind==="external-resource"?"Resource":step.kind} details</summary><p>{step.why}</p>{task?.locked&&<p>Awaiting source review or practice interval.</p>}</details></div></li>;
     })}</ol>{workspace.enrollment.state.reviews.length>0&&<p className="mt-4">Review steps: <Link to={programmeHref(selected)+'&view=review'}>Open the retained revision backlog</Link>. These are remedial follow-ups; repeating a task is practice rather than fresh transfer evidence.</p>}</>}
   </section>;
 }

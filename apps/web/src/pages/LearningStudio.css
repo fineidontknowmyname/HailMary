@@ -75,3 +75,57 @@
 .industry-mix-row{margin:.75rem 0}.industry-mix-row>div{display:flex;align-items:center;justify-content:space-between;gap:.75rem;font-size:.83rem;text-transform:capitalize}.industry-mix-row progress{width:100%;height:7px;accent-color:var(--red)}
 
 .industry-mix-row progress{appearance:none;border:0;border-radius:99px;overflow:hidden;background:var(--line)}.industry-mix-row progress::-webkit-progress-bar{background:var(--line)}.industry-mix-row progress::-webkit-progress-value{background:var(--red)}.industry-mix-row progress::-moz-progress-bar{background:var(--red)}
+
+/* Compact course previews and lab cards; instructional content is expandable. */
+.learning-studio .learner-tile .learner-detail{padding:0;margin:0;border:0}
+.learning-studio .learner-tile .learner-detail>p{margin:.4rem 0 .6rem}
+.learning-studio .curriculum-preview,.learning-studio .enrollment-preview{border:0;border-block-start:1px solid var(--line);border-radius:0;padding:0;margin:.5rem 0}
+.learning-studio .curriculum-preview-body{padding:0 0 1rem}
+.learning-studio .curriculum-lesson{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:16px}
+.learning-studio .curriculum-lesson .learning-section-heading{margin:0 0 8px}
+.learning-studio .curriculum-lesson h3{margin:0;font-size:1rem}
+.learning-studio .curriculum-lesson .learner-detail{border:0;border-top:1px solid var(--line);padding:0;margin:0;border-radius:0}
+.learning-studio .curriculum-lesson .learner-detail p{font-size:.9rem;line-height:1.65}
+.learning-studio .curriculum-lesson label{margin-top:12px}
+.learning-studio .lab-list{display:grid;gap:10px;margin:12px 0}
+.learning-studio .lab-card{padding:0 16px;margin:0;border:1px solid var(--line);background:var(--bg);border-radius:12px}
+.learning-studio .lab-card>summary{padding:14px 0;color:var(--ink);font-size:1rem;font-weight:600}
+.learning-studio .lab-card-body{padding:0 0 14px}
+.learning-studio .lab-purpose{margin:0 0 12px;font-size:.95rem;line-height:1.6}
+.learning-studio .lab-facts{display:grid;gap:10px;margin:0 0 14px}
+.learning-studio .lab-facts div{padding:10px 12px;background:var(--surface);border-radius:8px}
+.learning-studio .lab-facts dt{color:var(--muted);font-size:.78rem;font-weight:600}
+.learning-studio .lab-facts dd{margin:4px 0 0;font-size:.9rem;line-height:1.55}
+.learning-studio .lab-card-body .learner-detail{border:0;border-top:1px solid var(--line);border-radius:0;padding:0;margin-top:12px}
+.learning-studio .lab-card-body .learner-detail li{font-size:.875rem;margin:6px 0}
+.course-category-list{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.learning-studio .course-category-list button{min-height:44px;background:var(--surface2);border-radius:999px;font-weight:500}
+.learning-studio .course-category-list button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.learning-studio .course-discovery-body .learner-detail{padding:0;margin:0;border:0}
+.learning-studio .course-discovery-body .learner-detail p{font-size:.85rem;line-height:1.5;margin:0 0 8px}
+.learning-studio .course-discovery-actions a{color:var(--ink)}
+.learning-studio .course-discovery-actions a.course-card-primary{color:var(--bg)}
+.learning-studio .course-discovery-actions button{font-size:.875rem}
+.learning-studio .course-detail-layout .learning-panel{margin:0}
+.learning-studio .course-detail-layout .course-facts dd{overflow-wrap:anywhere}
+.learning-studio .learning-workspace-heading h1{font:600 clamp(1.65rem,4vw,2.6rem)/1.2 var(--font-display);letter-spacing:-.035em;margin:0}
+.learning-studio .workspace-progress{margin:0 0 20px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.learning-studio .workspace-progress .learning-progress{margin:0 0 12px}
+.learning-studio .learning-course-nav>a{display:flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);text-decoration:none;color:var(--ink);font-size:.875rem}
+.learning-studio .learning-course-nav>a[aria-current]{border-color:var(--red);background:var(--surface2)}
+.learning-studio .learning-course-nav>a:hover{border-color:var(--red)}
+.learning-studio .learning-stages button{flex:1 1 110px;justify-content:center;min-height:44px;font-size:.875rem}
+.learning-studio .learning-workspace .learning-panel>p{font-size:.95rem;line-height:1.65}
+.learning-studio .studio-learning-summary{padding:0 0 8px;margin:0 0 20px;border-bottom:1px solid var(--line)}
+.learning-studio .studio-learning-summary .learner-dashboard{margin:8px 0 12px}
+.learning-studio .saved-course-grid .course-discovery-actions{padding-top:0}
+.learning-studio .course-syllabus{padding-left:1.2rem}
+.learning-studio .course-syllabus>li{padding:8px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+.learning-studio .course-syllabus ul{margin-top:.5rem;font-size:.86rem;padding-left:1rem}
+.learning-studio .course-syllabus small{display:inline;margin-left:.4rem}
+.learning-studio #course-enrollment .reference-panel{padding:16px;margin:12px 0;text-align:left}
+.learning-studio #course-enrollment .reference-panel h1{font-size:1rem;margin-top:0}
+.learning-studio .review-note-input{min-height:90px}
+.learning-studio .related-page-links{padding:0;margin:0 0 12px}
+.learning-studio .related-page-links .learning-actions{margin:0 0 8px}
+@media(max-width:1000px){.learning-studio .learning-course-nav>a{flex-shrink:0}}

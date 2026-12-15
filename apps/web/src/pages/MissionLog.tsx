@@ -39,17 +39,17 @@ function ConnectedLog() {
     return ()=>controller.abort();
   },[]);
 
-  return <div className="mx-auto max-w-4xl p-4">
+  return <div className="mx-auto max-w-5xl p-4">
     <h1 className="text-3xl my-6">Mission Log</h1>
-    <SharedLearningActions/>
+    <details className="learner-detail"><summary>Learning shortcuts & next actions</summary><SharedLearningActions/></details>
     <CareerLearningGoals/>
-    <section aria-label="Programme progress">
-      <h2 className="text-xl my-4">Programme progress</h2>
-      {summaryError&&<p role="alert">{summaryError}</p>}
+    <section aria-label="Course progress">
+      <h2 className="text-xl my-4">Course progress</h2>
+      {summaryError&&<p role="alert">{summaryError}</p>}{!summaryError&&!summaries.length&&<p className="learning-meta">No courses yet. <Link to="/learn">Find a course</Link>.</p>}
       {summaries.map(s=><article className="reference-panel p-4 my-4" key={s.enrollmentId}>
         <div className="learning-section-heading"><h3>{s.title}</h3><span className="learning-chip">{s.archived?'Archived':'Active'}</span></div><p className="learning-meta">Version {s.version}</p>
-        <dl className="learning-summary-grid learning-progress-metrics">{[['Lessons marked studied',s.studied],['Attempts',s.attempts],['Tasks evaluated',s.evaluated],['Checks passed',s.passed],['Reviewed objectives supported',s.demonstrated],['Follow-ups due',s.due]].map(([label,value])=><div key={String(label)}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-        <Link to={programmeHref(s.enrollmentId)+'&view=evidence'}>Underlying attempts</Link> · <Link to={programmeHref(s.enrollmentId)+'&view=progress'}>Completion checklist</Link>
+        <dl className="learning-summary-grid learning-progress-metrics">{[['Lessons studied',s.studied],['Attempts',s.attempts],['Tasks evaluated',s.evaluated],['Checks passed',s.passed],['Reviewed objectives',s.demonstrated],['Follow-ups due',s.due]].map(([label,value])=><div key={String(label)}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+        <Link to={programmeHref(s.enrollmentId)+'&view=evidence'}>View attempts</Link> · <Link to={programmeHref(s.enrollmentId)+'&view=progress'}>Course checklist</Link>
       </article>)}
     </section>
     <section className="reference-panel p-4 my-4" aria-label="Private competency evidence">
@@ -64,13 +64,13 @@ function ConnectedLog() {
         <Link to={programmeHref(row.enrollmentId)+'&view=evidence'}>Open source evidence</Link>
       </details>)}
     </section>
-    <h2 className="text-xl my-4">Learning activity and attempt timeline</h2>
+    <h2 className="text-xl my-4">Recent activity</h2>
     <div className="flex flex-wrap gap-4 mb-4">
       <label>Event type<select className="reference-input" value={category} onChange={event=>setCategory(event.target.value as Category)}>{Object.entries(categories).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
       <label>Programme<select className="reference-input" value={programme} onChange={event=>setProgramme(event.target.value)}><option value="">All programmes and resources</option>{summaries.map(s=><option key={s.enrollmentId} value={s.enrollmentId}>{s.title} · {s.version}</option>)}</select></label>
     </div>
     <Timeline key={category+'|'+programme} category={category} programme={programme}/>
-    <details className="mt-6"><summary>Resource completion details and AI feedback actions</summary><ResourceHistory/></details>
+    <details className="mt-6"><summary>Resource history</summary><ResourceHistory/></details>
   </div>;
 }
 

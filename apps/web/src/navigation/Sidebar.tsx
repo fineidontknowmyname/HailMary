@@ -79,15 +79,15 @@ export const Sidebar = ({ isOpen, setIsOpen }: SidebarProps) => {
                 <section key={group.heading ?? `primary-${groupIndex}`} className="reference-menu-group">
                   {group.heading && <h3 className="reference-label">[ {group.heading} ]</h3>}
                   {group.items.map(item => {
-                    const active = item.path === '/'
-                      ? location.pathname === '/'
-                      : location.pathname === item.path || location.pathname.startsWith(`${item.path}/`);
+                    const active = item.key==='learn'
+                      ? location.pathname==='/learn'||location.pathname.startsWith('/learn/enrollments/')
+                      : item.path==='/'?location.pathname==='/' : location.pathname===item.path||location.pathname.startsWith(`${item.path}/`);
                     const Icon = item.icon;
                     return (
                       <NavLink
                         key={item.key}
                         to={item.path}
-                        end={item.path === '/'}
+                        end={item.path === '/'||item.key==='learn'}
                         onClick={() => setIsOpen(false)}
                         aria-current={active ? 'page' : undefined}
                         className={`reference-menu-link${active ? ' active' : ''}`}

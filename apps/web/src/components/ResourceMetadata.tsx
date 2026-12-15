@@ -10,13 +10,28 @@ export function ResourceMetadata({ resource }: { resource: Intel }) {
   const certificate = resourceDestination(info?.certificate_source_url);
   const minutes = info?.estimated_minutes;
   const prerequisites = Array.isArray(info?.prerequisites) ? info.prerequisites.filter(value => typeof value === 'string' && value.trim()) : [];
-  return <div className="resource-metadata text-sm space-y-2">
-    <p>Source: {resource.source || resourceDestination(resource.link)?.host || 'Unknown'}</p>
-    <p>Level: {resource.difficulty || 'Unknown'} · Effort: {typeof minutes === 'number' && Number.isFinite(minutes) && minutes > 0 ? `${minutes} min (estimate)` : 'Unknown'}</p>
-    <p>Prerequisites: {prerequisites.length ? prerequisites.join(', ') : 'Unknown'}</p>
-    <p>Access terms: {review && pricing && ['free','freemium','paid'].includes(info?.access_model || '') ? <><span>{info?.access_model}</span> · <a className="underline" href={pricing.href} target="_blank" rel="noopener noreferrer">Pricing source (new tab)</a></> : 'Unknown; check the provider'}</p>
-    <p>Certificate: {review && certificate && ['included','paid','none'].includes(info?.certificate || '') ? <>{info?.certificate} · <a className="underline" href={certificate.href} target="_blank" rel="noopener noreferrer">Certificate terms (new tab)</a></> : 'Unverified; no free certificate promised'}</p>
-    <p>Last reviewed: {review && source ? <>{new Date(info!.reviewed_at!).toISOString().slice(0,10)} · <a className="underline" href={source.href} target="_blank" rel="noopener noreferrer">Review source (new tab)</a></> : 'Not recorded'}</p>
-    <Link className="underline inline-block py-2" to={`/resources/report?resource=${encodeURIComponent(resource.id)}`}>Report a broken or outdated link</Link>
+  const provider = resource.source || resourceDestination(resource.link)?.host;
+  const effort = typeof minutes === 'number' && Number.isFinite(minutes) && minutes > 0 ? `${minutes} min` : null;
+  const access = review && pricing && ['free','freemium','paid'].includes(info?.access_model || '') ? info?.access_model : null;
+  return <div className="resource-metadata">
+    <ul className="learner-meta-tags" aria-label="Resource overview">
+      {provider && <li>{provider}</li>}
+      {resource.difficulty && resource.difficulty !== 'Unknown' && <li>{resource.difficulty}</li>}
+      {effort && <li>{effort} est.</li>}
+      {access && <li>{access}</li>}
+    </ul>
+    <details className="learner-detail resource-detail">
+      <summary>Resource details</summary>
+      {resource.understanding && <p><strong>What you'll learn</strong><br/>{resource.understanding}</p>}
+      <dl>
+        <div><dt>Prerequisites</dt><dd>{prerequisites.length ? prerequisites.join(', ') : 'Not specified'}</dd></div>
+        <div><dt>Study time</dt><dd>{effort ? `${effort} (estimate)` : 'Not specified'}</dd></div>
+        <div><dt>Access</dt><dd>{access && pricing ? <a href={pricing.href} target="_blank" rel="noopener noreferrer">{access} · Provider terms</a> : 'Check provider terms'}</dd></div>
+        <div><dt>Certificate</dt><dd>{review && certificate && ['included','paid','none'].includes(info?.certificate || '') ? <a href={certificate.href} target="_blank" rel="noopener noreferrer">{info?.certificate} · Provider terms</a> : 'Not verified'}</dd></div>
+        <div><dt>Last reviewed</dt><dd>{review && source ? <a href={source.href} target="_blank" rel="noopener noreferrer">{new Date(info!.reviewed_at!).toISOString().slice(0,10)}</a> : 'Not recorded'}</dd></div>
+      </dl>
+      <p>Sign in to track study. Opening a resource does not mark it complete. Providers may have their own access requirements.</p>
+      <Link to={`/resources/report?resource=${encodeURIComponent(resource.id)}`}>Report a link</Link>
+    </details>
   </div>;
 }

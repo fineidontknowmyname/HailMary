@@ -11,9 +11,9 @@ export function LearningPageHeader({ title, description, links }: LearningPageHe
     <header className="learning-page-header">
       <h1>{title}</h1>
       {description && <p>{description}</p>}
-      <nav className="learning-actions" aria-label={`${title} related pages`}>
+      <details className="learner-detail related-page-links"><summary>Related pages</summary><nav className="learning-actions" aria-label={`${title} related pages`}>
         {links.map(({ to, label }) => <Link key={to} to={to}>{label}</Link>)}
-      </nav>
+      </nav></details>
     </header>
   );
 }

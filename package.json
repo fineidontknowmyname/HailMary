@@ -6,7 +6,7 @@
     "dev": "concurrently --names \"API,WEB\" --prefix-colors \"magenta,cyan\" \"pnpm --filter @hailmary/api dev\" \"pnpm --filter @hailmary/web dev\"",
     "check-env": "node -e \"const fs = require('fs'); if (!fs.existsSync('apps/web/.env') || !fs.existsSync('apps/api/.env')) { console.error('Error: Missing .env files in apps/web or apps/api.'); process.exit(1); }\"",
     "build": "pnpm run check-env && turbo run build",
-    "build:cloudflare": "pnpm --filter @hailmary/web build && node apps/web/cloudflare/prepare-assets.mjs",
+    "build:cloudflare": "pnpm --filter @hailmary/web exec node scripts/check-cloudflare-env.mjs && pnpm --filter @hailmary/web build && node apps/web/cloudflare/prepare-assets.mjs",
     "lint": "turbo run lint",
     "type-check": "turbo run type-check",
     "check:curriculum": "node curriculum/independent-engineer/tools/build-inventory.cjs --check",
