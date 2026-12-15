@@ -1,5 +1,4 @@
 import { EvidenceShowcase } from '../components/EvidenceShowcase';
-import type { ShowcaseClaim } from '@hailmary/types/src/evidenceShowcase';
 import { portfolioPath } from '@hailmary/types/pageCatalog.cjs';
 import { requestAuth } from '../auth/authFlow';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -11,18 +10,17 @@ import { InViewFade } from '../components/ui/InViewFade';
 import { PORTFOLIO_THEMES, resolveThemeId } from '../components/portfolio-templates/types';
 import { useAppTheme } from '../lib/ThemeProvider';
 import { StatusMessage } from '../components/ui/StatusMessage';
-import { api } from '../lib/api';
-import type { PublicProfile, PublicProject } from '../components/portfolio-templates/types';
+import { api, ApiError } from '../lib/api';
+import { assertPortfolioResponse, evidenceFingerprint, previewFingerprint, validPortfolioHandle, type PortfolioResponse, type PublicationPreview } from '../lib/portfolio';
+import type { ShowcaseClaim } from '@hailmary/types/src/evidenceShowcase';
 import { Link } from 'react-router-dom';
 
-interface PublicationPreview {
-  published: boolean;
-  profile: PublicProfile;
-  projects: PublicProject[];
-  evidence?: ShowcaseClaim[];
+export default function PortfolioPage() {
+  const {user}=useAuth();
+  return <PortfolioWorkspace key={user?.id??'guest'}/>;
 }
 
-export default function PortfolioPage() {
+function PortfolioWorkspace() {
   const { theme } = useAppTheme();
   const { user, isLoggedIn } = useAuth();
   const [profile, setProfile] = useState<Partial<UserProfile> | null>(null);
@@ -34,12 +32,48 @@ export default function PortfolioPage() {
   const [preview, setPreview] = useState<PublicationPreview | null>(null);
   const [publicationBusy, setPublicationBusy] = useState(false);
   const [publicationMessage, setPublicationMessage] = useState<string | null>(null);
+  const [statusUnknown,setStatusUnknown]=useState(false);
+  const [linkVerified,setLinkVerified]=useState(false);
+  const onEvidenceResolved=useCallback((claims:ShowcaseClaim[])=>{
+    setPreview(current=>current&&evidenceFingerprint(current.evidence)!==evidenceFingerprint(claims)?null:current);
+  },[]);
+
+  async function readPreview(){
+    const result=await api.get<PublicationPreview>('/api/portfolio/preview/current');
+    assertPortfolioResponse(result);
+    if(typeof result.published!=='boolean')throw new ApiError('Portfolio visibility could not be confirmed.',502,'INVALID_RESPONSE');
+    return result;
+  }
+  async function verifyPublic(handle:string, justPublished=false){
+    setLinkVerified(false);
+    try{
+      const result=await api.getPublic<PortfolioResponse>(`/api/portfolio/${encodeURIComponent(handle)}`,{retry:true});
+      assertPortfolioResponse(result,handle);
+      setLinkVerified(true);
+      setPublicationMessage(justPublished?'Portfolio published. Public link verified.':'Public link verified.');
+    }catch{
+      setError('Portfolio visibility is public, but the public link could not be verified. Use Check public link to retry before sharing.');
+    }
+  }
+  async function refreshStatus(verify=false){
+    setPublicationBusy(true);setError(null);setPublicationMessage(null);
+    try{
+      const saved=await fetchProfile();
+      setProfile(saved);setStatusUnknown(false);setPreview(null);setLinkVerified(false);
+      if(verify&&saved?.portfolio_published&&validPortfolioHandle(saved.username))await verifyPublic(saved.username);
+    }catch(err){setStatusUnknown(true);setError(err instanceof Error?err.message:'Could not check saved portfolio visibility.');}
+    finally{setPublicationBusy(false);}
+  }
 
   async function loadPreview() {
     setPublicationBusy(true);
     setError(null);
+    setPreview(null);
     try {
-      setPreview(await api.get<PublicationPreview>('/api/portfolio/preview/current'));
+      const result=await readPreview();
+      setPreview(result);
+      setProfile(current=>({...current,username:result.profile.username,portfolio_published:result.published}));
+      setStatusUnknown(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load publication preview.');
     } finally {
@@ -48,21 +82,38 @@ export default function PortfolioPage() {
   }
 
   async function setPublished(published: boolean) {
-    if (published && !preview) return;
+    if (statusUnknown || publicationBusy || (published && !preview)) return;
     setPublicationBusy(true);
     setError(null);
     setPublicationMessage(null);
     try {
-      await api.put('/api/profile', { portfolio_published: published });
-      setProfile(current => ({ ...current, portfolio_published: published }));
-      setPreview(null);
-      if (published) {
-        try {
-          await api.get<Omit<PublicationPreview, 'published'>>(`/api/portfolio/${encodeURIComponent(username)}`, { retry: true });
-          setPublicationMessage('Portfolio published and its public webpage is available.');
-        } catch {
-          setError('Portfolio was published, but its public webpage could not be verified. Retry opening it before sharing the link.');
+      if(published&&preview){
+        const fresh=await readPreview();
+        if(previewFingerprint(preview)!==previewFingerprint(fresh)){
+          setPreview(null);setProfile(current=>({...current,username:fresh.profile.username,portfolio_published:fresh.published}));
+          setError('Public fields or visibility changed since your review. Review public fields again before publishing.');
+          return;
         }
+      }
+      let uncertain:ApiError|null=null;
+      try{await api.put('/api/profile', { portfolio_published: published });}
+      catch(err){if(err instanceof ApiError&&err.outcomeUnknown)uncertain=err;else throw err;}
+      let saved:UserProfile|null;
+      try{saved=await fetchProfile();}catch{
+        setStatusUnknown(true);setPreview(null);setLinkVerified(false);
+        setError('The visibility change may have been saved. Check saved status before retrying.');
+        return;
+      }
+      setProfile(saved);setStatusUnknown(false);setLinkVerified(false);
+      setPreview(null);
+      if(!saved||saved.portfolio_published!==published){
+        setError(uncertain?.message??'The saved portfolio visibility did not match your request. Check saved status and review again.');
+        return;
+      }
+      if (published && validPortfolioHandle(saved.username)) {
+        await verifyPublic(saved.username,true);
+      } else if(published) {
+        setError('Portfolio is marked public but needs a valid profile username before the link can be verified.');
       } else {
         setPublicationMessage('Portfolio unpublished. Its public webpage is no longer available.');
       }
@@ -76,7 +127,7 @@ export default function PortfolioPage() {
   const activeTheme = resolveThemeId(profile?.portfolio_theme);
 
   async function selectTheme(themeId: string) {
-    if (!user || savingTheme || themeId === activeTheme) return;
+    if (!user || savingTheme || publicationBusy || themeId === activeTheme) return;
     setSavingTheme(true);
     const prev = profile;
     setProfile({ ...(profile ?? {}), portfolio_theme: themeId });
@@ -99,21 +150,23 @@ export default function PortfolioPage() {
       return;
     }
 
+    const controller=new AbortController();
     async function loadProfile() {
       setLoading(true);
       setError(null);
 
       try {
-        const data = await fetchProfile();
-        setProfile(data || {});
+        const data = await fetchProfile({signal:controller.signal});
+        if(!controller.signal.aborted)setProfile(data || {});
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load portfolio profile');
+        if(!controller.signal.aborted)setError(err instanceof Error ? err.message : 'Failed to load portfolio profile');
       } finally {
-        setLoading(false);
+        if(!controller.signal.aborted)setLoading(false);
       }
     }
 
     loadProfile();
+    return ()=>controller.abort();
   }, [isLoggedIn, user]);
 
   const username = useMemo(() => {
@@ -122,7 +175,7 @@ export default function PortfolioPage() {
     );
   }, [profile?.username]);
 
-  const shareableLink = username ? `${window.location.origin}${portfolioPath(username)}` : '';
+  const shareableLink = validPortfolioHandle(username) ? `${window.location.origin}${portfolioPath(username)}` : '';
 
   async function copyShareableLink() {
     try {
@@ -166,9 +219,11 @@ export default function PortfolioPage() {
       <div className="min-h-full flex flex-col items-center justify-center gap-3 text-center px-4" style={{ background: theme.bgBase }}>
         <AlertCircle className="h-10 w-10 text-red-400" />
         <p className="text-sm font-mono text-red-400 max-w-md">
-          {error || 'Add a username in your profile to publish your portfolio.'}
+          {error || (username?'Your saved username is not a valid portfolio address. Choose 3–30 letters, numbers, underscores or hyphens in your profile.':'Add a username in your profile to publish your portfolio.')}
         </p>
         <Link className="reference-outline px-4 py-2" to="/profile">Edit profile</Link>
+        {profile?.portfolio_published&&!statusUnknown&&<button className="reference-outline px-4 py-2" disabled={publicationBusy} onClick={()=>void setPublished(false)}>Unpublish portfolio</button>}
+        {error&&<button className="reference-outline px-4 py-2" disabled={publicationBusy} onClick={()=>void refreshStatus()}>Reload profile</button>}
       </div>
     );
   }
@@ -184,14 +239,18 @@ export default function PortfolioPage() {
 
         <div className="reference-panel p-6 space-y-6">
           <section className="space-y-3" aria-label="Portfolio publication">
-            <h2 className="font-semibold">{profile?.portfolio_published ? 'Portfolio is public' : 'Portfolio is private'}</h2>
+            <h2 className="font-semibold">{statusUnknown?'Portfolio visibility needs checking':profile?.portfolio_published ? 'Portfolio is public' : 'Portfolio is private'}</h2>
             <p className="text-sm" style={{color:theme.muted}}>Preview what others will see before publishing. Private working notes stay private.</p>
             <div className="flex flex-wrap gap-3">
-              <button type="button" className="reference-outline px-4 py-2" disabled={publicationBusy} onClick={loadPreview}>Review public fields</button>
-              <button type="button" className="reference-primary px-4 py-2" disabled={publicationBusy || (!profile?.portfolio_published && !preview)} onClick={() => setPublished(!profile?.portfolio_published)}>
+              <button type="button" className="reference-outline px-4 py-2" disabled={publicationBusy||savingTheme} onClick={loadPreview}>Review public fields</button>
+              <button type="button" className="reference-primary px-4 py-2" disabled={publicationBusy || savingTheme||statusUnknown||(!profile?.portfolio_published && !preview)} onClick={() => setPublished(!profile?.portfolio_published)}>
                 {publicationBusy ? 'Saving or loading...' : profile?.portfolio_published ? 'Unpublish portfolio' : 'Publish portfolio'}
               </button>
+              {statusUnknown&&<button className="reference-outline px-4 py-2" disabled={publicationBusy} onClick={()=>void refreshStatus(true)}>Check saved status</button>}
+              {!statusUnknown&&profile?.portfolio_published&&<button type="button" className="reference-outline px-4 py-2" disabled={publicationBusy} onClick={()=>void refreshStatus(true)}>Check public link</button>}
             </div>
+            {!profile?.portfolio_published&&!preview&&!statusUnknown&&<p className="learning-meta">Review your public fields to enable Publish.</p>}
+            {linkVerified&&<p className="learning-meta" role="status">Public link verified.</p>}
             {preview && (
               <section className="portfolio-public-preview" aria-label="Public portfolio preview">
                 <div className="course-section-title"><h3>Public preview</h3><span className="course-card-status">{preview.projects.length} projects</span></div>
@@ -212,13 +271,14 @@ export default function PortfolioPage() {
               </section>
             )}
           </section>
-          <EvidenceShowcase key={user?.id} target="portfolio" onChange={invalidatePreview} />
+          <EvidenceShowcase key={user?.id} target="portfolio" onResolved={onEvidenceResolved} onSelectionChanging={invalidatePreview} disabled={publicationBusy}/>
           <div>
             <h3 className="font-semibold mb-2" style={{ color: theme.accentText }}>{profile?.portfolio_published ? 'Your Public Link' : 'Reserved portfolio address'}</h3>
             <div className="flex flex-col gap-3 p-3 border sm:flex-row sm:items-center" style={{ background: theme.inputBg, borderColor: theme.cardBorder }}>
               <code className="flex-1 break-all text-sm" style={{ color: theme.body }}>{shareableLink}</code>
               <button
                 onClick={copyShareableLink}
+                disabled={statusUnknown||!profile?.portfolio_published}
                 aria-live="polite"
                 className="reference-outline inline-flex items-center justify-center gap-2 text-sm px-3 py-2"
                 style={{ background: theme.cardBg, color: theme.heading, border: `1px solid ${theme.cardBorder}` }}
@@ -226,6 +286,9 @@ export default function PortfolioPage() {
                 <Copy className="h-4 w-4" />
                 {copied ? 'Copied' : 'Copy'}
               </button>
+              {profile?.portfolio_published&&!statusUnknown&&<a href={shareableLink} target="_blank" rel="noopener noreferrer" className="reference-primary inline-flex items-center justify-center gap-2 px-4 py-2">
+                Open public portfolio <ExternalLink className="h-4 w-4" />
+              </a>}
             </div>
             {!profile?.portfolio_published && <p className="mt-2 text-sm" style={{ color: theme.muted }}>This link becomes available after publishing.</p>}
           </div>
@@ -240,7 +303,7 @@ export default function PortfolioPage() {
                   <button
                     key={t.id}
                     onClick={() => selectTheme(t.id)}
-                    disabled={savingTheme}
+                    disabled={savingTheme||publicationBusy}
                     className="reference-panel p-4 text-left transition-colors disabled:opacity-60"
                     style={{
                       background: selected ? theme.accentSoftBg : theme.bgBase,
@@ -306,17 +369,6 @@ export default function PortfolioPage() {
             </div>
           </div>
 
-          <div className="pt-6 border-t flex justify-end" style={{ borderColor: theme.cardBorder }}>
-            {profile?.portfolio_published ? <a
-                href={shareableLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="reference-primary inline-flex items-center gap-2 px-6 py-3 font-bold"
-              >
-                Open Public Portfolio
-                <ExternalLink className="h-4 w-4" />
-              </a> : <p className="text-sm" style={{ color: theme.muted }}>Publish the portfolio to enable its public webpage.</p>}
-          </div>
         </div>
       </div>
     </div>

@@ -1,4 +1,3 @@
-import type { ShowcaseClaim } from '@hailmary/types/src/evidenceShowcase';
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { Loader2, UserX, AlertCircle } from 'lucide-react';
@@ -9,17 +8,11 @@ import { RESERVED_HANDLES } from '@hailmary/types/pageCatalog.cjs';
 import { AppLayout } from '../navigation/AppLayout';
 import NotFoundPage from './NotFoundPage';
 import { resolveThemeId } from '../components/portfolio-templates/types';
-import type { PublicProfile, PublicProject } from '../components/portfolio-templates/types';
+import { assertPortfolioResponse, type PortfolioResponse } from '../lib/portfolio';
 
 const EditorialTemplate = lazy(() => import('../components/portfolio-templates/EditorialTemplate'));
 const MinimalTemplate = lazy(() => import('../components/portfolio-templates/MinimalTemplate'));
 const TerminalTemplate = lazy(() => import('../components/portfolio-templates/TerminalTemplate'));
-
-interface PortfolioResponse {
-  profile: PublicProfile;
-  projects: PublicProject[];
-  evidence?: ShowcaseClaim[];
-}
 
 function StatusScreen({ title, message, tone }: { title: string; message: string; tone: 'loading' | 'error' | 'notfound' }) {
   return (
@@ -64,19 +57,8 @@ export default function PublicProfileView() {
       setNotFound(false);
       setLoadError(null);
       try {
-        const result = await api.get<PortfolioResponse>(`/api/portfolio/${encodeURIComponent(username!)}`, { signal: request.signal });
-        const textFields = ['name', 'location', 'bio', 'github_url', 'linkedin_url', 'twitter_url', 'reddit_url', 'website_url', 'leetcode_username', 'hackerrank_username', 'portfolio_theme'] as const;
-        if (!result?.profile || typeof result.profile.username !== 'string' ||
-          !textFields.every(key => result.profile[key] == null || typeof result.profile[key] === 'string') ||
-          (result.evidence!==undefined&&(!Array.isArray(result.evidence)||!result.evidence.every(c=>c&&['competency','project'].includes(c.kind)&&[c.title,c.detail,c.version].every(v=>typeof v==='string')))) ||
-          !Array.isArray(result.projects) || !result.projects.every(project =>
-            project && typeof project.id === 'string' && typeof project.title === 'string' &&
-            typeof project.status === 'string' && Array.isArray(project.tech_stack) &&
-            project.tech_stack.every(value => typeof value === 'string') &&
-            ['public_summary', 'metrics', 'github_url', 'live_url', 'created_at'].every(key =>
-              project[key as keyof PublicProject] == null || typeof project[key as keyof PublicProject] === 'string'))) {
-          throw new ApiError('The portfolio service returned an invalid response.', 502, 'INVALID_RESPONSE', undefined, { retryable: true });
-        }
+        const result = await api.getPublic<PortfolioResponse>(`/api/portfolio/${encodeURIComponent(username!)}`, { signal: request.signal });
+        assertPortfolioResponse(result, username!);
         if (!cancelled && !request.signal.aborted) setData(result);
       } catch (err) {
         if (cancelled || request.signal.aborted) return;

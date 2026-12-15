@@ -5,6 +5,7 @@ export interface ApiRequestOptions {
   signal?: AbortSignal;
   timeoutMs?: number;
   retry?: boolean;
+  anonymous?: boolean;
 }
 interface ErrorMetadata { retryable?: boolean; outcomeUnknown?: boolean; retryAfterMs?: number; }
 export class ApiError extends Error {
@@ -75,9 +76,10 @@ async function fetchWithAuth<T>(endpoint: string, init: RequestInit, options: Ap
     { retryable: timedOut, outcomeUnknown: write && dispatched });
   try {
     if (controller.signal.aborted) throw cancellation();
-    const auth = await bounded(supabase.auth.getSession(), controller.signal);
-    if (auth.error) throw new ApiError('Your sign-in could not be checked. Try again.', 0, 'AUTH_UNAVAILABLE', undefined, { retryable: true });
-    const session = auth.data.session;
+    // Public portfolio requests must work without a browser session and must never send a bearer token.
+    const auth = options.anonymous && !write ? null : await bounded(supabase.auth.getSession(), controller.signal);
+    if (auth?.error) throw new ApiError('Your sign-in could not be checked. Try again.', 0, 'AUTH_UNAVAILABLE', undefined, { retryable: true });
+    const session = auth?.data.session;
     ownerId = session?.user?.id ?? null;
     const headers = new Headers(init.headers);
     if (!(init.body instanceof FormData) && init.body != null && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
@@ -113,7 +115,7 @@ async function fetchWithAuth<T>(endpoint: string, init: RequestInit, options: Ap
     const error = controller.signal.aborted ? cancellation() : failure instanceof ApiError ? failure
       : new ApiError('Your request could not be prepared. Please try again.', 0, 'AUTH_UNAVAILABLE', undefined, { retryable: true });
     if (error.outcomeUnknown && !error.message.includes('saved')) error.message += ' It may already have been saved. Check saved state before retrying.';
-    if (error.status === 401 && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('hailmary-auth-required', { detail: { ownerId } }));
+    if (error.status === 401 && !options.anonymous && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('hailmary-auth-required', { detail: { ownerId } }));
     throw error;
   } finally {
     clearTimeout(timer); options.signal?.removeEventListener('abort', abortExternal);
@@ -121,6 +123,7 @@ async function fetchWithAuth<T>(endpoint: string, init: RequestInit, options: Ap
 }
 export const api = {
   get: <T>(endpoint: string, options?: ApiRequestOptions) => fetchWithAuth<T>(endpoint, { method: 'GET' }, options),
+  getPublic: <T>(endpoint: string, options?: ApiRequestOptions) => fetchWithAuth<T>(endpoint, { method: 'GET' }, { ...options, anonymous: true }),
   post: <T>(endpoint: string, body?: unknown, options?: ApiRequestOptions) => fetchWithAuth<T>(endpoint, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) }, options),
   put: <T>(endpoint: string, body: unknown, options?: ApiRequestOptions) => fetchWithAuth<T>(endpoint, { method: 'PUT', body: JSON.stringify(body) }, options),
   delete: <T>(endpoint: string, options?: ApiRequestOptions) => fetchWithAuth<T>(endpoint, { method: 'DELETE' }, options),
