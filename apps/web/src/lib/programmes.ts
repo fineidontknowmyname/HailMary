@@ -5,3 +5,4 @@ export interface ProgrammeSummary {
 }
 export interface ProgrammeWorkspace { enrollment: Enrollment; programme: ProgrammeDefinition; checklist: ProgrammeChecklist[]; summary: ProgrammeSummary; focus?: ProgrammeFocus[]; studioLiveAi?: boolean; courseStatus?: {planId:string|null;paused:boolean;checks:{id:string;title:string;why:string;required:boolean;taskIds?:string[]}[]} }
 export const programmeHref = (id: string, lesson?: string, task?: string, stage = 'learn') => `/learn/enrollments/${id}${lesson ? `/lessons/${encodeURIComponent(lesson)}` : ''}${task ? `/tasks/${encodeURIComponent(task)}` : ''}?stage=${stage}`;
+export const programmeCatalogueHref = (id: string, version?: string) => '/learn?' + new URLSearchParams({course:id,...(version?{version}:{})}).toString();

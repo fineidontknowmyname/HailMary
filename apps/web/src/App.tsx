@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, lazy, Suspense } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { requestAuth } from './auth/authFlow';
 import { filterResources, featuredResource, type DiscoveryFilters } from './lib/discovery';
 import { ResourceMetadata } from './components/ResourceMetadata';
@@ -112,8 +112,8 @@ export default function App() {
             <KineticHeading before="Developer resources." accent="One place." />
           </div>
           <div className="resource-hero-bottom">
-            <p>Courses, docs, YouTube tutorials, coding problems, and open source — curated for developers who want to learn deeply.</p>
-            <a className="reference-primary resource-hero-cta" href={isLoggedIn ? "#my-learning" : "#resource-catalog"}>{isLoggedIn ? "Your learning" : "Browse the library"} →</a>
+            <p>Learn practical skills with structured courses and curated developer resources.</p>
+            <div className="home-learning-actions"><Link className="reference-primary resource-hero-cta" to="/learn">Explore courses →</Link><a className="reference-outline learner-cta" href={isLoggedIn ? "#my-learning" : "#resource-catalog"}>{isLoggedIn ? "Your learning" : "Browse library"}</a></div>
           </div>
         </div>
         <aside className="resource-feature-aside">

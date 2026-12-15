@@ -3,15 +3,17 @@ import { skills } from '@hailmary/types/competencies.cjs';
 import type { CareerApplication, CareerWorkspace } from '@hailmary/types/src/career';
 import { courseCatalogue } from '../lib/courseCatalogue';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import type { PlannerSnapshot, PlannerState, StudyBlock } from '@hailmary/types/src/learningPlanner';
 import { useAuth } from '../auth/useAuth';
 import { api } from '../lib/api';
-import { programmeHref, type ProgrammeSummary } from '../lib/programmes';
+import { programmeHref, programmeCatalogueHref, type ProgrammeSummary } from '../lib/programmes';
 import { AuthGate } from '../components/ui/AuthGate';
 import { RevisionPreferences } from '../components/RevisionPreferences';
 import { LearningPageHeader } from '../components/ui/LearningPageHeader';
 import { StatusMessage } from '../components/ui/StatusMessage';
+import { CourseCard } from '../components/CourseCard';
+import type { ProgrammeDefinition } from '@hailmary/types/src/programmes';
 import './LearningStudio.css';
 
 const relatedPages = [
@@ -26,7 +28,10 @@ function Planner({signedIn,owner}:{signedIn:boolean;owner:string}){
   const [careerGoals,setCareerGoals]=useState<CareerLearningRoute[]>([]);
   const [applicationLoadError,setApplicationLoadError]=useState(false);
   const [applications,setApplications]=useState<CareerApplication[]>([]),[applicationId,setApplicationId]=useState(''),[skillId,setSkillId]=useState('');
-  const [search,setSearch]=useState(''),[category,setCategory]=useState('all'),[wishlistOnly,setWishlistOnly]=useState(false);
+  const [publishedCatalogue,setPublishedCatalogue]=useState<ProgrammeDefinition[]>([]);
+  useEffect(()=>{let live=true;void api.get<ProgrammeDefinition[]>('/api/programmes/catalog').then(p=>{if(live)setPublishedCatalogue(p);}).catch(()=>{/* Static planned catalogue stays available. */});return()=>{live=false;};},[]);
+  const [params]=useSearchParams();
+  const [search,setSearch]=useState(params.get('q')??''),[category,setCategory]=useState('all'),[wishlistOnly,setWishlistOnly]=useState(false);
   const [enrollmentId,setEnrollmentId]=useState(''),[title,setTitle]=useState(''),[start,setStart]=useState(''),[minutes,setMinutes]=useState(45),[kind,setKind]=useState<StudyBlock['kind']>('study'),[editing,setEditing]=useState('');
   const request=useRef<{body:string;id:string}|null>(null);
   useEffect(()=>{let alive=true;if(!signedIn)return;setError('');
@@ -72,8 +77,21 @@ function Planner({signedIn,owner}:{signedIn:boolean;owner:string}){
     {signedIn&&!saved&&<p role="status">Account planning is unavailable until loaded successfully. <button onClick={()=>setReload(v=>v+1)}>Retry</button></p>}
     {!signedIn&&<AuthGate title="Save your wishlist and schedule" description="Sign in to keep your plans on your account."/>}
     {draft&&<section className="learning-panel planner-save-bar"><p>{dirty?'You have unsaved changes.':'Saved account plan.'}</p><button disabled={busy||!dirty} onClick={()=>void save()}>{busy?'Saving…':'Save wishlist and schedule'}</button>{dirty&&<details><summary>Keep or discard unsaved changes</summary><button disabled={busy||!dirty} onClick={()=>{if(window.confirm('Discard unsaved planner changes and load the saved account plan?')){try{sessionStorage.removeItem('hm-planner:'+owner);}catch{/* Optional recovery. */}setDraft(null);setSaved(null);setReload(v=>v+1);}}}>Discard changes and reload saved plan</button><p>After a conflict, keep a copy of your draft before reloading. <button onClick={()=>{const file=new Blob([JSON.stringify(draft,null,2)],{type:'application/json'}),url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download='hailmary-planner-draft.json';a.click();URL.revokeObjectURL(url);}}>Download draft copy</button></p></details>}</section>}
-    <section id="planner-catalogue" className="learning-panel"><div className="learning-section-heading"><h2>Course catalogue</h2><span className="learning-meta">{courses.length} courses</span></div><details className="learning-disclosure"><summary>Course availability and limits</summary><p>Planned courses require authoring and review before enrollment. Company routes do not promise employment, free exams or credentials.</p></details><div className="learning-form-grid"><div><label htmlFor="catalogue-search">Search courses</label><input id="catalogue-search" value={search} onChange={e=>setSearch(e.target.value)}/></div><div><label htmlFor="catalogue-category">Category</label><select id="catalogue-category" value={category} onChange={e=>setCategory(e.target.value)}><option value="all">All categories</option>{[...new Set(courseCatalogue.map(c=>c.category))].map(c=><option key={c}>{c}</option>)}</select></div></div><label className="learning-check"><input type="checkbox" checked={wishlistOnly} onChange={e=>setWishlistOnly(e.target.checked)}/>Wishlist only ({draft?.wishlist.length??0})</label>
-      {!courses.length&&<p>No matching courses.</p>}<div className="learning-catalogue-grid">{courses.map(c=><article className="learning-panel" key={c.id}><span className="learning-chip">{c.status==='planned'?'Planned · not enrollable':'Preview · review pending'}</span><h3>{c.title}</h3><p className="learning-card-description">{c.outcome}</p><details className="learning-disclosure"><summary>Prerequisites</summary><p>{c.prerequisites}</p></details><div className="learning-card-actions">{c.href&&<Link to={c.href}>Explore teaching previews</Link>}<button disabled={!draft||busy} aria-label={`${draft?.wishlist.includes(c.id)?'Remove from wishlist':'Add to wishlist'}: ${c.title}`} aria-pressed={draft?.wishlist.includes(c.id)??false} onClick={()=>toggle(c.id)}>{draft?.wishlist.includes(c.id)?'Remove from wishlist':'Add to wishlist'}</button></div></article>)}</div>
+    <section id="planner-catalogue" className="learning-panel"><div className="learning-section-heading"><h2>Explore courses</h2><span className="learning-meta">{courses.length} courses</span></div>
+      <div className="course-category-list" role="group" aria-label="Course categories">{['all',...new Set(courseCatalogue.map(c=>c.category))].map(value=><button key={value} aria-pressed={category===value} onClick={()=>setCategory(value)}>{value==='all'?'All courses':value}</button>)}</div>
+      <div className="course-discovery-toolbar"><div><label htmlFor="catalogue-search">Search courses</label><input id="catalogue-search" placeholder="Search topics" value={search} onChange={e=>setSearch(e.target.value)}/></div><label className="learning-check"><input type="checkbox" checked={wishlistOnly} onChange={e=>setWishlistOnly(e.target.checked)}/>Wishlist only ({draft?.wishlist.length??0})</label></div>
+      {!courses.length&&<p>No matching courses.</p>}
+      <div className="course-discovery-grid">{courses.map(c=>{
+        const id=c.id==='sql'?'sql-foundation':c.id;
+        const versions=publishedCatalogue.filter(p=>p.id===id);
+        const current=versions.find(p=>p.publicationStatus==='published')??versions[0];
+        const status=current?.publicationStatus==='published'?'Open for enrollment':current||c.status==='preview'?'Preview only':'Planned';
+        return <CourseCard key={c.id} subject={c.id+' '+c.title} title={c.title} description={c.outcome.replace(/^Authoring preview: /,'')} status={status} metadata={[c.category]} actions={<>
+          {(current||c.href)&&<Link className="course-card-primary" to={current?programmeCatalogueHref(current.id,current.version):programmeCatalogueHref(id)}>View course</Link>}
+          <button disabled={!draft||busy} aria-label={(draft?.wishlist.includes(c.id)?'Remove from wishlist':'Add to wishlist')+': '+c.title} aria-pressed={draft?.wishlist.includes(c.id)??false} onClick={()=>toggle(c.id)}>{draft?.wishlist.includes(c.id)?'Saved ✓':'Wishlist +'}</button>
+        </>}><details className="learner-detail"><summary>Prerequisites</summary><p>{c.prerequisites}</p></details></CourseCard>;
+      })}</div>
+      <details className="learning-disclosure"><summary>Course availability and limits</summary><p>Planned courses require authoring and review before enrollment. Company routes do not promise employment, exams or credentials.</p></details>
     </section>
     {draft&&<section id="planner-skills" className="learning-panel"><div className="learning-section-heading"><h2>Skill wishlist</h2><span className="learning-chip">{draft.skillWishlist?.length??0} saved</span></div><p className="learning-meta">Learning interests, not verified abilities.</p><div className="learning-actions"><select aria-label="Skill to save" value={skillId} onChange={e=>setSkillId(e.target.value)}><option value="">Choose a skill</option>{skills.map(skill=><option key={skill.id} value={skill.id}>{skill.title}</option>)}</select><button disabled={busy||!skillId||draft.skillWishlist?.includes(skillId)} onClick={()=>setDraft({...draft,skillWishlist:[...(draft.skillWishlist??[]),skillId]})}>Add skill</button></div><ul>{(draft.skillWishlist??[]).map(id=><li key={id}>{skills.find(s=>s.id===id)?.title??id} <button disabled={busy} onClick={()=>setDraft({...draft,skillWishlist:draft.skillWishlist?.filter(v=>v!==id)})}>Remove</button></li>)}</ul>{recommendedSkills.length>0&&<div className="learning-note"><h3>Suggested from your active career goals</h3><p>These skills have missing, pending or stale current evidence. Add only the ones you want to learn.</p>{recommendedSkills.map(id=><button key={id} disabled={busy} onClick={()=>setDraft({...draft,skillWishlist:[...(draft.skillWishlist??[]),id]})}>Wishlist {skills.find(s=>s.id===id)?.title}</button>)}</div>}<Link to="/learn/career">Compare career goals and learning gaps</Link></section>}
     {draft&&<section id="planner-applications" className="learning-panel"><div className="learning-section-heading"><h2>Application follow-ups</h2><Link to="/learn/career">Manage application records</Link></div><p className="learning-meta">Self-reported dates. Reserving time does not contact employers.</p>{applicationLoadError&&<p role="status">Saved applications could not be loaded. Existing blocks are retained.</p>}{applications.filter(a=>!['rejected','withdrawn','offer'].includes(a.status)).sort((a,b)=>(a.followUpAt||a.deadline||'9999').localeCompare(b.followUpAt||b.deadline||'9999')).map(a=><article className="career-record" key={a.id}><div className="learning-section-heading"><h3>{a.company} — {a.role}</h3><span className="learning-chip">{a.status}</span></div><dl className="learning-summary-grid"><div><dt>Follow-up</dt><dd>{a.followUpAt||'Not set'}</dd></div><div><dt>Deadline</dt><dd>{a.deadline||'Unknown'}</dd></div></dl><button disabled={busy} onClick={()=>reserve(a)}>Reserve application time</button></article>)}</section>}

@@ -51,8 +51,8 @@ export function StudioCodeRunner({ recoveryKey }: { recoveryKey: string }) {
 
   return <details className="learning-panel">
     <summary>JavaScript practice runner</summary>
-    <p>Trace your own examples using variables, conditions, loops, functions, strings and lists. Runs stay in this browser and carry no assessment credit.</p>
-    <p>Use <code>print(value)</code> to see a result, <code>check(actual, expected)</code> to compare values, and <code>append(list, item)</code> to return a copy with one extra item. Arithmetic helpers include <code>floor</code>, <code>ceil</code>, <code>abs</code>, <code>min</code> and <code>max</code>.</p>
+    <p className="learning-meta">Practise locally in your browser. Runs are not graded.</p>
+    <details className="learner-detail"><summary>Supported syntax and helpers</summary><p>Variables, conditions, loops, functions, strings and lists. Use <code>print(value)</code> for output, <code>check(actual, expected)</code> to compare, and <code>append(list, item)</code> for a new list. Arithmetic helpers: <code>floor</code>, <code>ceil</code>, <code>abs</code>, <code>min</code>, <code>max</code>.</p></details>
     <label htmlFor="studio-code">Practice JavaScript</label>
     <textarea id="studio-code" value={source} maxLength={6000} spellCheck={false} autoCapitalize="off" onChange={event=>{
       setSource(event.target.value);

@@ -233,8 +233,8 @@ export function ResumeControlPanel({
   return (
     <div className="p-6">
       <div className="mb-6">
-        <h2 className="text-xl font-black" style={{ color: theme.heading }}>Command Center</h2>
-        <p className="text-sm font-mono" style={{ color: theme.muted }}>Build your ATS-optimized single-column resume.</p>
+        <h1 className="text-2xl font-bold" style={{ color: theme.heading }}>Resume Builder</h1>
+        <p className="text-sm" style={{ color: theme.muted }}>Edit your details and preview your resume.</p>
       </div>
       {actionError && <StatusMessage tone="error" message={actionError} onDismiss={() => setActionError(null)} />}
 

@@ -181,14 +181,14 @@ function PathWorkspace() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl py-8 px-4 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-5xl py-8 px-4 sm:px-6 lg:px-8">
       <div className="mb-8">
         <h1 className="flex items-center gap-3 text-3xl font-bold" style={{ color: theme.heading }}>
           <Route className="h-8 w-8" style={{ color: theme.accentText }} />
           Learning Path
         </h1>
         <p className="mt-2" style={{ color: theme.muted }}>
-          An ordered route through the catalog. Save your progress and add feedback as you learn.
+          Follow your courses or create a resource-based study path.
         </p>
       </div>
 
@@ -222,7 +222,7 @@ function PathWorkspace() {
         <div className="reference-panel p-6">
           <h2 className="text-lg font-bold" style={{ color: theme.heading }}>Start a path</h2>
           <p className="mt-1 mb-4 text-sm" style={{ color: theme.muted }}>
-            Pick a domain — the path is seeded from approved resources, easiest first. You can reorder or drop steps after.
+            Choose a topic to create an editable study path.
           </p>
           <label htmlFor="path-domain" className="mb-2 block text-xs font-mono uppercase tracking-wide" style={{ color: theme.muted }}>Domain</label>
           <input

@@ -395,7 +395,7 @@ function ResultScreen() {
 
       {weakSections.length > 0 && (
         <div className="assessment-reco-list">
-          <h2 className="assessment-reco-title">Shore up your weak sections</h2><p><Link to="/learn/connections">Inspect and confirm a bounded remedial practice route</Link>. Existing results remain unchanged; new teaching requires content review.</p>
+          <h2 className="assessment-reco-title">Recommended practice</h2><p><Link to="/learn/connections">Explore targeted practice</Link><span className="learning-meta"> · Your saved result stays unchanged.</span></p>
           {recommendationsLoading && <div role="status">Loading recommendations…</div>}
           {recommendationsError && (
             <StatusMessage

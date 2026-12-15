@@ -45,10 +45,12 @@
 /* ── Shell ─────────────────────────────────────────────────────────────── */
 .assessment-engine {
   min-height: 100%;
+  min-width: 0;
   background: var(--ae-bg);
   color: var(--ae-text);
   font-family: inherit;
 }
+.assessment-route { min-width:0; max-width:100%; }
 
 /* ── Start Screen ──────────────────────────────────────────────────────── */
 .assessment-start-screen {
