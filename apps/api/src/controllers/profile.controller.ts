@@ -70,6 +70,7 @@ export const ProfileController = {
       let query=supabase.from('user_profiles').update({portfolio_published:published}).eq('user_id',user.id);
       if(published)query=query.eq('username',current.username);
       const {data:saved,error:saveError}=await query.select('username,portfolio_published').maybeSingle();
+      if(saveError?.message==='PORTFOLIO_USE_WORKSPACE')throw new ApiError(409,'PORTFOLIO_USE_WORKSPACE','Review and publish this portfolio from its workspace.');
       if(saveError)throw saveError;
       if(!saved||saved.portfolio_published!==published)throw new ApiError(409,'PORTFOLIO_CHANGED','Your profile changed. Review the public fields before retrying.');
       res.status(200).json({success:true,data:saved});

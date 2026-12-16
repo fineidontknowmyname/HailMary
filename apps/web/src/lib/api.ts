@@ -59,7 +59,7 @@ function httpFailure(response: Response, payload: Record<string, unknown> | null
     status === 401 ? 'AUTH_REQUIRED' : typeof payload?.code === 'string' ? payload.code : codes[status] || (status >= 500 ? 'SERVER_ERROR' : 'REQUEST_REJECTED'), details,
     { retryable: [408, 429, 500, 502, 503, 504].includes(status), outcomeUnknown: unknown, retryAfterMs: retryAfter(response) });
 }
-async function fetchWithAuth<T>(endpoint: string, init: RequestInit, options: ApiRequestOptions = {}): Promise<T> {
+async function fetchWithAuth<T>(endpoint: string, init: RequestInit, options: ApiRequestOptions = {}, image = false): Promise<T> {
   const controller = new AbortController();
   const write = init.method !== 'GET';
   const requested = options.timeoutMs ?? 30000;
@@ -89,6 +89,12 @@ async function fetchWithAuth<T>(endpoint: string, init: RequestInit, options: Ap
         if (controller.signal.aborted) throw cancellation();
         dispatched = true;
         const response = await bounded(fetch(`${API_URL}${endpoint}`, { ...init, headers, signal: controller.signal, cache: 'no-store' }), controller.signal);
+        if (image && response.ok) {
+          if (response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'image/webp') {
+            throw new ApiError('The server returned an invalid portfolio photo.', 502, 'INVALID_RESPONSE');
+          }
+          return await bounded(response.blob(), controller.signal) as T;
+        }
         if (response.status === 204 || response.status === 205) return null as T;
         const body = await bounded(response.text(), controller.signal);
         let payload: Record<string, unknown> | null = null;
@@ -123,6 +129,7 @@ async function fetchWithAuth<T>(endpoint: string, init: RequestInit, options: Ap
 }
 export const api = {
   get: <T>(endpoint: string, options?: ApiRequestOptions) => fetchWithAuth<T>(endpoint, { method: 'GET' }, options),
+  getWebp: (endpoint: string, options?: ApiRequestOptions) => fetchWithAuth<Blob>(endpoint, { method: 'GET' }, options, true),
   getPublic: <T>(endpoint: string, options?: ApiRequestOptions) => fetchWithAuth<T>(endpoint, { method: 'GET' }, { ...options, anonymous: true }),
   post: <T>(endpoint: string, body?: unknown, options?: ApiRequestOptions) => fetchWithAuth<T>(endpoint, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) }, options),
   put: <T>(endpoint: string, body: unknown, options?: ApiRequestOptions) => fetchWithAuth<T>(endpoint, { method: 'PUT', body: JSON.stringify(body) }, options),

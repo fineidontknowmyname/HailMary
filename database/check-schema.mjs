@@ -28,7 +28,14 @@ export async function checkSchema(client) {
     showcase: {learning_showcase_selections:['user_id','claim_key','target']},
     planner: {learning_planners:['user_id','revision','state'],learning_planner_receipts:['user_id','request_id','fingerprint','response']},
     recordImport: {learning_record_imports:['user_id','enrollment_id','request_id','raw']},
-    publication: { public_profiles: ['username'], public_projects: ['id'] },
+    publication: {
+      public_profiles: ['username'], public_projects: ['id'],
+      portfolio_workspaces: ['user_id', 'revision', 'draft'],
+      portfolio_write_receipts: ['user_id', 'request_id', 'command'],
+      portfolio_photo_assets: ['id', 'user_id', 'request_id', 'input_digest', 'width', 'height', 'ready', 'revoked_at'],
+      portfolio_handles: ['handle_key', 'user_id', 'retired'],
+      portfolio_publications: ['user_id', 'handle', 'page', 'published_draft', 'published_at'],
+    },
   };
   await client.query('BEGIN READ ONLY');
   try {

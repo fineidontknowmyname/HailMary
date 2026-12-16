@@ -4,15 +4,12 @@ import { Loader2, UserX, AlertCircle } from 'lucide-react';
 import { api, ApiError } from '../lib/api';
 import { ApiErrorMessage } from '../components/ui/ApiErrorMessage';
 import { PageMetadata } from '../components/PageMetadata';
-import { RESERVED_HANDLES } from '@hailmary/types/pageCatalog.cjs';
+import { portfolioPath, RESERVED_HANDLES } from '@hailmary/types/pageCatalog.cjs';
 import { AppLayout } from '../navigation/AppLayout';
 import NotFoundPage from './NotFoundPage';
-import { resolveThemeId } from '../components/portfolio-templates/types';
-import { assertPortfolioResponse, type PortfolioResponse } from '../lib/portfolio';
+import { assertPortfolioResponse, portfolioPageData, type PortfolioResponse } from '../lib/portfolio';
 
-const EditorialTemplate = lazy(() => import('../components/portfolio-templates/EditorialTemplate'));
-const MinimalTemplate = lazy(() => import('../components/portfolio-templates/MinimalTemplate'));
-const TerminalTemplate = lazy(() => import('../components/portfolio-templates/TerminalTemplate'));
+const PortfolioRenderer = lazy(() => import('../components/portfolio-templates/PortfolioRenderer'));
 
 function StatusScreen({ title, message, tone }: { title: string; message: string; tone: 'loading' | 'error' | 'notfound' }) {
   return (
@@ -30,8 +27,12 @@ function StatusScreen({ title, message, tone }: { title: string; message: string
 }
 
 export default function PublicProfileView() {
-  const { pathname } = useLocation();
   const { username } = useParams<{ username: string }>();
+  return <PublicPortfolio key={username} username={username} />;
+}
+
+function PublicPortfolio({ username }: { username?: string }) {
+  const { pathname } = useLocation();
   const [data, setData] = useState<PortfolioResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -104,14 +105,14 @@ export default function PublicProfileView() {
     </>;
   }
 
-  const themeId = resolveThemeId(data.profile.portfolio_theme);
-  const Template = themeId === 'minimal' ? MinimalTemplate : themeId === 'terminal' ? TerminalTemplate : EditorialTemplate;
 
   return (
     <>
-    <PageMetadata title={`${data.profile.name || `@${username}`} — Portfolio`} description="Explore a published project portfolio on HailMary." path={pathname} />
+    <PageMetadata title={`${data.profile.name || `@${username}`} — Portfolio`}
+      description={data.profile.headline || 'Explore a published project portfolio on HailMary.'}
+      path={data.canonicalUrl ?? portfolioPath(data.profile.username!)} />
     <Suspense fallback={<StatusScreen tone="loading" title="Loading portfolio…" message="" />}>
-      <Template profile={data.profile} projects={data.projects} evidence={data.evidence??[]} />
+      <PortfolioRenderer data={portfolioPageData(data)} />
     </Suspense>
     </>
   );

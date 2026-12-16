@@ -4,7 +4,7 @@ import { ownerCompetencies } from './ownerCompetencies';
 import type { ShowcaseChoice, ShowcaseClaim, ShowcaseTarget } from '@hailmary/types/src/evidenceShowcase';
 
 const key = (values: unknown[]) => createHash('sha256').update(JSON.stringify(values)).digest('hex');
-type Candidate = {key:string; claim:ShowcaseClaim; portfolioEligible:boolean; resumeEligible:boolean};
+type Candidate = {key:string; claim:ShowcaseClaim; portfolioEligible:boolean; resumeEligible:boolean; projectId?:string};
 export async function showcaseCandidates(owner:string): Promise<Candidate[]> {
   const [competencies, links, projects, reviews, enrollments] = await Promise.all([
     ownerCompetencies(owner),
@@ -22,7 +22,7 @@ export async function showcaseCandidates(owner:string): Promise<Candidate[]> {
     const project=projects.data?.find(p=>p.id===link.project_id);
     const review=reviews.data?.find(r=>r.project_id===link.project_id&&Number(r.revision)===Number(link.revision));
     if(!project||!enrollments.data?.some(e=>e.id===link.enrollment_id)||link.shared_revision===null||Number(link.shared_revision)!==Number(link.revision)||!review||review.verdict!=='supported'||!review.reviewer_id||review.reviewer_id===owner)continue;
-    candidates.push({key:key(['project',link.project_id,Number(link.revision),review.id,project.title]),claim:{kind:'project',title:project.title,detail:'Current project artifacts, testing and defense received human review support. This is not a competency or credential award.',version:`Evidence revision ${link.revision}`},portfolioEligible:project.sync_to_portfolio===true,resumeEligible:project.sync_to_resume===true});
+    candidates.push({key:key(['project',link.project_id,Number(link.revision),review.id,project.title]),claim:{kind:'project',title:project.title,detail:'Current project artifacts, testing and defense received human review support. This is not a competency or credential award.',version:`Evidence revision ${link.revision}`},portfolioEligible:project.sync_to_portfolio===true,resumeEligible:project.sync_to_resume===true,projectId:project.id});
   }
   return candidates;
 }

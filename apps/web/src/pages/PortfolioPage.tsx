@@ -1,376 +1,278 @@
-import { EvidenceShowcase } from '../components/EvidenceShowcase';
-import { portfolioPath } from '@hailmary/types/pageCatalog.cjs';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import type { PortfolioDraft, PortfolioPhotoAsset, PortfolioPreview, PortfolioRemoval, PortfolioWorkspace } from '@hailmary/types/src/portfolio';
 import { requestAuth } from '../auth/authFlow';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, Copy, ExternalLink, Loader2, User, Briefcase, Folder } from 'lucide-react';
 import { useAuth } from '../auth/useAuth';
-import { fetchProfile, upsertProfile } from '../lib/profile';
-import type { UserProfile } from '../types/profile';
-import { InViewFade } from '../components/ui/InViewFade';
-import { PORTFOLIO_THEMES, resolveThemeId } from '../components/portfolio-templates/types';
-import { useAppTheme } from '../lib/ThemeProvider';
+import { PortfolioEditor } from '../components/portfolio';
+import type { PortfolioBusyAction } from '../components/portfolio/types';
+import { areDraftsEqual } from '../components/portfolio/portfolioEditorUtils';
 import { StatusMessage } from '../components/ui/StatusMessage';
 import { api, ApiError } from '../lib/api';
-import { assertPortfolioResponse, evidenceFingerprint, previewFingerprint, validPortfolioHandle, type PortfolioResponse, type PublicationPreview } from '../lib/portfolio';
-import type { ShowcaseClaim } from '@hailmary/types/src/evidenceShowcase';
-import { Link } from 'react-router-dom';
+
+const LegacyPortfolioPage = lazy(() => import('./LegacyPortfolioPage'));
+const workspacePath = '/api/portfolio/workspace';
+const photoIdPattern = /^[a-f0-9-]{36}$/i;
 
 export default function PortfolioPage() {
-  const {user}=useAuth();
-  return <PortfolioWorkspace key={user?.id??'guest'}/>;
+  const { user, isLoggedIn, loading } = useAuth();
+  if (loading) return <WorkspaceStatus>Loading portfolio…</WorkspaceStatus>;
+  if (!isLoggedIn || !user) {
+    return <WorkspaceStatus><button className="reference-primary px-4 py-2" onClick={() => requestAuth()}>Sign in to edit your portfolio</button></WorkspaceStatus>;
+  }
+  return <PortfolioWorkspacePage key={user.id} />;
 }
 
-function PortfolioWorkspace() {
-  const { theme } = useAppTheme();
-  const { user, isLoggedIn } = useAuth();
-  const [profile, setProfile] = useState<Partial<UserProfile> | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const invalidatePreview=useCallback(()=>setPreview(null),[]);
-  const [savingTheme, setSavingTheme] = useState(false);
-  const [preview, setPreview] = useState<PublicationPreview | null>(null);
-  const [publicationBusy, setPublicationBusy] = useState(false);
-  const [publicationMessage, setPublicationMessage] = useState<string | null>(null);
-  const [statusUnknown,setStatusUnknown]=useState(false);
-  const [linkVerified,setLinkVerified]=useState(false);
-  const onEvidenceResolved=useCallback((claims:ShowcaseClaim[])=>{
-    setPreview(current=>current&&evidenceFingerprint(current.evidence)!==evidenceFingerprint(claims)?null:current);
-  },[]);
+function WorkspaceStatus({ children }: { children: React.ReactNode }) {
+  return <section className="mx-auto max-w-3xl space-y-3 p-6"><h1 className="text-2xl font-bold">Portfolio</h1>{children}</section>;
+}
 
-  async function readPreview(){
-    const result=await api.get<PublicationPreview>('/api/portfolio/preview/current');
-    assertPortfolioResponse(result);
-    if(typeof result.published!=='boolean')throw new ApiError('Portfolio visibility could not be confirmed.',502,'INVALID_RESPONSE');
-    return result;
-  }
-  async function verifyPublic(handle:string, justPublished=false){
-    setLinkVerified(false);
-    try{
-      const result=await api.getPublic<PortfolioResponse>(`/api/portfolio/${encodeURIComponent(handle)}`,{retry:true});
-      assertPortfolioResponse(result,handle);
-      setLinkVerified(true);
-      setPublicationMessage(justPublished?'Portfolio published. Public link verified.':'Public link verified.');
-    }catch{
-      setError('Portfolio visibility is public, but the public link could not be verified. Use Check public link to retry before sharing.');
-    }
-  }
-  async function refreshStatus(verify=false){
-    setPublicationBusy(true);setError(null);setPublicationMessage(null);
-    try{
-      const saved=await fetchProfile();
-      setProfile(saved);setStatusUnknown(false);setPreview(null);setLinkVerified(false);
-      if(verify&&saved?.portfolio_published&&validPortfolioHandle(saved.username))await verifyPublic(saved.username);
-    }catch(err){setStatusUnknown(true);setError(err instanceof Error?err.message:'Could not check saved portfolio visibility.');}
-    finally{setPublicationBusy(false);}
-  }
+function usePrivatePhoto(id: string | null, attempt: number) {
+  const [image, setImage] = useState<{ id: string; url: string | null; error?: string } | null>(null);
+  useEffect(() => {
+    if (!id || !photoIdPattern.test(id)) return;
+    const controller = new AbortController();
+    let url: string | undefined;
+    void api.getWebp(`${workspacePath}/photos/${encodeURIComponent(id)}`, { signal: controller.signal }).then(blob => {
+      if (controller.signal.aborted) return;
+      url = URL.createObjectURL(blob);
+      setImage({ id, url });
+    }).catch(() => {
+      if (!controller.signal.aborted) setImage({ id, url: null, error: 'Could not load the private photo preview.' });
+    });
+    return () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [id, attempt]);
+  return image?.id === id ? image : null;
+}
 
-  async function loadPreview() {
-    setPublicationBusy(true);
-    setError(null);
-    setPreview(null);
+function withdraw(draft: PortfolioDraft, target: PortfolioRemoval): PortfolioDraft {
+  if (target.kind === 'project') return { ...draft, projects: draft.projects.filter(project => project.projectId !== target.projectId) };
+  if (target.kind === 'evidence') return { ...draft, evidenceKeys: draft.evidenceKeys.filter(key => key !== target.key) };
+  return draft.photoAssetId === target.assetId ? { ...draft, photoAssetId: null } : draft;
+}
+
+function rebaseDraft(base: PortfolioDraft, local: PortfolioDraft, saved: PortfolioDraft): PortfolioDraft {
+  const choose = <T,>(before: T, edited: T, current: T) =>
+    JSON.stringify(before) === JSON.stringify(edited) ? current : edited;
+  const identity = { ...saved.identity };
+  for (const key of Object.keys(identity) as (keyof PortfolioDraft['identity'])[]) {
+    identity[key] = choose(base.identity[key], local.identity[key], saved.identity[key]);
+  }
+  return {
+    identity,
+    handle: choose(base.handle, local.handle, saved.handle),
+    theme: choose(base.theme, local.theme, saved.theme),
+    projects: choose(base.projects, local.projects, saved.projects),
+    evidenceKeys: choose(base.evidenceKeys, local.evidenceKeys, saved.evidenceKeys),
+    photoAssetId: choose(base.photoAssetId, local.photoAssetId, saved.photoAssetId),
+  };
+}
+
+function PortfolioWorkspacePage() {
+  const [workspace, setWorkspace] = useState<PortfolioWorkspace | null>(null);
+  const [draft, setDraft] = useState<PortfolioDraft | null>(null);
+  const [preview, setPreview] = useState<PortfolioPreview | null>(null);
+  const [stagedPhoto, setStagedPhoto] = useState<PortfolioPhotoAsset | null>(null);
+  const [legacy, setLegacy] = useState(false);
+  const [busy, setBusy] = useState<PortfolioBusyAction>(null);
+  const [allowing, setAllowing] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [failure, setFailure] = useState<ApiError | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [uncertain, setUncertain] = useState(false);
+  const [photoAttempt, setPhotoAttempt] = useState(0);
+  const lifecycle = useRef<AbortController | null>(null);
+  const locked = useRef(false);
+  const pending = useRef<{ key: string; id: string } | null>(null);
+  const image = usePrivatePhoto(draft?.photoAssetId ?? null, photoAttempt);
+
+  async function loadWorkspace(signal: AbortSignal, allowLegacy: boolean, base?: PortfolioDraft) {
     try {
-      const result=await readPreview();
-      setPreview(result);
-      setProfile(current=>({...current,username:result.profile.username,portfolio_published:result.published}));
-      setStatusUnknown(false);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not load publication preview.');
-    } finally {
-      setPublicationBusy(false);
-    }
-  }
-
-  async function setPublished(published: boolean) {
-    if (statusUnknown || publicationBusy || (published && !preview)) return;
-    setPublicationBusy(true);
-    setError(null);
-    setPublicationMessage(null);
-    try {
-      if(published&&preview){
-        const fresh=await readPreview();
-        if(previewFingerprint(preview)!==previewFingerprint(fresh)){
-          setPreview(null);setProfile(current=>({...current,username:fresh.profile.username,portfolio_published:fresh.published}));
-          setError('Public fields or visibility changed since your review. Review public fields again before publishing.');
-          return;
-        }
-      }
-      let uncertain:ApiError|null=null;
-      try{await api.put('/api/profile', { portfolio_published: published });}
-      catch(err){if(err instanceof ApiError&&err.outcomeUnknown)uncertain=err;else throw err;}
-      let saved:UserProfile|null;
-      try{saved=await fetchProfile();}catch{
-        setStatusUnknown(true);setPreview(null);setLinkVerified(false);
-        setError('The visibility change may have been saved. Check saved status before retrying.');
-        return;
-      }
-      setProfile(saved);setStatusUnknown(false);setLinkVerified(false);
+      const saved = await api.get<PortfolioWorkspace>(`${workspacePath}/current`, { signal });
+      if (signal.aborted) return;
+      setWorkspace(saved);
+      setDraft(local => local && base ? rebaseDraft(base, local, saved.draft) : saved.draft);
       setPreview(null);
-      if(!saved||saved.portfolio_published!==published){
-        setError(uncertain?.message??'The saved portfolio visibility did not match your request. Check saved status and review again.');
-        return;
-      }
-      if (published && validPortfolioHandle(saved.username)) {
-        await verifyPublic(saved.username,true);
-      } else if(published) {
-        setError('Portfolio is marked public but needs a valid profile username before the link can be verified.');
-      } else {
-        setPublicationMessage('Portfolio unpublished. Its public webpage is no longer available.');
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not change portfolio visibility.');
-    } finally {
-      setPublicationBusy(false);
-    }
-  }
-
-  const activeTheme = resolveThemeId(profile?.portfolio_theme);
-
-  async function selectTheme(themeId: string) {
-    if (!user || savingTheme || publicationBusy || themeId === activeTheme) return;
-    setSavingTheme(true);
-    const prev = profile;
-    setProfile({ ...(profile ?? {}), portfolio_theme: themeId });
-    setError(null);
-    try {
-      const { error: saveError } = await upsertProfile(user.id, { portfolio_theme: themeId });
-      if (saveError) throw new Error(saveError);
-      setPreview(null);
-    } catch (saveError) {
-      setProfile(prev);
-      setError(saveError instanceof Error ? saveError.message : 'Failed to save portfolio theme.');
-    } finally {
-      setSavingTheme(false);
+      if (!base) setStagedPhoto(null);
+      pending.current = null;
+      setUncertain(false);
+    } catch (error) {
+      if (signal.aborted) return;
+      if (allowLegacy && error instanceof ApiError && error.status === 404) setLegacy(true);
+      else throw error;
     }
   }
 
   useEffect(() => {
-    if (!isLoggedIn || !user) {
-      setLoading(false);
-      return;
-    }
+    const controller = new AbortController();
+    lifecycle.current = controller;
+    void loadWorkspace(controller.signal, true).catch(error => {
+      if (!controller.signal.aborted) setFailure(toFailure(error));
+    });
+    return () => controller.abort();
+  }, []);
 
-    const controller=new AbortController();
-    async function loadProfile() {
-      setLoading(true);
-      setError(null);
-
-      try {
-        const data = await fetchProfile({signal:controller.signal});
-        if(!controller.signal.aborted)setProfile(data || {});
-      } catch (err) {
-        if(!controller.signal.aborted)setError(err instanceof Error ? err.message : 'Failed to load portfolio profile');
-      } finally {
-        if(!controller.signal.aborted)setLoading(false);
+  async function run(action: NonNullable<PortfolioBusyAction>, task: (signal: AbortSignal) => Promise<void>) {
+    const signal = lifecycle.current?.signal;
+    if (!signal || signal.aborted || locked.current) return;
+    locked.current = true;
+    setBusy(action);
+    setFailure(null);
+    setPhotoError(null);
+    setMessage(null);
+    try {
+      await task(signal);
+    } catch (error) {
+      if (!signal.aborted) {
+        const failed = toFailure(error);
+        setFailure(failed);
+        if (action === 'photo') setPhotoError(failed.message);
+        if (failed.code === 'PORTFOLIO_PREVIEW_STALE') setPreview(null);
+      }
+    } finally {
+      locked.current = false;
+      if (!signal.aborted) {
+        setBusy(null);
+        setAllowing(null);
+        setRemoving(null);
       }
     }
+  }
 
-    loadProfile();
-    return ()=>controller.abort();
-  }, [isLoggedIn, user]);
-
-  const username = useMemo(() => {
-    return (
-      profile?.username || ''
-    );
-  }, [profile?.username]);
-
-  const shareableLink = validPortfolioHandle(username) ? `${window.location.origin}${portfolioPath(username)}` : '';
-
-  async function copyShareableLink() {
+  async function write<T>(key: string, send: (requestId: string) => Promise<T>): Promise<T> {
+    if (pending.current && pending.current.key !== key) {
+      throw new ApiError('Check saved state before starting another action.', 409, 'PORTFOLIO_RECONCILE');
+    }
+    const request = pending.current ?? { key, id: crypto.randomUUID() };
     try {
-      await navigator.clipboard.writeText(shareableLink);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
-    } catch (copyError) {
-      setError(copyError instanceof Error ? copyError.message : 'Unable to copy the portfolio link.');
+      const saved = await send(request.id);
+      pending.current = null;
+      setUncertain(false);
+      return saved;
+    } catch (error) {
+      if (error instanceof ApiError && error.outcomeUnknown) {
+        pending.current = request;
+        setUncertain(true);
+      } else {
+        pending.current = null;
+        setUncertain(false);
+      }
+      throw error;
     }
   }
 
-  if (!isLoggedIn) {
-    return (
-      <div className="min-h-full flex flex-col items-center justify-center text-center px-4" style={{ background: theme.bgBase }}>
-        <h1 className="text-2xl font-bold mb-3" style={{ color: theme.heading }}>Portfolio Control Center</h1>
-        <p className="text-sm font-mono mb-6 max-w-sm" style={{ color: theme.muted }}>
-          Sign in to view your live portfolio link.
-        </p>
-        <button
-          onClick={() => requestAuth()}
-          className="px-6 py-3 rounded-lg text-sm font-bold transition-colors"
-          style={{ background: theme.accentText, color: theme.bgBase }}
-        >
-          Sign in
-        </button>
-      </div>
-    );
+  const reload = () => run('reload', signal => loadWorkspace(signal, !workspace, workspace?.draft));
+  if (legacy) return <Suspense fallback={<WorkspaceStatus>Loading portfolio…</WorkspaceStatus>}><LegacyPortfolioPage /></Suspense>;
+  if (!workspace || !draft) {
+    return <WorkspaceStatus>{failure ? <>
+      <StatusMessage tone="error" message={failure.message} />
+      <button className="reference-outline px-4 py-2" disabled={Boolean(busy)} onClick={() => void reload()}>Retry</button>
+    </> : 'Loading portfolio…'}</WorkspaceStatus>;
   }
 
-  if (loading) {
-    return (
-      <div className="min-h-full flex flex-col items-center justify-center gap-4" style={{ background: theme.bgBase }}>
-        <Loader2 className="h-8 w-8 animate-spin" style={{ color: theme.accentText }} />
-        <p className="text-sm font-mono" style={{ color: theme.muted }}>Loading portfolio link...</p>
-      </div>
-    );
+  function updateDraft(next: PortfolioDraft) {
+    setDraft(next);
+    setFailure(previous => previous?.code === 'PORTFOLIO_CONFLICT' ? previous : null);
   }
 
-  if (!shareableLink) {
-    return (
-      <div className="min-h-full flex flex-col items-center justify-center gap-3 text-center px-4" style={{ background: theme.bgBase }}>
-        <AlertCircle className="h-10 w-10 text-red-400" />
-        <p className="text-sm font-mono text-red-400 max-w-md">
-          {error || (username?'Your saved username is not a valid portfolio address. Choose 3–30 letters, numbers, underscores or hyphens in your profile.':'Add a username in your profile to publish your portfolio.')}
-        </p>
-        <Link className="reference-outline px-4 py-2" to="/profile">Edit profile</Link>
-        {profile?.portfolio_published&&!statusUnknown&&<button className="reference-outline px-4 py-2" disabled={publicationBusy} onClick={()=>void setPublished(false)}>Unpublish portfolio</button>}
-        {error&&<button className="reference-outline px-4 py-2" disabled={publicationBusy} onClick={()=>void refreshStatus()}>Reload profile</button>}
-      </div>
-    );
+  async function change(
+    action: 'save' | 'publish' | 'unpublish' | 'remove' | 'allow',
+    path: string,
+    payload: object,
+    mergeDraft?: (local: PortfolioDraft) => PortfolioDraft,
+    projectId?: string,
+    removalKey?: string,
+  ) {
+    if (!workspace || !draft) return;
+    const hadLocalEdits = !areDraftsEqual(draft, workspace.draft);
+    await run(action, async signal => {
+      if (projectId) setAllowing(projectId);
+      if (removalKey) setRemoving(removalKey);
+      const body = { expectedRevision: workspace.revision, ...payload };
+      const endpoint = workspacePath + path;
+      const method = path === '/draft' ? api.put<PortfolioWorkspace> : api.post<PortfolioWorkspace>;
+      const saved = await write(path + JSON.stringify(body), requestId => method(endpoint, { ...body, requestId }, { signal }));
+      if (signal.aborted) return;
+      setWorkspace(saved);
+      setDraft(local => hadLocalEdits && mergeDraft && local ? mergeDraft(local) : saved.draft);
+      setPreview(null);
+      setMessage(path === '/draft' ? 'Draft saved.' : path === '/publish' ? 'Portfolio published.' :
+        path === '/unpublish' ? 'Portfolio unpublished.' : path === '/remove' ? 'Removed from the live portfolio and draft.' : 'Project sharing allowed.');
+    });
   }
 
-  return (
-    <div className="min-h-full p-4 sm:p-8" style={{ color: theme.heading }}>
-      <div className="max-w-5xl mx-auto">
-        <h1 className="text-3xl font-bold mb-2" style={{ color: theme.heading }}>Portfolio</h1>
-        <p className="mb-8" style={{ color: theme.muted }}>Manage your public profile and selected projects.</p>
+  const editorWorkspace = stagedPhoto?.id === draft.photoAssetId ? { ...workspace, photo: stagedPhoto } : workspace;
+  const renderPreview = preview?.page.profile.photo && !image?.url ? { ...preview, publishToken: null } : preview;
+  return <>
+    {uncertain && <div className="mx-auto max-w-7xl px-4 pt-4">
+      <StatusMessage tone="warning" message="The last request may have completed. Retry the same action or check saved state."
+        action={<button className="reference-outline px-3 py-2" disabled={Boolean(busy)} onClick={() => void reload()}>Check saved state</button>} />
+    </div>}
+    <PortfolioEditor
+      workspace={editorWorkspace}
+      draft={draft}
+      preview={renderPreview}
+      photoPreviewUrl={image?.url ?? null}
+      liveProjectIds={workspace.live?.projectIds ?? []}
+      liveEvidenceKeys={workspace.live?.evidenceKeys ?? []}
+      livePhotoAssetId={workspace.live?.photoAssetId ?? null}
+      onDraftChange={updateDraft}
+      onSaveDraft={next => change('save', '/draft', { draft: next })}
+      onRequestPreview={() => run('preview', async signal => {
+        if (image?.error) setPhotoAttempt(attempt => attempt + 1);
+        const reviewed = await api.get<PortfolioPreview>(`${workspacePath}/preview`, { signal });
+        if (signal.aborted) return;
+        if (reviewed.revision !== workspace.revision) throw new ApiError('The portfolio changed. Reload the workspace.', 409, 'PORTFOLIO_CONFLICT');
+        setPreview(reviewed);
+        if (!reviewed.publishToken && reviewed.issues.length === 0) setMessage('Preview loaded. Publishing is currently unavailable.');
+      })}
+      onPublish={publishToken => change('publish', '/publish', { publishToken })}
+      onUnpublish={() => change('unpublish', '/unpublish', {}, local => local)}
+      onAllowProject={projectId => change('allow', '/projects/allow', { projectId }, local => local, projectId)}
+      onRemoveFromLive={target => change('remove', '/remove', { target }, local => withdraw(local, target), undefined,
+        target.kind === 'photo' ? 'photo' : target.kind === 'project' ? `project:${target.projectId}` : `evidence:${target.key}`)}
+      onUploadPhoto={file => run('photo', async signal => {
+        if (file.size > 5 * 1024 * 1024) throw new ApiError('Choose a photo under 5 MiB.', 413);
+        const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+        const key = 'photo:' + Array.from(new Uint8Array(digest)).join(',');
+        if (signal.aborted) return;
+        const asset = await write(key, requestId => {
+          const form = new FormData();
+          form.set('requestId', requestId);
+          form.set('file', file);
+          return api.upload<PortfolioPhotoAsset>(`${workspacePath}/photos`, form, { signal });
+        });
+        if (signal.aborted) return;
+        setStagedPhoto(asset);
+        setDraft(local => local && { ...local, photoAssetId: asset.id });
+        setMessage('Photo added to your draft.');
+      })}
+      onReloadWorkspace={reload}
+      onCopyLiveLink={async url => {
+        try { await navigator.clipboard.writeText(url); }
+        catch {
+          setFailure(new ApiError('Could not copy the link. Open the live page to copy its address.', 0));
+          throw new Error('Clipboard unavailable');
+        }
+      }}
+      busyAction={busy}
+      allowProjectBusyId={allowing}
+      removingLiveTargetKey={removing}
+      actionError={failure && !['PORTFOLIO_CONFLICT', 'PORTFOLIO_PREVIEW_STALE'].includes(failure.code ?? '') &&
+        !photoError ? failure.message : null}
+      actionMessage={message}
+      photoError={photoError ?? image?.error}
+      fieldErrors={failure?.code === 'PORTFOLIO_HANDLE_TAKEN' ? { handle: failure.message } : failure?.details}
+      conflictDetected={failure?.code === 'PORTFOLIO_CONFLICT'}
+      stalePreviewDetected={failure?.code === 'PORTFOLIO_PREVIEW_STALE'}
+      onDismissError={() => setFailure(null)}
+      onDismissMessage={() => setMessage(null)}
+    />
+  </>;
+}
 
-        {error && <StatusMessage tone="error" message={error} onDismiss={() => setError(null)} />}
-        {publicationMessage && <StatusMessage tone="success" message={publicationMessage} onDismiss={() => setPublicationMessage(null)} />}
-
-        <div className="reference-panel p-6 space-y-6">
-          <section className="space-y-3" aria-label="Portfolio publication">
-            <h2 className="font-semibold">{statusUnknown?'Portfolio visibility needs checking':profile?.portfolio_published ? 'Portfolio is public' : 'Portfolio is private'}</h2>
-            <p className="text-sm" style={{color:theme.muted}}>Preview what others will see before publishing. Private working notes stay private.</p>
-            <div className="flex flex-wrap gap-3">
-              <button type="button" className="reference-outline px-4 py-2" disabled={publicationBusy||savingTheme} onClick={loadPreview}>Review public fields</button>
-              <button type="button" className="reference-primary px-4 py-2" disabled={publicationBusy || savingTheme||statusUnknown||(!profile?.portfolio_published && !preview)} onClick={() => setPublished(!profile?.portfolio_published)}>
-                {publicationBusy ? 'Saving or loading...' : profile?.portfolio_published ? 'Unpublish portfolio' : 'Publish portfolio'}
-              </button>
-              {statusUnknown&&<button className="reference-outline px-4 py-2" disabled={publicationBusy} onClick={()=>void refreshStatus(true)}>Check saved status</button>}
-              {!statusUnknown&&profile?.portfolio_published&&<button type="button" className="reference-outline px-4 py-2" disabled={publicationBusy} onClick={()=>void refreshStatus(true)}>Check public link</button>}
-            </div>
-            {!profile?.portfolio_published&&!preview&&!statusUnknown&&<p className="learning-meta">Review your public fields to enable Publish.</p>}
-            {linkVerified&&<p className="learning-meta" role="status">Public link verified.</p>}
-            {preview && (
-              <section className="portfolio-public-preview" aria-label="Public portfolio preview">
-                <div className="course-section-title"><h3>Public preview</h3><span className="course-card-status">{preview.projects.length} projects</span></div>
-                <h4 className="portfolio-preview-name">{preview.profile.name||preview.profile.username}</h4>
-                <p className="learner-secondary">@{preview.profile.username}{preview.profile.location?' · '+preview.profile.location:''}</p>
-                {preview.profile.bio&&<p>{preview.profile.bio}</p>}
-                <dl className="course-facts">{([
-                  ['GitHub',preview.profile.github_url],['LinkedIn',preview.profile.linkedin_url],['Twitter',preview.profile.twitter_url],
-                  ['Reddit',preview.profile.reddit_url],['Website',preview.profile.website_url],['LeetCode',preview.profile.leetcode_username],['HackerRank',preview.profile.hackerrank_username]
-                ] as const).filter(([,value])=>Boolean(value)).map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-                {preview.projects.map(project=><article className="portfolio-preview-project" key={project.id}><div className="course-section-title"><h4>{project.title}</h4><span className="course-card-status">{project.status}</span></div>
-                  {project.public_summary&&<p>{project.public_summary}</p>}{project.metrics&&<p>{project.metrics}</p>}
-                  <ul className="learner-meta-tags">{project.tech_stack.map((tech,i)=><li key={tech+i}>{tech}</li>)}</ul>
-                  {project.github_url&&<p className="text-sm">Repository: {project.github_url}</p>}{project.live_url&&<p className="text-sm">Demo: {project.live_url}</p>}
-                </article>)}
-                {!!preview.evidence?.length&&<section><h4>Reviewed evidence</h4>{preview.evidence.map((claim,i)=><p key={i}><strong>{claim.title}</strong> · {claim.detail}</p>)}</section>}
-                <details className="learner-detail"><summary>Exact public fields</summary><p>Public fields include the selected project IDs, dates, links and metrics shown here.</p><pre className="text-xs whitespace-pre-wrap break-all mt-3">{JSON.stringify({ profile:preview.profile,projects:preview.projects,evidence:preview.evidence??[] },null,2)}</pre></details>
-              </section>
-            )}
-          </section>
-          <EvidenceShowcase key={user?.id} target="portfolio" onResolved={onEvidenceResolved} onSelectionChanging={invalidatePreview} disabled={publicationBusy}/>
-          <div>
-            <h3 className="font-semibold mb-2" style={{ color: theme.accentText }}>{profile?.portfolio_published ? 'Your Public Link' : 'Reserved portfolio address'}</h3>
-            <div className="flex flex-col gap-3 p-3 border sm:flex-row sm:items-center" style={{ background: theme.inputBg, borderColor: theme.cardBorder }}>
-              <code className="flex-1 break-all text-sm" style={{ color: theme.body }}>{shareableLink}</code>
-              <button
-                onClick={copyShareableLink}
-                disabled={statusUnknown||!profile?.portfolio_published}
-                aria-live="polite"
-                className="reference-outline inline-flex items-center justify-center gap-2 text-sm px-3 py-2"
-                style={{ background: theme.cardBg, color: theme.heading, border: `1px solid ${theme.cardBorder}` }}
-              >
-                <Copy className="h-4 w-4" />
-                {copied ? 'Copied' : 'Copy'}
-              </button>
-              {profile?.portfolio_published&&!statusUnknown&&<a href={shareableLink} target="_blank" rel="noopener noreferrer" className="reference-primary inline-flex items-center justify-center gap-2 px-4 py-2">
-                Open public portfolio <ExternalLink className="h-4 w-4" />
-              </a>}
-            </div>
-            {!profile?.portfolio_published && <p className="mt-2 text-sm" style={{ color: theme.muted }}>This link becomes available after publishing.</p>}
-          </div>
-
-          <div className="pt-6 border-t" style={{ borderColor: theme.cardBorder }}>
-            <h3 className="text-sm font-semibold mb-1" style={{ color: theme.heading }}>Theme</h3>
-            <p className="text-xs mb-4" style={{ color: theme.muted }}>How your public portfolio page looks. Applies immediately.</p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              {PORTFOLIO_THEMES.map((t) => {
-                const selected = t.id === activeTheme;
-                return (
-                  <button
-                    key={t.id}
-                    onClick={() => selectTheme(t.id)}
-                    disabled={savingTheme||publicationBusy}
-                    className="reference-panel p-4 text-left transition-colors disabled:opacity-60"
-                    style={{
-                      background: selected ? theme.accentSoftBg : theme.bgBase,
-                      borderColor: selected ? theme.accentText : theme.cardBorder,
-                    }}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-bold" style={{ color: theme.heading }}>{t.label}</span>
-                      {selected && <span className="text-xs font-mono" style={{ color: theme.accentText }}>active</span>}
-                    </div>
-                    <p className="mt-1 text-xs" style={{ color: theme.muted }}>{t.blurb}</p>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="pt-6 border-t" style={{ borderColor: theme.cardBorder }}>
-            <h3 className="text-sm font-semibold mb-4" style={{ color: theme.heading }}>Data Sources</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <InViewFade delay={0}>
-                <div className="border p-4 flex items-start gap-3" style={{ background: theme.bgBase, borderColor: theme.cardBorder }}>
-                  <div className="p-2 rounded-lg shrink-0" style={{ background: theme.accentSoftBg }}>
-                    <User className="h-5 w-5" style={{ color: theme.accentText }} />
-                  </div>
-                  <div>
-                    <div className="text-sm font-medium" style={{ color: theme.heading }}>Global Profile</div>
-                    <div className="text-xs font-mono mt-1 flex items-center gap-1" style={{ color: theme.accentText }}>
-                      <span className="w-1.5 h-1.5 rounded-full" style={{ background: theme.accentText }}></span>
-                      Synced
-                    </div>
-                  </div>
-                </div>
-              </InViewFade>
-              <InViewFade delay={0.1}>
-                <div className="border p-4 flex items-start gap-3" style={{ background: theme.bgBase, borderColor: theme.cardBorder }}>
-                  <div className="p-2 rounded-lg shrink-0" style={{ background: theme.accentSoftBg }}>
-                    <Briefcase className="h-5 w-5" style={{ color: theme.accentText }} />
-                  </div>
-                  <div>
-                    <div className="text-sm font-medium" style={{ color: theme.heading }}>Experience & Education</div>
-                    <div className="text-xs font-mono mt-1 flex items-center gap-1" style={{ color: theme.accentText }}>
-                      <span className="w-1.5 h-1.5 rounded-full" style={{ background: theme.accentText }}></span>
-                      Synced
-                    </div>
-                  </div>
-                </div>
-              </InViewFade>
-              <InViewFade delay={0.2}>
-                <div className="border p-4 flex items-start gap-3" style={{ background: theme.bgBase, borderColor: theme.cardBorder }}>
-                  <div className="p-2 rounded-lg shrink-0" style={{ background: theme.accentSoftBg }}>
-                    <Folder className="h-5 w-5" style={{ color: theme.accentText }} />
-                  </div>
-                  <div>
-                    <div className="text-sm font-medium" style={{ color: theme.heading }}>Project Incubator</div>
-                    <div className="text-xs font-mono mt-1 flex items-center gap-1" style={{ color: theme.accentText }}>
-                      <span className="w-1.5 h-1.5 rounded-full" style={{ background: theme.accentText }}></span>
-                      Synced
-                    </div>
-                  </div>
-                </div>
-              </InViewFade>
-            </div>
-          </div>
-
-        </div>
-      </div>
-    </div>
-  );
+function toFailure(error: unknown) {
+  return error instanceof ApiError ? error : new ApiError('The portfolio request could not be completed.', 0);
 }

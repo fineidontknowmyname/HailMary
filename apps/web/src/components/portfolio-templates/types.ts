@@ -1,37 +1,31 @@
 import type { ShowcaseClaim } from '@hailmary/types/src/evidenceShowcase';
-import type { ProjectStatus } from '../../types/project';
+import type {
+  PortfolioIdentity,
+  PortfolioImage,
+  PortfolioProject,
+  PortfolioTheme,
+} from '@hailmary/types/src/portfolio';
 
-export interface PublicProfile {
-  username: string;
-  name: string | null;
-  location: string | null;
-  bio: string | null;
-  github_url: string | null;
-  linkedin_url: string | null;
-  twitter_url: string | null;
-  reddit_url: string | null;
-  website_url: string | null;
-  leetcode_username: string | null;
-  hackerrank_username: string | null;
-  portfolio_theme: string | null;
+export type PortfolioViewport = 'auto' | 'desktop' | 'mobile';
+
+export interface PublicProfile extends Omit<PortfolioIdentity, 'headline'> {
+  username: string | null;
+  headline?: string | null;
+  portfolio_theme: PortfolioTheme | string | null;
+  photo?: PortfolioImage | null;
 }
 
-export interface PublicProject {
-  id: string;
-  title: string;
-  status: ProjectStatus;
-  public_summary: string | null;
-  metrics: string | null;
-  tech_stack: string[];
-  github_url: string | null;
-  live_url: string | null;
-  created_at: string;
+export interface PublicProject extends Omit<PortfolioProject, 'created_at' | 'featured'> {
+  created_at: string | null;
+  featured?: boolean;
 }
 
 export interface PortfolioTemplateProps {
   profile: PublicProfile;
   projects: PublicProject[];
   evidence?: ShowcaseClaim[];
+  viewport?: PortfolioViewport;
+  previewMode?: boolean;
 }
 
 export const PORTFOLIO_THEMES = [
