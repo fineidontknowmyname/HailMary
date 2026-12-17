@@ -40,13 +40,13 @@ export const PortfolioController = {
   getPublicPortfolio: catchAsync(async (req: Request, res: Response) => {
     res.set('Cache-Control', 'no-store');
     const username = req.params.username.trim();
-    if (!username || username.length > 100) return res.status(404).json({ success: false, error: 'Portfolio not found' });
+    if (!/^[a-z0-9][a-z0-9_-]{2,29}$/i.test(username)) return res.status(404).json({ success: false, error: 'Portfolio not found' });
 
     const { data: profile, error: profileError } = await supabase
       .from('public_profiles')
       .select(PUBLIC_PROFILE_FIELDS)
       .ilike('username', username.replace(/[\\%_]/g, '\\$&'))
-      .single();
+      .maybeSingle();
 
     if (profileError && profileError.code !== 'PGRST116') {
       throw profileError;
