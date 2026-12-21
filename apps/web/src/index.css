@@ -177,8 +177,14 @@ textarea:focus-visible,
 }
 
 .topnav-link:hover,
-.topnav-link.active {
+.topnav-link[aria-current='page'] {
   color: var(--red);
+}
+
+.topnav-link[aria-current='page'],
+.mobile-courses-link[aria-current='page'] {
+  text-decoration: underline;
+  text-underline-offset: .3em;
 }
 
 .app-topbar-actions {
@@ -364,8 +370,12 @@ textarea:focus-visible,
 }
 
 .reference-menu-link:hover,
-.reference-menu-link.active { color: var(--red); }
-.reference-menu-link.active { background: var(--surface2); }
+.reference-menu-link[aria-current='page'] { color: var(--red); }
+.reference-menu-link[aria-current='page'] {
+  background: var(--surface2);
+  box-shadow: inset 3px 0 var(--red);
+  padding-inline-start: 8px;
+}
 
 .reference-menu-number {
   color: var(--muted);

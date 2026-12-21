@@ -1,8 +1,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, Moon, Sun } from 'lucide-react';
 import { Sidebar } from './Sidebar';
-import { ALL_NAV_ITEMS } from './navConfig';
+import { ALL_NAV_ITEMS, COURSES_NAV_ITEM, isNavigationActive } from './navConfig';
 import { useAuth } from '../auth/useAuth';
 import { MFAChallenge } from '../components/MFAChallenge';
 import { boundedAuth, requestAuth, rememberDestination, safeDestination, type AuthMode } from '../auth/authFlow';
@@ -17,7 +17,7 @@ interface AppLayoutProps {
   children: React.ReactNode;
 }
 
-const primaryNavigation = ['library', 'learn', 'learning-planner', 'mock-tests', 'engineering-career'];
+const primaryNavigation = ALL_NAV_ITEMS.filter(item => item.topbarLabel);
 
 export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const { session, user } = useAuth();
@@ -110,26 +110,29 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           </Link>
 
           <nav className="topnav-links" aria-label="Primary navigation">
-            {ALL_NAV_ITEMS.filter(item => primaryNavigation.includes(item.key)).map(item => {
-              const active = item.key==='learn'
-                ? location.pathname==='/learn'||location.pathname.startsWith('/learn/enrollments/')
-                : item.path==='/'?location.pathname==='/' : location.pathname===item.path||location.pathname.startsWith(`${item.path}/`);
+            {primaryNavigation.map(item => {
+              const active = isNavigationActive(item, location.pathname);
               return (
-                <NavLink
+                <Link
                   key={item.key}
                   to={item.path}
-                  end={item.path === '/'||item.key==='learn'}
                   aria-current={active ? 'page' : undefined}
-                  className={`topnav-link${active ? ' active' : ''}`}
+                  className="topnav-link"
                 >
-                  {item.key==='learn'?'Courses':item.key==='learning-planner'?'Planner':item.key==='engineering-career'?'Career':item.label}
-                </NavLink>
+                  {item.topbarLabel}
+                </Link>
               );
             })}
           </nav>
 
           <div className="app-topbar-actions">
-            <Link to="/learn" className="mobile-courses-link" aria-label="Explore courses">Courses</Link>
+            <Link
+              to={COURSES_NAV_ITEM.path}
+              className="mobile-courses-link"
+              aria-current={isNavigationActive(COURSES_NAV_ITEM, location.pathname) ? 'page' : undefined}
+            >
+              {COURSES_NAV_ITEM.topbarLabel}
+            </Link>
             <button
               type="button"
               className="menu-pill"

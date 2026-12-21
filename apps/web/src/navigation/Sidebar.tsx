@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { X, Sun, Moon } from 'lucide-react';
-import { NavLink, useLocation } from 'react-router-dom';
-import { NAV_GROUPS } from './navConfig';
+import { Link, useLocation } from 'react-router-dom';
+import { NAV_GROUPS, isNavigationActive } from './navConfig';
 import { useAppTheme } from '../lib/ThemeProvider';
 import { useModalFocusTrap } from '../hooks/useModalFocusTrap';
 import { atelierEase } from '../lib/motion';
@@ -36,10 +36,9 @@ export const Sidebar = ({ isOpen, setIsOpen }: SidebarProps) => {
     <AnimatePresence>
       {isOpen && (
         <>
-          <motion.button
-            type="button"
+          <motion.div
             className="reference-drawer-backdrop"
-            aria-label="Close navigation menu"
+            aria-hidden="true"
             onClick={() => setIsOpen(false)}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -79,22 +78,19 @@ export const Sidebar = ({ isOpen, setIsOpen }: SidebarProps) => {
                 <section key={group.heading ?? `primary-${groupIndex}`} className="reference-menu-group">
                   {group.heading && <h3 className="reference-label">[ {group.heading} ]</h3>}
                   {group.items.map(item => {
-                    const active = item.key==='learn'
-                      ? location.pathname==='/learn'||location.pathname.startsWith('/learn/enrollments/')
-                      : item.path==='/'?location.pathname==='/' : location.pathname===item.path||location.pathname.startsWith(`${item.path}/`);
+                    const active = isNavigationActive(item, location.pathname);
                     const Icon = item.icon;
                     return (
-                      <NavLink
+                      <Link
                         key={item.key}
                         to={item.path}
-                        end={item.path === '/'||item.key==='learn'}
                         onClick={() => setIsOpen(false)}
                         aria-current={active ? 'page' : undefined}
-                        className={`reference-menu-link${active ? ' active' : ''}`}
+                        className="reference-menu-link"
                       >
                         <Icon size={17} aria-hidden="true" />
                         <span>{item.label}</span>
-                      </NavLink>
+                      </Link>
                     );
                   })}
                 </section>

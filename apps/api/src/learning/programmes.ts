@@ -65,7 +65,7 @@ export function checklist(e: Enrollment, p: ProgrammeDefinition): ProgrammeCheck
 }
 export function evidenceSummary(e: Enrollment, p: ProgrammeDefinition) {
   const now=Date.now(),values=Object.values(e.state.taskEvidence),supported=supportedObjectives(e,p,now,now-objectiveEvidenceMaxAge);
-  return { enrollmentId: e.id, title: p.title, version: e.version, archived: Boolean(e.archived_at), studied: e.state.studied.length,
+  return { enrollmentId: e.id, programmeId: e.programme_id, title: p.title, version: e.version, archived: Boolean(e.archived_at), studied: e.state.studied.length,
     attempted: values.filter(v => v.attempts > 0).length, attempts: values.reduce((n,v) => n + v.attempts, 0),
     evaluated: values.filter(v => v.evaluated).length, passed: values.filter(v => v.passed).length,
     demonstrated: supported.length, reviewPending: supported.length<p.objectives.filter(o=>o.required).length, due: new Set(e.state.reviews.filter(r => !['reviewed','practised'].includes(r.status) && Date.parse(r.dueAt) <= Date.now()&&!p.tasks.some(t=>t.id===r.taskId&&recentFreshSupport(e,p,t,supported,Date.now()))).map(r=>r.taskId)).size,
