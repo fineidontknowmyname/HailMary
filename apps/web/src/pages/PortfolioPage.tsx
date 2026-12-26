@@ -1,10 +1,16 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import type { PortfolioDraft, PortfolioPhotoAsset, PortfolioPreview, PortfolioRemoval, PortfolioWorkspace } from '@hailmary/types/src/portfolio';
 import { requestAuth } from '../auth/authFlow';
 import { useAuth } from '../auth/useAuth';
 import { PortfolioEditor } from '../components/portfolio';
 import type { PortfolioBusyAction } from '../components/portfolio/types';
-import { areDraftsEqual } from '../components/portfolio/portfolioEditorUtils';
+import {
+  areDraftsEqual,
+  rebasePortfolioDraft,
+  resolvePortfolioDraftConflict,
+  type PortfolioConflictField,
+  type PortfolioDraftConflicts,
+} from '../components/portfolio/portfolioEditorUtils';
 import { StatusMessage } from '../components/ui/StatusMessage';
 import { api, ApiError } from '../lib/api';
 
@@ -23,6 +29,79 @@ export default function PortfolioPage() {
 
 function WorkspaceStatus({ children }: { children: React.ReactNode }) {
   return <section className="mx-auto max-w-3xl space-y-3 p-6"><h1 className="text-2xl font-bold">Portfolio</h1>{children}</section>;
+}
+
+function DraftConflictResolution({
+  workspace,
+  conflicts,
+  onChoose,
+}: {
+  workspace: PortfolioWorkspace;
+  conflicts: PortfolioDraftConflicts;
+  onChoose: (field: PortfolioConflictField, choice: 'local' | 'saved') => void;
+}) {
+  return <section className="mx-auto max-w-7xl space-y-4 px-4 pt-4" aria-labelledby="portfolio-conflict-title">
+    <div>
+      <h2 id="portfolio-conflict-title" className="text-lg font-bold">Resolve overlapping draft changes</h2>
+      <p className="text-sm" style={{ color: 'var(--muted)' }}>
+        Both versions are preserved. Choose which version to keep for each section before editing or saving again.
+      </p>
+    </div>
+    {conflicts.projects && <DraftConflictChoice
+      title="Project selection"
+      local={conflicts.projects.local}
+      saved={conflicts.projects.saved}
+      formatItem={item => `${workspace.projectOptions.find(project => project.id === item.projectId)?.title ?? item.projectId}${item.featured ? ' — Featured' : ''}`}
+      onChoose={choice => onChoose('projects', choice)}
+    />}
+    {conflicts.evidenceKeys && <DraftConflictChoice
+      title="Evidence selection"
+      local={conflicts.evidenceKeys.local}
+      saved={conflicts.evidenceKeys.saved}
+      formatItem={key => {
+        const option = workspace.evidenceOptions.find(item => item.key === key);
+        return `${option?.claim?.title ?? 'Unavailable evidence'} · ${key.slice(0, 12)}`;
+      }}
+      onChoose={choice => onChoose('evidenceKeys', choice)}
+    />}
+  </section>;
+}
+
+function DraftConflictChoice<T>({
+  title,
+  local,
+  saved,
+  formatItem,
+  onChoose,
+}: {
+  title: string;
+  local: T[];
+  saved: T[];
+  formatItem: (item: T) => string;
+  onChoose: (choice: 'local' | 'saved') => void;
+}) {
+  const renderVersion = (label: string, values: T[]) => <div className="space-y-2">
+    <h3 className="text-sm font-semibold">{label}</h3>
+    <ul className="list-disc space-y-1 pl-5 text-sm">
+      {values.length ? values.map((value, index) => <li key={index}>{formatItem(value)}</li>) : <li>No items selected.</li>}
+    </ul>
+  </div>;
+
+  return <fieldset className="border p-4" style={{ borderColor: 'var(--line)' }}>
+    <legend className="px-2 font-semibold">{title}</legend>
+    <div className="grid gap-4 md:grid-cols-2">
+      {renderVersion('Your version in this tab', local)}
+      {renderVersion('Latest saved version', saved)}
+    </div>
+    <div className="mt-4 flex flex-wrap gap-2">
+      <button type="button" className="reference-outline px-3 py-2" onClick={() => onChoose('local')}>
+        Keep my version
+      </button>
+      <button type="button" className="reference-primary px-3 py-2" onClick={() => onChoose('saved')}>
+        Use latest saved version
+      </button>
+    </div>
+  </fieldset>;
 }
 
 function usePrivatePhoto(id: string | null, attempt: number) {
@@ -52,26 +131,10 @@ function withdraw(draft: PortfolioDraft, target: PortfolioRemoval): PortfolioDra
   return draft.photoAssetId === target.assetId ? { ...draft, photoAssetId: null } : draft;
 }
 
-function rebaseDraft(base: PortfolioDraft, local: PortfolioDraft, saved: PortfolioDraft): PortfolioDraft {
-  const choose = <T,>(before: T, edited: T, current: T) =>
-    JSON.stringify(before) === JSON.stringify(edited) ? current : edited;
-  const identity = { ...saved.identity };
-  for (const key of Object.keys(identity) as (keyof PortfolioDraft['identity'])[]) {
-    identity[key] = choose(base.identity[key], local.identity[key], saved.identity[key]);
-  }
-  return {
-    identity,
-    handle: choose(base.handle, local.handle, saved.handle),
-    theme: choose(base.theme, local.theme, saved.theme),
-    projects: choose(base.projects, local.projects, saved.projects),
-    evidenceKeys: choose(base.evidenceKeys, local.evidenceKeys, saved.evidenceKeys),
-    photoAssetId: choose(base.photoAssetId, local.photoAssetId, saved.photoAssetId),
-  };
-}
-
 function PortfolioWorkspacePage() {
   const [workspace, setWorkspace] = useState<PortfolioWorkspace | null>(null);
   const [draft, setDraft] = useState<PortfolioDraft | null>(null);
+  const [draftConflicts, setDraftConflicts] = useState<PortfolioDraftConflicts>({});
   const [preview, setPreview] = useState<PortfolioPreview | null>(null);
   const [stagedPhoto, setStagedPhoto] = useState<PortfolioPhotoAsset | null>(null);
   const [legacy, setLegacy] = useState(false);
@@ -86,14 +149,28 @@ function PortfolioWorkspacePage() {
   const lifecycle = useRef<AbortController | null>(null);
   const locked = useRef(false);
   const pending = useRef<{ key: string; id: string } | null>(null);
+  const draftRef = useRef<PortfolioDraft | null>(null);
   const image = usePrivatePhoto(draft?.photoAssetId ?? null, photoAttempt);
 
-  async function loadWorkspace(signal: AbortSignal, allowLegacy: boolean, base?: PortfolioDraft) {
+  const setCurrentDraft = useCallback((next: PortfolioDraft | null) => {
+    draftRef.current = next;
+    setDraft(next);
+  }, []);
+
+  const loadWorkspace = useCallback(async (signal: AbortSignal, allowLegacy: boolean, base?: PortfolioDraft) => {
+    const localDraft = draftRef.current;
     try {
       const saved = await api.get<PortfolioWorkspace>(`${workspacePath}/current`, { signal });
       if (signal.aborted) return;
       setWorkspace(saved);
-      setDraft(local => local && base ? rebaseDraft(base, local, saved.draft) : saved.draft);
+      if (base && localDraft) {
+        const rebased = rebasePortfolioDraft(base, localDraft, saved.draft);
+        setCurrentDraft(rebased.draft);
+        setDraftConflicts(rebased.conflicts);
+      } else {
+        setCurrentDraft(saved.draft);
+        setDraftConflicts({});
+      }
       setPreview(null);
       if (!base) setStagedPhoto(null);
       pending.current = null;
@@ -103,7 +180,7 @@ function PortfolioWorkspacePage() {
       if (allowLegacy && error instanceof ApiError && error.status === 404) setLegacy(true);
       else throw error;
     }
-  }
+  }, [setCurrentDraft]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -112,7 +189,7 @@ function PortfolioWorkspacePage() {
       if (!controller.signal.aborted) setFailure(toFailure(error));
     });
     return () => controller.abort();
-  }, []);
+  }, [loadWorkspace]);
 
   async function run(action: NonNullable<PortfolioBusyAction>, task: (signal: AbortSignal) => Promise<void>) {
     const signal = lifecycle.current?.signal;
@@ -173,8 +250,15 @@ function PortfolioWorkspacePage() {
   }
 
   function updateDraft(next: PortfolioDraft) {
-    setDraft(next);
+    setCurrentDraft(next);
     setFailure(previous => previous?.code === 'PORTFOLIO_CONFLICT' ? previous : null);
+  }
+
+  function resolveDraftConflict(field: PortfolioConflictField, choice: 'local' | 'saved') {
+    if (!draft) return;
+    const resolved = resolvePortfolioDraftConflict(draft, draftConflicts, field, choice);
+    setCurrentDraft(resolved.draft);
+    setDraftConflicts(resolved.conflicts);
   }
 
   async function change(
@@ -196,7 +280,9 @@ function PortfolioWorkspacePage() {
       const saved = await write(path + JSON.stringify(body), requestId => method(endpoint, { ...body, requestId }, { signal }));
       if (signal.aborted) return;
       setWorkspace(saved);
-      setDraft(local => hadLocalEdits && mergeDraft && local ? mergeDraft(local) : saved.draft);
+      const currentDraft = draftRef.current;
+      setCurrentDraft(hadLocalEdits && mergeDraft && currentDraft ? mergeDraft(currentDraft) : saved.draft);
+      setDraftConflicts({});
       setPreview(null);
       setMessage(path === '/draft' ? 'Draft saved.' : path === '/publish' ? 'Portfolio published.' :
         path === '/unpublish' ? 'Portfolio unpublished.' : path === '/remove' ? 'Removed from the live portfolio and draft.' : 'Project sharing allowed.');
@@ -205,7 +291,13 @@ function PortfolioWorkspacePage() {
 
   const editorWorkspace = stagedPhoto?.id === draft.photoAssetId ? { ...workspace, photo: stagedPhoto } : workspace;
   const renderPreview = preview?.page.profile.photo && !image?.url ? { ...preview, publishToken: null } : preview;
+  const hasDraftConflicts = Boolean(draftConflicts.projects || draftConflicts.evidenceKeys);
   return <>
+    {hasDraftConflicts && <DraftConflictResolution
+      workspace={workspace}
+      conflicts={draftConflicts}
+      onChoose={resolveDraftConflict}
+    />}
     {uncertain && <div className="mx-auto max-w-7xl px-4 pt-4">
       <StatusMessage tone="warning" message="The last request may have completed. Retry the same action or check saved state."
         action={<button className="reference-outline px-3 py-2" disabled={Boolean(busy)} onClick={() => void reload()}>Check saved state</button>} />
@@ -214,6 +306,7 @@ function PortfolioWorkspacePage() {
       workspace={editorWorkspace}
       draft={draft}
       preview={renderPreview}
+      hasUnresolvedDraftConflicts={hasDraftConflicts}
       photoPreviewUrl={image?.url ?? null}
       liveProjectIds={workspace.live?.projectIds ?? []}
       liveEvidenceKeys={workspace.live?.evidenceKeys ?? []}
@@ -246,7 +339,8 @@ function PortfolioWorkspacePage() {
         });
         if (signal.aborted) return;
         setStagedPhoto(asset);
-        setDraft(local => local && { ...local, photoAssetId: asset.id });
+        const currentDraft = draftRef.current;
+        if (currentDraft) setCurrentDraft({ ...currentDraft, photoAssetId: asset.id });
         setMessage('Photo added to your draft.');
       })}
       onReloadWorkspace={reload}

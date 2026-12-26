@@ -68,6 +68,7 @@ export function PortfolioEditor({
   photoError = null,
   fieldErrors,
   conflictDetected = false,
+  hasUnresolvedDraftConflicts = false,
   stalePreviewDetected = false,
   onDismissError,
   onDismissMessage,
@@ -94,6 +95,7 @@ export function PortfolioEditor({
   }
 
   const isBusy = busyAction !== null;
+  const isLocked = isBusy || hasUnresolvedDraftConflicts;
   const hasUnsavedDraftEdits = useMemo(
     () => !areDraftsEqual(draft, workspace.draft),
     [draft, workspace.draft],
@@ -116,10 +118,10 @@ export function PortfolioEditor({
     [mergedFieldErrors],
   );
 
-  const canSaveDraft = hasUnsavedDraftEdits && !isBusy && !conflictDetected;
-  const canRequestPreview = !hasUnsavedDraftEdits && !isBusy && !conflictDetected;
+  const canSaveDraft = hasUnsavedDraftEdits && !isLocked && !conflictDetected;
+  const canRequestPreview = !hasUnsavedDraftEdits && !isLocked && !conflictDetected;
   const canPublish = Boolean(
-    !isBusy &&
+    !isLocked &&
       !conflictDetected &&
       !stalePreviewDetected &&
       !hasUnsavedDraftEdits &&
@@ -379,7 +381,7 @@ export function PortfolioEditor({
 
               <button
                 type="button"
-                disabled={!workspace.live || isBusy}
+                disabled={!workspace.live || isLocked}
                 onClick={() => setConfirmUnpublish(true)}
                 className="reference-outline inline-flex items-center gap-1.5 px-3 py-1.5 text-xs disabled:opacity-45"
                 style={{
@@ -526,7 +528,7 @@ export function PortfolioEditor({
                     removingPhotoFromLive={removingLiveTargetKey === 'photo'}
                     photoError={photoError}
                     fieldErrors={mergedFieldErrors}
-                    disabled={isBusy}
+                    disabled={isLocked}
                     onIdentityChange={(patch: Partial<PortfolioIdentity>) =>
                       updateDraft((curr) => ({
                         ...curr,
@@ -559,7 +561,7 @@ export function PortfolioEditor({
                     fieldErrors={mergedFieldErrors}
                     allowProjectBusyId={allowProjectBusyId}
                     removingLiveTargetKey={removingLiveTargetKey}
-                    disabled={isBusy}
+                    disabled={isLocked}
                     editProjectHref={editProjectHref}
                     onChangeSelections={(projects: PortfolioProjectSelection[]) =>
                       updateDraft((curr) => ({ ...curr, projects }))
@@ -586,7 +588,7 @@ export function PortfolioEditor({
                     live={workspace.live}
                     hasUnpublishedChanges={workspace.hasUnpublishedChanges}
                     fieldErrors={mergedFieldErrors}
-                    disabled={isBusy}
+                    disabled={isLocked}
                     copied={copied}
                     unpublishing={busyAction === 'unpublish'}
                     onThemeChange={(theme: PortfolioTheme) =>

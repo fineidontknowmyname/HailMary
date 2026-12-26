@@ -72,6 +72,8 @@ export interface PortfolioEditorProps {
   fieldErrors?: Record<string, string>;
   /** True when the server returned 409 `PORTFOLIO_CONFLICT`. */
   conflictDetected?: boolean;
+  /** Blocks portfolio edits until overlapping local and saved values are resolved. */
+  hasUnresolvedDraftConflicts?: boolean;
   /** True when the server returned 409 `PORTFOLIO_PREVIEW_STALE`. */
   stalePreviewDetected?: boolean;
   onDismissError?: () => void;
